@@ -1,0 +1,41 @@
+{
+  "meta": {
+    "overeno": "2026-12-25",
+    "poznamka": "Nástroj nemá vlastní daňová pravidla. Lhůtu časového testu, roční limity, sazby daně, hranici vyšší sazby, povolené způsoby přiřazení nákupů a kurzy bere z kalkulačky Zdaním to? (src/nastroje/zdanim-to/rules.json). Nastavení importu výpisů je v src/js/vypisy/pravidla.json. Stav zákona k DAC8 je v src/_data/zmeny2027.json.",
+    "zdroje": [
+      { "nazev": "Zákon č. 586/1992 Sb., o daních z příjmů", "url": "https://www.zakonyprolidi.cz/cs/1992-586#p4", "poznamka": "§ 4 odst. 1 písm. t), u), zj), zk): časový test a roční limit; znění od 1. 1. 2027 je v těchto bodech stejné; ověřeno 25. 12. 2026" },
+      { "nazev": "Pokyn GFŘ D-59 k jednotnému postupu při uplatňování zákona o daních z příjmů", "url": "https://financnisprava.gov.cz/assets/cs/prilohy/d-sprava-dani-a-poplatku/Pokyn_GFR-D-59.pdf", "poznamka": "den nabytí a prodeje cenného papíru; pořadí limitu a časového testu; který nákup se prodal, neurčuje" },
+      { "nazev": "Občanský zákoník, § 605 odst. 2 (počítání času)", "url": "https://www.zakonyprolidi.cz/cs/2012-89#p605", "poznamka": "konec doby určené podle let" },
+      { "nazev": "Zákon č. 563/1991 Sb., o účetnictví, § 25 odst. 4", "url": "https://www.zakonyprolidi.cz/cs/1991-563#p25", "poznamka": "vážený průměr a postup od nejstaršího nákupu; platí přímo jen pro účetní jednotky" },
+      { "nazev": "Nařízení vlády č. 365/2025 Sb. a č. 177/2026 Sb.", "url": "https://www.zakonyprolidi.cz/cs/2026-177", "poznamka": "průměrná mzda pro roky 2026 a 2027, z ní hranice vyšší sazby daně" },
+      { "nazev": "GFŘ – Informace ke zdanění kryptoměn (30. 3. 2022)", "url": "https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/Info_kryptomeny_GFR.pdf", "poznamka": "směna kryptoměny za jinou kryptoměnu je zdanitelná ke dni směny" },
+      { "nazev": "Finanční správa – Osvobození příjmů z úplatného převodu kryptoaktiv (29. 4. 2026)", "url": "https://financnisprava.gov.cz/assets/cs/prilohy/d-placeni-dani/Krypto-29_4_2026.pdf", "poznamka": "do tříleté lhůty se počítá i držba před 15. 2. 2025" },
+      { "nazev": "Česká národní banka – kurzy devizového trhu", "url": "https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/", "poznamka": "kurzy pro přepočet na koruny jsou přiložené k webu" },
+      { "nazev": "Kalkulačka Zdaním to? – pravidla osvobození a jejich zdroje", "url": "/penize/zdanim-to/", "poznamka": "všechna daňová pravidla a čísla se berou odtud" }
+    ],
+    "neoverenoNadpis": "Co zákon neřeší jasně a co nástroj nepočítá",
+    "neovereno": [
+      "Který nákup se prodal, když prodáváš jen část. Zákon ani finanční správa to neurčují. Počítáme od nejstaršího nákupu, jak je v praxi běžné, a nabízíme průměrnou cenu.",
+      "Počítání dnů: úřední příklad jsme nenašli. Bereme prodej jako osvobozený nejdřív den po třetím výročí nákupu.",
+      "U akcií a ETF rozhoduje den připsání na účet (vypořádání), ne den obchodu z výpisu. U prodeje těsně po datu osvobození počkej pár dní navíc.",
+      "Zda se do ročního limitu počítají i prodeje, které už splnily časový test. Počítáme je (opatrnější varianta), stejně jako Zdaním to?.",
+      "Které stablecoiny jsou elektronický peněžní token. Seznam jsme sestavili sami, volbu můžeš změnit.",
+      "Simulace počítá jen daň z prodeje sazbou pro nižší pásmo. Tvoje ostatní příjmy, slevy ani odpočty nezná.",
+      "Nástroj nepočítá štěpení akcií, deriváty, staking, půjčování ani dividendy. Termínové prodeje sjednané předem nepozná.",
+      "Přednastavené formáty výpisů (Kraken, Interactive Brokers) jsou neověřené na skutečném exportu."
+    ]
+  },
+  "simulace": {
+    "maxKroku": 6,
+    "predpoklady": [
+      "Cena za kus je tvůj odhad. Nástroj žádné ceny nestahuje.",
+      "Při čekání počítáme se stejnou cenou a bez dalších prodejů mezi tím.",
+      "Prodej po Novém roce spadá do dalšího roku: roční limit se počítá znovu a letošní prodeje do něj nepatří."
+    ]
+  },
+  "prodejNaHrane": {
+    "stav": "odvozeno",
+    "poznamka": "Naše doporučení z toho, že u cenných papírů rozhoduje den vypořádání. Počet dní rezervy je ve společných pravidlech se Zdaním to?.",
+    "text": "Datum osvobození bereme podle dne obchodu z výpisu. U akcií a ETF ale rozhoduje den připsání na účet, který bývá o den až dva později u nákupu i u prodeje. Těsně po datu osvobození proto pár dní počkej."
+  }
+}

@@ -116,3 +116,36 @@ export function jednotnyZeVzorce(kurzy, mena, rok) {
   }
   return hodnoty.reduce((a, b) => a + b, 0) / hodnoty.length;
 }
+
+/**
+ * Tabulka jednotných kurzů pro všechny roky a měny v přiložených datech.
+ * Úřední hodnoty (pokyny GFŘ ve společných pravidlech) mají přednost; kde chybí, dopočítá se kurz
+ * ze zákonného vzorce a zaokrouhlí se. Rok, pro který data nesahají do 31. 12., se nedopočítává.
+ * @param {object} data – kurzy-data.js
+ * @param {object} uredni – rules.kurzy.jednotny ({ RRRR: { USD: … } | null })
+ * @param {{ desetinnaMista?: number }} [volby]
+ * @returns {{ kurzy: Record<string, Record<string, number>>, puvod: Record<string, Record<string, 'uredni'|'odvozeno'>> }}
+ */
+export function tabulkaJednotnych(data, uredni = {}, { desetinnaMista = 2 } = {}) {
+  const kurzy = {}; const puvod = {};
+  const zapis = (rok, mena, hodnota, odkud) => {
+    (kurzy[rok] ??= {})[mena] = hodnota;
+    (puvod[rok] ??= {})[mena] = odkud;
+  };
+  for (const [rok, meny] of Object.entries(uredni || {})) {
+    for (const [mena, hodnota] of Object.entries(meny || {})) if (typeof hodnota === 'number') zapis(rok, mena, hodnota, 'uredni');
+  }
+  if (data) {
+    const denni = vytvorKurzy(data, {}, { maxStariDni: 0 });
+    const rad = 10 ** desetinnaMista;
+    for (const rok of Object.keys(data.roky)) {
+      if (`${rok}-12-31` > data.do || `${rok}-01-31` < data.od) continue;
+      for (const mena of data.meny) {
+        if (kurzy[rok]?.[mena] != null) continue;
+        const k = jednotnyZeVzorce(denni, mena, Number(rok));
+        if (k != null) zapis(rok, mena, Math.round(k * rad) / rad, 'odvozeno');
+      }
+    }
+  }
+  return { kurzy, puvod };
+}

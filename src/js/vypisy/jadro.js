@@ -1,0 +1,112 @@
+// Společný výpočet DAC8 zrcadla a Hlídače časového testu (čistý ES modul bez DOM).
+// Ze stavu (nahrané soubory, ruční doplnění a rozhodnutí uživatele) udělá jedním průchodem
+// transakce, jejich ocenění v Kč, návrh převodů mezi vlastními účty a loty.
+// Stejnou funkci volá stránka v prohlížeči, ukázka spočítaná při buildu i testy.
+import { novaTransakce, seradTransakce, jeFiat } from './transakce.js';
+import { ocenTransakce } from './oceneni.js';
+import { navrhniPrevody, rozdelPrevody } from './prevody.js';
+import { sestavLoty, METODY } from './loty.js';
+import { vytvorKurzy, tabulkaJednotnych } from './kurzy.js';
+
+/** Prázdný stav. Všechno je jen v paměti stránky. */
+export function vychoziStav() {
+  return {
+    soubory: [],        // [{ nazev, vysledek }] – vysledek z nactiSoubor (formaty.js)
+    rucni: [],          // ručně doplněné nákupy [{ id, datum, druh, aktivum, mnozstvi, cenaKc }]
+    rozhodnuti: {},     // převody mezi účty: { klíč dvojice: 'potvrzeno' | 'zruseno' }
+    povahy: {},         // výběry bez dvojice: { id transakce: 'vlastni' | 'pryc' }
+    rucniOceneni: {},   // doplněná hodnota obchodu v Kč: { id transakce: číslo }
+    nastaveni: { metoda: 'fifo', zpusobKurzu: 'denni', stablecoinyParita: false, stablecoinyEmt: true },
+  };
+}
+
+/** Kurzy pro výpočet: denní z přiložených dat ČNB, jednotné z pravidel Zdaním to? (úřední, jinak dopočtené). */
+export function pripravKurzy(data, dane, vypisy) {
+  const { kurzy: jednotne, puvod } = tabulkaJednotnych(data, dane?.kurzy?.jednotny, { desetinnaMista: dane?.kurzy?.jednotnyVypocet?.desetinnaMista });
+  return Object.assign(vytvorKurzy(data, jednotne, { maxStariDni: vypisy?.kurzy?.maxStariDni }), { puvodJednotneho: puvod, nactene: Boolean(data) });
+}
+
+/** Ručně doplněný nákup jako jednotný záznam. */
+function rucniNakup(n) {
+  return novaTransakce({
+    id: n.id, typ: 'nakup', datum: n.datum, druh: n.druh, aktivum: n.aktivum, mnozstvi: n.mnozstvi,
+    protihodnota: n.cenaKc, mena: 'CZK', platforma: 'Doplněno ručně', rucni: true,
+  });
+}
+
+/** Zkontroluje ručně zadaný nákup. Vrací pole textů chyb (prázdné = v pořádku). */
+export function zkontrolujRucniNakup(n) {
+  const chyby = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(n?.datum ?? '')) chyby.push('Doplň datum nákupu.');
+  if (!String(n?.aktivum ?? '').trim()) chyby.push('Doplň, co se kupovalo (například BTC).');
+  if (!(n?.mnozstvi > 0)) chyby.push('Množství musí být kladné číslo.');
+  if (!(n?.cenaKc >= 0)) chyby.push('Doplň, kolik nákup stál v korunách.');
+  return chyby;
+}
+
+/** Běžné měny kromě koruny, které transakce potřebují přepočítat (kvůli nim se načítají kurzy). */
+export function ciziMeny(transakce) {
+  const meny = new Set();
+  const pridej = (m) => { if (m && m !== 'CZK' && jeFiat(m)) meny.add(m); };
+  for (const t of transakce) { pridej(t.mena); pridej(t.menaPoplatku); pridej(t.menaHodnoty); }
+  return meny;
+}
+
+/**
+ * @param {object} stav – viz vychoziStav
+ * @param {{ kurzy?: object, vypisy: object }} prostredi – kurzy z pripravKurzy (null = jen koruny),
+ *   vypisy = src/js/vypisy/pravidla.json
+ */
+export function spocitej(stav, { kurzy, vypisy }) {
+  const n = { ...vychoziStav().nastaveni, ...(stav.nastaveni || {}) };
+  if (!METODY.includes(n.metoda)) n.metoda = 'fifo';
+  const transakce = []; const nerozpoznane = []; const vynechane = []; const soubory = [];
+  for (const s of stav.soubory || []) {
+    const v = s.vysledek;
+    if (!v || v.stav !== 'hotovo') { soubory.push({ nazev: s.nazev, cekaNaMapovani: true }); continue; }
+    transakce.push(...v.transakce);
+    for (const x of v.nerozpoznane) nerozpoznane.push({ ...x, soubor: s.nazev });
+    for (const x of v.vynechane) vynechane.push({ ...x, soubor: s.nazev });
+    soubory.push({
+      nazev: s.nazev, format: v.format, radku: v.radku, transakci: v.transakce.length,
+      nerozpoznano: v.nerozpoznane.length, vynechano: v.vynechane.reduce((a, x) => a + (x.pocet ?? 1), 0),
+    });
+  }
+  for (const r of stav.rucni || []) {
+    const v = rucniNakup(r);
+    if (v.ok) transakce.push(v.tx);
+  }
+  const serazene = seradTransakce(transakce);
+  const tokeny = vypisy.stablecoiny.tokeny;
+  const stablecoiny = Object.fromEntries(Object.entries(tokeny).map(([kod, t]) => [kod, t.mena]));
+  const pouziteKurzy = kurzy ?? vytvorKurzy(null, {});
+  const ocenene = ocenTransakce(serazene, {
+    kurzy: pouziteKurzy, zpusobKurzu: n.zpusobKurzu, stablecoiny, stablecoinyParita: n.stablecoinyParita, rucniOceneni: stav.rucniOceneni || {},
+  });
+  const navrhy = navrhniPrevody(serazene, vypisy.prevody);
+  const prevody = rozdelPrevody(navrhy, stav.rozhodnuti || {});
+  const vysledekLotu = sestavLoty(ocenene, { metoda: n.metoda, prevody: prevody.platne, povahy: stav.povahy || {} });
+  const emt = new Set(n.stablecoinyEmt ? Object.entries(tokeny).filter(([, t]) => t.emt).map(([kod]) => kod) : []);
+
+  const vParu = new Set(prevody.platne.flatMap((p) => [p.vyber, p.vklad]));
+  const krypto = (t) => t.druh === 'kryptoaktivum' && !jeFiat(t.aktivum);
+  const obchody = ocenene.filter((t) => t.typ === 'nakup' || t.typ === 'prodej' || t.typ === 'smena');
+  const stablecoinVeHre = (t) => Boolean(tokeny[t.mena] || tokeny[t.aktivum]);
+  const problemy = {
+    chybiOceneni: obchody.filter((t) => t.bezOceneni === 'chybi-oceneni'),
+    chybiKurz: obchody.filter((t) => t.bezOceneni === 'chybi-kurz'),
+    chybiNakup: vysledekLotu.realizace.filter((k) => k.problem === 'chybi-nakup'),
+    chybiCena: vysledekLotu.realizace.filter((k) => k.problem === 'chybi-cena-nakupu'),
+    vyberyBezParu: ocenene.filter((t) => (t.typ === 'vyber' || t.typ === 'prevod-ven') && krypto(t) && !vParu.has(t.id)),
+    vkladyBezParu: ocenene.filter((t) => t.typ === 'vklad' && krypto(t) && !vParu.has(t.id)),
+  };
+  // Kolik řádků bez ocenění by šlo ocenit přes stablecoin 1 : 1 (nabídka pro uživatele)
+  problemy.lzeStablecoinem = n.stablecoinyParita ? 0 : problemy.chybiOceneni.filter(stablecoinVeHre).length;
+
+  return {
+    nastaveni: n, soubory, transakce: serazene, ocenene, nerozpoznane, vynechane,
+    navrhy, prevody, ...vysledekLotu, emt, problemy,
+    ciziMeny: ciziMeny(serazene), kurzyNactene: Boolean(pouziteKurzy.nactene),
+    prazdne: serazene.length === 0,
+  };
+}

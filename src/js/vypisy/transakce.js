@@ -102,6 +102,7 @@ export function novaTransakce(s) {
   if (typ === 'smena') {
     if (!jeCislo(tx.protihodnota) || tx.protihodnota <= 0 || !tx.mena) return { ok: false, duvod: 'U směny chybí, kolik čeho přišlo.' };
     if (tx.mena === aktivum) return { ok: false, duvod: 'Směna aktiva za totéž aktivum nedává smysl.' };
+    if (jeFiat(tx.mena)) return { ok: false, duvod: 'U směny je jako protihodnota běžná měna. Zadej řádek jako prodej, nebo doplň, jaké kryptoaktivum přišlo.' };
   }
   if (tx.protihodnota != null && !tx.mena) return { ok: false, duvod: 'U protihodnoty chybí měna.' };
   if (tx.poplatek === 0) tx.poplatek = null;
