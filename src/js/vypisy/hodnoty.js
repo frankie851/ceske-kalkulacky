@@ -5,12 +5,27 @@
 
 const MEZERY = /[\s\u00a0\u202f\u2009']/g;
 
+// Tisíce smí oddělovat jen trojice číslic a číslo nesmí začínat nulou: „1,234,567“ ano, „0,0125“ ne.
+const TISICE = { '.': /^[1-9]\d{0,2}(\.\d{3})+$/, ',': /^[1-9]\d{0,2}(,\d{3})+$/ };
+
+/** Přečte zápis bez znaménka a měny s danou desetinnou značkou; NaN, když takové číslo být nemůže. */
+function ctiSeZnackou(t, des) {
+  const tisicova = des === ',' ? '.' : ',';
+  const casti = t.split(des);
+  if (casti.length > 2) return NaN;
+  const [cela, zlomek = ''] = casti;
+  if (!/^\d*$/.test(zlomek) || !(/^\d*$/.test(cela) || TISICE[tisicova].test(cela))) return NaN;
+  return Number(`${cela.split(tisicova).join('') || '0'}.${zlomek || '0'}`);
+}
+
 /**
  * Číslo z buňky výpisu.
  * @param {unknown} text
- * @param {{ desetinna?: '.'|','|'auto' }} [volby] desetinna – desetinný oddělovač; 'auto' ho odhadne:
- *   jsou-li v čísle tečka i čárka, desetinná je ta poslední; jediná tečka nebo čárka je desetinná;
- *   opakovaný stejný znak odděluje tisíce.
+ * @param {{ desetinna?: '.'|','|'auto' }} [volby] desetinna – desetinná značka souboru. Rozhoduje jen
+ *   u čísel, která jdou přečíst dvěma způsoby („45,000“). „0,0125“ nebo „500000,50“ mají jediné možné
+ *   čtení, a to platí bez ohledu na volbu: druhá značka se nikdy nemaže jen proto, že je „ta druhá“.
+ *   'auto': jsou-li v čísle tečka i čárka, desetinná je ta poslední; jediná tečka nebo čárka je
+ *   desetinná; opakovaný stejný znak odděluje tisíce.
  * @returns {number|null} číslo; null pro prázdnou buňku; NaN pro nečitelný zápis
  */
 export function prectiCislo(text, { desetinna = 'auto' } = {}) {
@@ -19,15 +34,19 @@ export function prectiCislo(text, { desetinna = 'auto' } = {}) {
   let znamenko = 1;
   const zavorky = /^\((.*)\)$/.exec(t);
   if (zavorky) { znamenko = -1; t = zavorky[1]; }
+  // „12.V“ nebo „XII.34“: z čísla udělal tabulkový program datum. Původní číslo už poznat nejde.
+  if (/[.,]\p{L}|\p{L}[.,]\d/u.test(t)) return NaN;
   // měna nebo jednotka před číslem a za ním ($12.5, 12,5 Kč, 0.5 BTC, −3)
   t = t.replace(/^[^\d+\-−.,]+/, '').replace(/−/g, '-');
   const veda = /^(.*\d)(e[+-]?\d+)$/i.exec(t);
-  const exponent = veda ? veda[2] : '';
+  const exponent = veda ? Number(veda[2].slice(1)) : 0;
   if (veda) t = veda[1];
   else t = t.replace(/[^\d.,]+$/, '');
   if (t[0] === '-' || t[0] === '+') { if (t[0] === '-') znamenko *= -1; t = t.slice(1); }
   if (!/^[\d.,]+$/.test(t) || !/\d/.test(t)) return NaN;
   let des = desetinna;
+  // Ve vědeckém zápisu (1,234E-05) je jediná značka vždy desetinná.
+  if (veda && /^\d*[.,]\d+$/.test(t)) des = t.includes(',') ? ',' : '.';
   if (des !== '.' && des !== ',') {
     const tecka = t.lastIndexOf('.');
     const carka = t.lastIndexOf(',');
@@ -35,26 +54,47 @@ export function prectiCislo(text, { desetinna = 'auto' } = {}) {
     else if (carka >= 0) des = t.indexOf(',') === carka ? ',' : '.';
     else des = t.indexOf('.') === tecka ? '.' : ',';
   }
-  const cista = des === ',' ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
-  if ((cista.match(/\./g) || []).length > 1) return NaN;
-  const n = Number(cista + exponent);
+  let n = ctiSeZnackou(t, des);
+  if (Number.isNaN(n)) n = ctiSeZnackou(t, des === ',' ? '.' : ',');
+  if (exponent) n = Number(`${n}e${exponent}`);
   return Number.isFinite(n) ? znamenko * n : NaN;
 }
 
-/** Odhad desetinného oddělovače ze sloupce hodnot ('.', ',' nebo null, když to nejde poznat). */
+// Jeden oddělovač a za ním přesně tři číslice: „45,000“ je čtyřicet pět, nebo čtyřicet pět tisíc?
+// (Číslo začínající nulou, např. 0,001, je vždy desetinné.)
+const DVOJZNACNE = /^[^\d]*[1-9]\d{0,2}[.,]\d{3}\D*$/;
+
+/** Jde zápis přečíst dvěma způsoby, podle toho, která značka je desetinná? */
+export const jeDvojznacneCislo = (text) => DVOJZNACNE.test(String(text ?? '').replace(MEZERY, ''));
+
+/**
+ * Počet kusů napsaný do pole na stránce. Česky je desetinná čárka, ale kusy lidé kopírují i s tečkou (1.25).
+ * „1.250“ může být 1,25 i 1 250, proto se nehádá a vrátí NaN (částky v korunách čte ../cislo-vstup.js).
+ * @returns {number|null} null pro prázdné pole, NaN pro nečitelný nebo dvojznačný zápis
+ */
+export function prectiKusy(text) {
+  const t = String(text ?? '');
+  return t.includes('.') && jeDvojznacneCislo(t) ? NaN : prectiCislo(t);
+}
+
+/**
+ * Desetinná značka podle čísel, která mají jen jedno možné čtení.
+ * @returns {'.'|','|null} null = nejde poznat, nebo jsou v hodnotách obě (jedno číslo s tečkou, jiné s čárkou)
+ */
 export function odhadniDesetinnou(hodnoty) {
-  let tecka = 0; let carka = 0;
+  let tecka = false; let carka = false;
   for (const h of hodnoty) {
     const t = String(h ?? '').replace(MEZERY, '');
     const posT = t.lastIndexOf('.');
     const posC = t.lastIndexOf(',');
-    if (posT >= 0 && posC >= 0) { if (posT > posC) tecka += 3; else carka += 3; continue; }
-    // jediný oddělovač, za kterým nejsou přesně tři číslice, je desetinný
-    const m = /^[^\d]*\d+([.,])(\d+)\D*$/.exec(t);
-    if (m && m[2].length !== 3) { if (m[1] === '.') tecka++; else carka++; }
+    let des = null;
+    if (posT >= 0 && posC >= 0) des = posT > posC ? '.' : ',';
+    else if (/^\D*\d{1,3}(?:([.,])\d{3})(?:\1\d{3})+\D*$/.test(t)) des = posT >= 0 ? ',' : '.'; // 1,234,567
+    else if (/^[^\d.,]*\d*[.,]\d+(\D*|e[+-]?\d+)$/i.test(t) && !DVOJZNACNE.test(t)) des = posT >= 0 ? '.' : ',';
+    if (des === '.') tecka = true; else if (des === ',') carka = true;
   }
   if (tecka === carka) return null;
-  return tecka > carka ? '.' : ',';
+  return tecka ? '.' : ',';
 }
 
 /* ---------- Data a časy ---------- */

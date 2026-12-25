@@ -3,9 +3,9 @@
 import { kc, cislo, datum } from '../format.js';
 import { esc, kusy, mnozstvi, denCas, pocet, tvar, seznam, stitek } from './html.js';
 import { TYPY } from './transakce.js';
-import { POLE, chybyMapovani } from './formaty.js';
+import { POLE, chybyMapovani, otazkyNaZnamenko, maIsin, nejednoznacnaCisla, nejednoznacnaData } from './formaty.js';
 import { spocitej } from './jadro.js';
-import { vyhodnotRok } from './dan.js';
+import { vyhodnotRok, rokDne } from './dan.js';
 
 const MAX_RADKU = 200;
 
@@ -185,6 +185,8 @@ export function kontrolaHtml(v, stav, { vypisy, zdanimTo = '../zdanim-to/' }) {
   const nepocita = [];
   if (v.souhrn.odmeny) nepocita.push(`${pocet(v.souhrn.odmeny, 'odměna', 'odměny', 'odměn')} (staking, úroky, airdrop). Kusy přičteme, ale příjem z odměny ani jejich nákupní cenu nepočítáme.`);
   if (v.souhrn.dividendy) nepocita.push(`${pocet(v.souhrn.dividendy, 'dividenda', 'dividendy', 'dividend')}. Dividendy řeší <a href="${esc(zdanimTo)}dividendy/">Zdaním to?</a>.`);
+  const prevodyCp = v.ocenene.filter((t) => t.druh === 'cenny-papir' && ['vklad', 'vyber', 'prevod-ven'].includes(t.typ)).length;
+  if (prevodyCp) nepocita.push(`${pocet(prevodyCp, 'převod', 'převody', 'převodů')} akcií nebo ETF mezi účty. Převod není prodej. Příchozí kusy ale nepřičítáme, protože nevíme, kdy a za kolik se koupily. Doplň jejich nákup ručně níže.`);
   if (v.souhrn.poplatkyVKryptu) nepocita.push(`${pocet(v.souhrn.poplatkyVKryptu, 'poplatek placený', 'poplatky placené', 'poplatků placených')} kryptoaktivem. Kusy odečteme, daň z nich nepočítáme.`);
   if (nepocita.length) {
     bloky.push(blok({ id: 'nepocita', nadpis: 'Našli jsme, ale nepočítáme', n: null, otevreno: false, obsah: seznam(nepocita, 'vy-seznam') }));
@@ -206,12 +208,16 @@ export function kontrolaHtml(v, stav, { vypisy, zdanimTo = '../zdanim-to/' }) {
 /**
  * Jak by vyšla orientační daň za rok při druhé volbě (způsob přiřazení nákupů, kurz, stablecoiny).
  * Zákon dává na výběr, proto se rozdíl ukazuje. Počítá se stejnou cestou jako hlavní výsledek.
- * @returns {Array<{ volba, text, dan, danJinak, lisiSe }>}
+ * @param {{ druh?: 'kryptoaktivum'|'cenny-papir' }} [volby] druh – počítej jen z prodejů tohoto druhu
+ *   (zrcadlo ukazuje jen krypto, porovnání proto nesmí míchat daň z akcií)
+ * @returns {Array<{ volba, text, dan, danJinak, lisiSe, rozsah }>} rozsah – z čeho je daň, když jsou v datech oba druhy
  */
-export function rozdilyVoleb(stav, prostredi, rok, dane) {
+export function rozdilyVoleb(stav, prostredi, rok, dane, { druh = null } = {}) {
   const zaklad = spocitej(stav, prostredi);
+  const prodaneDruhy = new Set(zaklad.realizace.filter((k) => rokDne(k.prodej) === rok).map((k) => k.druh));
+  const rozsah = prodaneDruhy.size < 2 ? '' : druh === 'kryptoaktivum' ? 'jen z krypta' : druh ? 'jen z cenných papírů' : 'z krypta i cenných papírů';
   const dan = (v) => {
-    const r = vyhodnotRok(v.realizace, rok, dane, { emt: v.emt });
+    const r = vyhodnotRok(druh ? v.realizace.filter((k) => k.druh === druh) : v.realizace, rok, dane, { emt: v.emt });
     return { dan: r.vysledek.orientacniDan, neurcite: r.neuplne.danNeurcena };
   };
   const ted = dan(zaklad);
@@ -220,7 +226,7 @@ export function rozdilyVoleb(stav, prostredi, rok, dane) {
   const vysledek = [];
   const pridej = (volba, text, zmena) => {
     const j = jinak(zmena);
-    vysledek.push({ volba, text, dan: ted.dan, danJinak: j.dan, lisiSe: j.dan !== ted.dan || j.neurcite !== ted.neurcite, neurcite: ted.neurcite, neurciteJinak: j.neurcite });
+    vysledek.push({ volba, text, dan: ted.dan, danJinak: j.dan, lisiSe: j.dan !== ted.dan || j.neurcite !== ted.neurcite, neurcite: ted.neurcite, neurciteJinak: j.neurcite, rozsah });
   };
   const metody = dane.prodeje.prirazeni.metody;
   const druha = n.metoda === 'fifo' ? 'prumer' : 'fifo';
@@ -239,18 +245,28 @@ export function rozdilyVoleb(stav, prostredi, rok, dane) {
 export function rozdilyHtml(rozdily, rok) {
   const vety = { metoda: 'Jiným přiřazením nákupů', zpusobKurzu: 'Druhým kurzem', stablecoinyEmt: 'S opačnou volbou' };
   const castka = (dan, neurcite) => `${kc(dan)}${neurcite ? ' (neúplné)' : ''}`;
-  return Object.fromEntries(rozdily.map((r) => [r.volba, r.lisiSe
+  const zCeho = (r) => (r.rozsah ? ` Počítáno ${r.rozsah}.` : '');
+  return Object.fromEntries(rozdily.map((r) => [r.volba, (r.lisiSe
     ? `<strong>${vety[r.volba]} (${esc(r.text)}) by orientační daň z prodejů za rok ${rok} vyšla ${castka(r.danJinak, r.neurciteJinak)}</strong> místo ${castka(r.dan, r.neurcite)}.`
-    : `${vety[r.volba]} (${esc(r.text)}) vyjde orientační daň z prodejů za rok ${rok} stejně: ${castka(r.dan, r.neurcite)}.`]));
+    : `${vety[r.volba]} (${esc(r.text)}) vyjde orientační daň z prodejů za rok ${rok} stejně: ${castka(r.dan, r.neurcite)}.`) + zCeho(r)]));
 }
 
 /* ================= Průvodce mapováním sloupců ================= */
+
+const zkrat = (text, delka) => (text.length > delka ? `${text.slice(0, delka - 1)}…` : text);
+
+/** Odpovědi na otázku, co u smíšených znamének znamená minus (podle typu a podle toho, které číslo má znaménka). */
+function odpovediZnamenka({ typ, zdroj }) {
+  const smer = zdroj === 'protihodnota' ? 'Zaplaceno = nákup, plus je prodej'
+    : typ === 'nakup' || typ === 'prodej' ? 'Prodej, plus je nákup' : 'Odchod z účtu, plus je příchod';
+  return [['smer', smer], ['storno', 'Storno nebo oprava, takové řádky nepočítat']];
+}
 
 const moznost = (hodnota, text, vybrana) => `<option value="${esc(hodnota)}"${vybrana ? ' selected' : ''}>${esc(text)}</option>`;
 
 /**
  * Formulář mapování pro jeden soubor, jehož formát jsme nepoznali.
- * @param {{ nazev, tabulka, navrh }} soubor – tabulka a návrh z nactiSoubor (stav 'mapovani')
+ * @param {{ nazev, tabulka, navrh, uvod? }} soubor – tabulka, návrh a první řádky z nactiSoubor (stav 'mapovani')
  * @param {number} i – pořadí souboru ve stavu
  */
 export function mapovaniHtml(soubor, i) {
@@ -263,24 +279,44 @@ export function mapovaniHtml(soubor, i) {
     let pevne = '';
     if (def.pevne && klic === 'druh') {
       pevne = `<span class="input input-select vy-map-pevne"><select id="${id('pevne-druh')}" data-map-pevne="druh" aria-label="Druh pro celý soubor">`
-        + `${moznost('kryptoaktivum', 'Celý soubor: kryptoaktiva', n.pevne.druh !== 'cenny-papir')}${moznost('cenny-papir', 'Celý soubor: cenné papíry', n.pevne.druh === 'cenny-papir')}</select></span>`;
+        + `${moznost('', 'Vyber druh pro celý soubor', !n.pevne.druh)}${moznost('kryptoaktivum', 'Celý soubor: kryptoaktiva', n.pevne.druh === 'kryptoaktivum')}${moznost('cenny-papir', 'Celý soubor: cenné papíry', n.pevne.druh === 'cenny-papir')}</select></span>`
+        + (maIsin(t) ? '<span class="hint">V souboru jsou kódy ISIN. Ty mívají akcie a ETF, ne krypto.</span>' : '');
     } else if (def.pevne) {
       const popisek = klic === 'platforma' ? 'Název burzy pro celý soubor' : 'Jedna měna pro celý soubor (například CZK)';
       pevne = `<span class="input vy-map-pevne"><input type="text" inputmode="text" autocomplete="off" id="${id(`pevne-${klic}`)}" data-map-pevne="${klic}" value="${esc(n.pevne[klic] ?? '')}" placeholder="${esc(popisek)}" aria-label="${esc(popisek)}"></span>`;
     }
     return `<div class="field vy-map-pole"><label for="${id(klic)}">${esc(def.nazev)}${def.povinne ? ' <span class="vy-povinne">(povinné)</span>' : ''}</label>${vyber}${pevne}</div>`;
   });
+  const znamenka = Object.fromEntries(otazkyNaZnamenko(t, n).map((o) => [o.text, o]));
+  const minus = (hodnota, j) => {
+    const o = znamenka[hodnota];
+    if (!o) return '';
+    const zvoleno = n.znamenka?.[hodnota];
+    return `<label class="vy-map-minus" for="${id(`minus-${j}`)}">Co u „${esc(hodnota)}“ znamená minus ${o.zdroj === 'protihodnota' ? 'u částky' : 'u množství'}</label>`
+      + `<span class="input input-select"><select id="${id(`minus-${j}`)}" data-map-znamenko="${esc(hodnota)}">${moznost('', 'Vyber', !zvoleno)}`
+      + `${odpovediZnamenka(o).map(([k, text]) => moznost(k, text, zvoleno === k)).join('')}</select></span>`;
+  };
   const typy = Object.entries(n.typy).map(([hodnota, typ], j) => `<div class="field vy-map-pole"><label for="${id(`typ-${j}`)}">„${esc(hodnota)}“ znamená</label>`
     + `<span class="input input-select"><select id="${id(`typ-${j}`)}" data-map-typ="${esc(hodnota)}">${moznost('', 'Vyber', !typ)}`
-    + `${Object.entries(TYPY).map(([k, d]) => moznost(k, d.nazev, typ === k)).join('')}${moznost('preskocit', 'Přeskočit (na daň nemá vliv)', typ === 'preskocit')}</select></span></div>`);
+    + `${Object.entries(TYPY).map(([k, d]) => moznost(k, d.nazev, typ === k)).join('')}${moznost('preskocit', 'Přeskočit (na daň nemá vliv)', typ === 'preskocit')}</select></span>${minus(hodnota, j)}</div>`);
   const nahled = t.radky.slice(0, 3).map((r) => `<tr>${t.hlavicka.map((_, k) => `<td>${esc(r.bunky[k] ?? '')}</td>`).join('')}</tr>`).join('');
   const chyby = chybyMapovani(n, t);
+  const dvojznacne = nejednoznacnaCisla(t, n).length > 0 || nejednoznacnaData(t, n).length > 0;
+  const uvod = soubor.uvod ?? [];
+  const hlavickaRadek = uvod.length > 1
+    ? `<div class="field"><label for="${id('hlavicka')}">Řádek s názvy sloupců</label><span class="input input-select"><select id="${id('hlavicka')}" data-map-hlavicka>`
+      + `${uvod.map((r, k) => moznost(String(k), zkrat(`Řádek ${r.radek}: ${r.text}`, 80), k === (n.hlavickaRadek ?? 0))).join('')}</select></span>`
+      + '<span class="hint">Nahoře ve výpisu bývá název účtu nebo období. Řádky nad názvy sloupců nepoužijeme.</span></div>'
+    : '';
   return `<section class="vy-mapovani" aria-labelledby="${id('nadpis')}" data-map="${i}">`
     + `<h3 id="${id('nadpis')}">Urči sloupce: ${esc(soubor.nazev)}</h3>`
-    + (n.jeSablona
-      ? '<p class="small">Šablonu jsme poznali, ale některá čísla nebo data jdou přečíst dvěma způsoby. Vyber dole, jak jsou zapsaná, a potvrď.</p>'
-      : '<p class="small">Formát souboru jsme nepoznali. Sloupce jsme zkusili odhadnout podle názvů. Zkontroluj je, oprav a potvrď.</p>')
-    + `<div class="table-wrap vy-nahled" role="region" aria-label="Náhled souboru ${esc(soubor.nazev)}" tabindex="0"><table><caption>Prvních ${Math.min(3, t.radky.length)} řádků souboru</caption>`
+    + (!n.jeSablona || hlavickaRadek
+      ? '<p class="small">Formát souboru jsme nepoznali. Sloupce jsme zkusili odhadnout podle názvů. Zkontroluj je, oprav a potvrď.</p>'
+      : dvojznacne || n.sloupce.druh
+        ? '<p class="small">Šablonu jsme poznali, ale některá čísla nebo data jdou přečíst dvěma způsoby. Vyber dole, jak jsou zapsaná, a potvrď.</p>'
+        : '<p class="small">Šablonu jsme poznali, ale chybí v ní sloupec s druhem. Vyber, jestli jde o krypto, nebo o cenné papíry, a potvrď.</p>')
+    + hlavickaRadek
+    + `<div class="table-wrap vy-nahled" role="region" aria-label="Náhled souboru ${esc(soubor.nazev)}" tabindex="0"><table><caption>${['Soubor nemá další řádky', 'První řádek souboru', 'První 2 řádky souboru', 'První 3 řádky souboru'][Math.min(3, t.radky.length)]}</caption>`
     + `<thead><tr>${t.hlavicka.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${nahled}</tbody></table></div>`
     + `<div class="vy-map-mrizka">${pole.join('')}</div>`
     + (typy.length ? `<h4>Co znamenají hodnoty ve sloupci typu</h4><div class="vy-map-mrizka">${typy.join('')}</div>` : '')

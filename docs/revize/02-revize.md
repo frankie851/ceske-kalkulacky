@@ -196,3 +196,70 @@ Co dál zůstává neověřené:
 
 - **Text směrnice DAC8.** EUR-Lex je už povolený, ale automatické čtení odmítá (chce ověřit, že jde o člověka). Obejít jsem to nezkoušel.
 - **Označení „EUR.HOLD“ a sloupce `refid` a `wallet`.** Nápověda o nich nic neříká. Na `refid` přitom stojí spojování obchodů. Když ve výpisu chybí, nástroj řádky ukáže jako nerozpoznané, takže se nic neztratí mlčky.
+
+## Stav oprav po kole 1 (2026-12-25)
+
+Opravoval jiný model než ten, který krok stavěl (přesný název je v chatu). Text zadání `07-opravy-po-revizi` jsem nenašel v repozitáři ani jinde, kam vidím. Postupoval jsem proto podle nálezů výše a podle pravidel, která pro kolo oprav dává zadání revize: nic nepřepisovat, ke každému ID stav a důkaz. Verdikt **Nepouštět** platí dál, změnit ho může až další kolo revize.
+
+Opraveno je 18 z 21 nálezů (všechny kritické a vysoké). Nesouhlas nemám s žádným. Tři zůstávají, důvod je v tabulce: R-12, R-19 a R-20. Při opravách jsem našel další tři chyby (R-22 až R-24), ty jsou opravené také.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-01 | Opraveno | Čárka nebo tečka se maže, jen když odděluje přesné trojice číslic. U Krakenu se desetinná značka pozná ze souboru. Číslo, které jde přečíst dvěma způsoby, nástroj nehádá a řádek ukáže mezi nerozpoznanými. Šablona zvládne množství `0.5` a částku `500000,50` v jednom souboru. | Vstup A nahraný v prohlížeči: 0,005 BTC, příjem 9 716 Kč, daň 0 Kč, stejně jako soubor s tečkami. Testy „R-01“ v `revize-02.test.js` (4) a ve `vypisy.test.js`. |
+| R-02 | Opraveno | Když mají řádky jednoho typu plus i minus, průvodce se zeptá, co minus znamená, a bez odpovědi soubor nenačte. Nákup se záporným množstvím je mezi nerozpoznanými. | Vstup B: 1 prodej, zisk 1 000 000 Kč, daň 150 000 Kč. Testy „R-02“ (4 výpočtové, 1 v prohlížeči). |
+| R-03 | Opraveno | Zásoba se vede podle dvojice druh a zkratka, i v přehledu, na časové ose a v simulaci. Při shodě se ukazuje „DASH (krypto)“ a „DASH (cenný papír)“. | Vstup C: daň 15 730 Kč s kryptem i bez něj. Testy „R-03“ (4 výpočtové, 1 v Hlídači, 1 v prohlížeči). |
+| R-04 | Opraveno | Neznámý nebo prázdný druh je mezi nerozpoznanými. V průvodci není nic předvolené a druh se musí vybrat. Když soubor obsahuje kódy ISIN, průvodce napoví cenné papíry. | Vstup D: dluhopis je mezi nerozpoznanými (2 řádky), ETH za 80 000 Kč se vejde do limitu, daň 0 Kč. Testy „R-04“ (3). |
+| R-05 | Opraveno | Dokud chybí ocenění, zrcadlo i Hlídač píšou „Zatím nejde určit, jestli se vejdeš do ročního limitu“. Místo „0 Kč“ je „–“ nebo „hodnotu neznáme“, u zbytku limitu „nejvýš“. | Vstup E: karta „Zatím nejde určit…“, žádné „osvobozené všechny“. Testy „R-05“ (2 výpočtové, 1 v zrcadle, 1 v Hlídači, 1 v prohlížeči). |
+| R-06 | Opraveno | Výhrada o nařízení MiCA se štítkem „Nejasné“ a odkazem na zdroj je u výsledku v obou nástrojích i ve Zdaním to?. Text je na jednom místě ve společných pravidlech. Závěr je doplněný do `02-zdroje.md`. | Testy „R-06“ (společná pravidla, zrcadlo, Hlídač) a test ve Zdaním to?. |
+| R-07 | Opraveno | Místo „nejméně“ je „zatím 30 000 Kč. Může vyjít víc i míň“. | Testy „R-07“ v obou nástrojích, včetně doplněného nákupu se ztrátou, po kterém daň klesne. |
+| R-08 | Opraveno | Průvodce sám najde řádek s názvy sloupců a jde ho změnit. Řádky nad ním se ukážou jako vynechané. | Testy „R-08“ (1 výpočtový, 1 v prohlížeči). |
+| R-09 | Opraveno | Výhrada je přímo u řádku se směnou za stablecoin a u jeho tabulky, s odkazem na návrh zákona. Čísla se nemění, protože burza rozhodne sama a předem to nevíme. | Test „R-09“ v zrcadle. |
+| R-10 | Opraveno | Krok 3 v zrcadle počítá jen z krypta, stejně jako výstup B. V Hlídači je u částky napsáno, že jde o krypto i cenné papíry. | Test „R-10“. |
+| R-11 | Opraveno | Převody akcií z části Transfers jsou mezi nerozpoznanými s radou, jak doplnit nákup. | Test „R-11“. |
+| R-12 | Neopraveno, čeká na rozhodnutí | Větev dál nejde sloučit s hlavní větví. Nejdřív musí David rozhodnout o [návrhu 49](https://github.com/frankie851/ceske-kalkulacky/pull/49), který by nový vzhled zrušil. Kdybych hlavní větev přimíchal teď, mohla by se práce dělat dvakrát. | GitHub 25. 12. 2026: [návrh 48](https://github.com/frankie851/ceske-kalkulacky/pull/48) má konflikt, návrh 49 je otevřený. |
+| R-13 | Opraveno | Ke každé opravě v kódu je test se vstupem z této revize. Názvy testů začínají ID nálezu. | `test/sdilene/vypisy/revize-02.test.js` a testy obou nástrojů. |
+| R-14 | Opraveno | Obě věty ve zprávě jsou opravené: časový test pro stablecoiny platí a výchozí volba není vždy opatrnější. | Porovnáno s § 4 odst. 1 písm. zj) a zk) a se scénáři 22 a 23. |
+| R-15 | Opraveno | Spodní lišta u ukázky končí slovem „(ukázka)“. | Testy „R-15“ v obou nástrojích a v prohlížeči. |
+| R-16 | Opraveno, jedna část zůstává | Datum po dnešku je mezi nerozpoznanými a nejde zadat ani ručně. Nesmyslně velké množství (1e30) nástroj dál přijme. Hranici „příliš mnoho“ nejde rozumně určit, některých tokenů lidé drží miliony i miliardy kusů. | Test „R-16“. |
+| R-17 | Opraveno | Název souboru se bere z údaje `soubor`, znak `#` nevadí. | Test „R-17“. |
+| R-18 | Opraveno | Na obou stránkách je v části „co nástroj nepozná“ věta o tokenech se stejnou zkratkou. | Test „R-18“. |
+| R-19 | Neopraveno | Test patří kalkulačce Slevy 2027 a s tímto krokem nesouvisí. Řešit zvlášť. | V běhu po opravách prošel. |
+| R-20 | Neopraveno, čeká na rozhodnutí | Rozdělení stránek do kroků je změna návrhu, ne oprava chyby. Nejdřív ať David stránky vyzkouší na mobilu a řekne, jestli délka vadí. Opravami se stránky o něco prodloužily. | – |
+| R-21 | Opraveno | „Transfer“ s eury a jinými běžnými měnami se vynechá. U krypta nástroj řádek ukáže mezi nerozpoznanými a řekne, že původ z výpisu nejde poznat. | Test „R-21“. |
+
+### Co se našlo při opravách
+
+| ID | Závažnost | Co bylo špatně | Stav |
+|---|---|---|---|
+| R-22 | Střední | V ručních polích se cena `150.000` přečetla jako 150 Kč a množství `1.250` jako 1,25 kusu. Prázdná cena nákupu se dala přidat, i když má být povinná. | Opraveno. Cena se čte stejně jako v ostatních kalkulačkách webu, tedy 150 000 Kč. U dvojznačného množství nástroj požádá o jasný zápis. Testy „R-22“ (1 výpočtový, 1 v prohlížeči). |
+| R-23 | Nízká | Převody akcií mezi účty ze šablony nebo průvodce se nepočítaly a kontrola o nich mlčela. | Opraveno. Kontrola je ukáže v bloku „Našli jsme, ale nepočítáme“ s radou doplnit nákup. Test „R-23“. |
+| R-24 | Nízká | Zamčené tlačítko „Použít tohle mapování“ vypadalo jako aktivní. | Opraveno, zamčené tlačítko je vybledlé. Prohlédnuto na šířce 375 px. |
+
+### Změněná očekávání v dřívějších testech
+
+Žádný test se nevypnul ani nesmazal. U šesti se změnil postup nebo očekávaný výsledek, protože hlídaly chování, které revize označila za chybné:
+
+| Test | Změna | Důvod |
+|---|---|---|
+| `formaty.test.js`: neznámý soubor, povinná pole, číslo „45,000“ | test teď v průvodci vybere druh | R-04, druh už není předvolený |
+| `vypisy.test.js`: průvodce mapováním | totéž, navíc se kontroluje, že bez druhu je tlačítko zamčené | R-04 |
+| `vypisy.test.js`: prodej bez nákupu | „nejméně 0 Kč“ → „zatím 0 Kč“ a „může vyjít víc i míň“ | R-07 |
+| `vypisy.test.js`: směna bez hodnoty | hlavní číslo „0 Kč“ → „–“ | R-05 |
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 962 z 962, před opravami jich bylo 924 |
+| `npm run build` | v pořádku, 32 souborů |
+| Testy v prohlížeči | 225 z 225, před opravami jich bylo 220 |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, ukázka bez JavaScriptu | 31 stránek bez chyby |
+| Vstupy A až E nahrané v prohlížeči na šířce 375 px | výsledky sedí s výpočty z kola 1, stránka nepřetéká |
+
+Nekontrolovalo se: skutečné výpisy (žádné nemám), rychlost stránek (Lighthouse) a vzhled po sloučení s hlavní větví.
+
+### Na co se zaměřit v kole 2
+
+- Průvodce mapováním na skutečných výpisech. Všechny vstupy jsou dál jen vymyšlené.
+- Formulace u stablecoinů a u nařízení MiCA: jestli z nich člověk pochopí, co má udělat.
+- Kolo 2 má dělat jiný model než ten, který opravoval, a v nové session.

@@ -7,25 +7,28 @@ import { jeFiat } from '../../js/vypisy/transakce.js';
 /** Kategorie souhrnu (klíče odpovídají rules.hlaseni.kategorie[].id). */
 export const KATEGORIE = Object.freeze(['nakupFiat', 'prodejFiat', 'nakupSmena', 'prodejSmena', 'prevodDovnitr', 'prevodVen']);
 
-const prazdna = () => ({ pocet: 0, jednotky: 0, hodnotaKc: 0, bezHodnoty: 0, meny: {} });
+const prazdna = () => ({ pocet: 0, jednotky: 0, hodnotaKc: 0, bezHodnoty: 0, seStablecoinem: 0, meny: {} });
 const prazdneAktivum = (aktivum) => Object.fromEntries([['aktivum', aktivum], ...KATEGORIE.map((k) => [k, prazdna()])]);
 
-function pricti(bunka, { jednotky, hodnotaKc, mena, castka }) {
+function pricti(bunka, { jednotky, hodnotaKc, mena, castka, stablecoin = false }) {
   bunka.pocet += 1;
   bunka.jednotky += jednotky;
+  if (stablecoin) bunka.seStablecoinem += 1;
   if (hodnotaKc == null) bunka.bezHodnoty += 1; else bunka.hodnotaKc += hodnotaKc;
   if (mena && castka != null) bunka.meny[mena] = (bunka.meny[mena] || 0) + castka;
 }
 
 /**
  * @param {Array} ocenene – oceněné transakce (jadro.js → spocitej().ocenene)
+ * @param {{ stablecoiny?: Set<string> }} [volby] stablecoiny – tokeny, které burza může brát jako elektronické peníze
  * @returns {{ roky: Array<{ rok, platformy: Array<{ platforma, aktiva: Array, soucet: object }>, soucet: object }>,
  *            mimo: { cennePapiry: number, bezneMeny: number, poplatky: number, dividendy: number }, zapocteno: number }}
- *   Každá buňka: { pocet, jednotky, hodnotaKc, bezHodnoty, meny }.
+ *   Každá buňka: { pocet, jednotky, hodnotaKc, bezHodnoty, seStablecoinem, meny }.
  *   hodnotaKc – součet hodnot, které známe; bezHodnoty – kolik transakcí hodnotu nemá (není v součtu);
+ *   seStablecoinem – u směn: kolik z nich mělo na druhé straně stablecoin (může se hlásit jako obchod za měnu);
  *   meny – částky v měně, ve které se platilo (burza hlásí v ní, ne v korunách).
  */
-export function souhrnDac8(ocenene) {
+export function souhrnDac8(ocenene, { stablecoiny = new Set() } = {}) {
   const strom = new Map(); // rok → platforma → aktivum → kategorie
   const mimo = { cennePapiry: 0, bezneMeny: 0, poplatky: 0, dividendy: 0 };
   let zapocteno = 0;
@@ -54,8 +57,8 @@ export function souhrnDac8(ocenene) {
         break;
       case 'smena':
         // Směna krypto za krypto se vykáže u obou aktiv: u odevzdaného jako prodej, u získaného jako nabytí.
-        pricti(b(t.aktivum, 'prodejSmena'), { jednotky: t.mnozstvi, hodnotaKc: t.hodnotaKc });
-        pricti(b(t.mena, 'nakupSmena'), { jednotky: t.protihodnota, hodnotaKc: t.hodnotaKc });
+        pricti(b(t.aktivum, 'prodejSmena'), { jednotky: t.mnozstvi, hodnotaKc: t.hodnotaKc, stablecoin: stablecoiny.has(t.mena) });
+        pricti(b(t.mena, 'nakupSmena'), { jednotky: t.protihodnota, hodnotaKc: t.hodnotaKc, stablecoin: stablecoiny.has(t.aktivum) });
         break;
       case 'vklad':
       case 'odmena':
@@ -112,6 +115,8 @@ export function dopady(rokSouhrnu, vyhodnoceni) {
     limit: u ? { limit: u.limit, uhrn: u.uhrnProTest, splneno: u.splneno, mimoTest: u.mimoTest } : null,
     orientacniDan: vyhodnoceni ? vyhodnoceni.vysledek.orientacniDan : null,
     zdanitelnyRozdil: vyhodnoceni ? vyhodnoceni.vysledek.zdanitelnyRozdil : null,
+    // Obchody, které do limitu patří, ale jejich hodnotu neznáme: „vejdeš se“ se pak tvrdit nesmí.
+    limitNejisty: vyhodnoceni?.neuplne?.limitNejisty?.kryptoaktivum ?? 0,
     neuplne: vyhodnoceni?.neuplne ?? null,
   };
 }

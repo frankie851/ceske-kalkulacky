@@ -77,6 +77,8 @@
   .vy-map-pole { min-width: 0; }
   .vy-map-pole label { overflow-wrap: anywhere; }
   .vy-map-pevne { margin-top: var(--sp-2); }
+  .vy-mapovani .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .vy-map-minus { display: block; margin-top: var(--sp-3); }
   .vy-povinne { font-weight: 400; color: var(--c-text-muted); }
   .vy-nahled td, .vy-nahled th { font-size: var(--fs-sm); white-space: nowrap; }
   .vy-map-chyby { margin: var(--sp-3) 0; padding: var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 1.1rem); border-radius: var(--r-md); background: var(--c-error-soft); color: var(--c-error); font-weight: 700; display: grid; gap: var(--sp-1); }

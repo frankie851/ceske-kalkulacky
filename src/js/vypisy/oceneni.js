@@ -68,11 +68,11 @@ export function ocenTransakce(transakce, { kurzy, zpusobKurzu = 'denni', stablec
   });
 }
 
-/** Poslední známá cena aktiva v Kč za kus z oceněných nákupů a prodejů (pro předvyplnění simulace). */
-export function posledniCena(ocenene, aktivum) {
+/** Poslední známá cena aktiva daného druhu v Kč za kus z oceněných nákupů a prodejů (pro předvyplnění simulace). */
+export function posledniCena(ocenene, aktivum, druh = 'kryptoaktivum') {
   let nej = null;
   for (const t of ocenene) {
-    if (t.hodnotaKc == null) continue;
+    if (t.hodnotaKc == null || t.druh !== druh) continue;
     let cena = null;
     if ((t.typ === 'nakup' || t.typ === 'prodej' || t.typ === 'smena') && t.aktivum === aktivum && t.mnozstvi > 0) cena = t.hodnotaKc / t.mnozstvi;
     else if (t.typ === 'smena' && t.mena === aktivum && t.protihodnota > 0) cena = t.hodnotaKc / t.protihodnota;

@@ -3,10 +3,11 @@
 // Soubory se čtou jen v prohlížeči (File API). Nic se nikam neposílá a nic se neukládá,
 // dokud uživatel neklikne na „Uložit v tomto prohlížeči“ (src/js/uloziste.js).
 import { dekodujSoubor } from './csv.js';
-import { nactiSoubor, navrhniTyp } from './formaty.js';
+import { nactiSoubor, navrhniTyp, pripravMapovani } from './formaty.js';
 import { vychoziStav, spocitej, pripravKurzy, zkontrolujRucniNakup, ciziMeny } from './jadro.js';
 import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml } from './vystup-import.js';
-import { prectiCislo, dnes } from './hodnoty.js';
+import { prectiKusy, dnes } from './hodnoty.js';
+import { prectiCislo } from '../cislo-vstup.js';
 import { datum } from '../format.js';
 import { pocet } from './html.js';
 import { pripojUlozeni } from '../uloziste.js';
@@ -50,7 +51,7 @@ export function prekresli(kontejner, html) {
 /**
  * Spustí společnou část stránky.
  * @param {{ priZmene: (kontext: object) => void }} p – zavolá se po každém přepočtu. Kontext:
- *   { v, stav, dane, vypisy, kurzy, dnes, ukazka, zdanimTo, prostredi, ukazRozdily(rok) }
+ *   { v, stav, dane, vypisy, kurzy, dnes, ukazka, zdanimTo, prostredi, ukazRozdily(rok, { druh }) }
  */
 export function spustVypisy({ priZmene }) {
   const koren = $('[data-vy]');
@@ -118,8 +119,8 @@ export function spustVypisy({ priZmene }) {
     nastavVolby(v);
     priZmene({
       v, stav, dane, vypisy, kurzy, ukazka, dnes: dnes(), zdanimTo: ukazkova.zdanimTo, prostredi: prostredi(),
-      ukazRozdily(rok) {
-        const html = rozdilyHtml(rozdilyVoleb(stav, prostredi(), rok, dane), rok);
+      ukazRozdily(rok, volby) {
+        const html = rozdilyHtml(rozdilyVoleb(stav, prostredi(), rok, dane, volby), rok);
         for (const p of $$('[data-vy-rozdil]', koren)) nastavHtml(p, html[p.dataset.vyRozdil] ?? '');
       },
     });
@@ -241,15 +242,22 @@ export function spustVypisy({ priZmene }) {
       const s = stav.soubory[Number(sekce.dataset.map)];
       const n = s?.vysledek?.navrh;
       if (!n) return;
-      if (d.mapSloupec) {
+      if ('mapHlavicka' in d) {
+        // Jiný řádek s názvy = jiné sloupce i typy, návrh se proto dělá znovu.
+        s.vysledek = pripravMapovani(s.text, Number(t.value));
+      } else if (d.mapSloupec) {
         n.sloupce[d.mapSloupec] = t.value || null;
         if (d.mapSloupec === 'typ') {
           const i = s.vysledek.tabulka.hlavicka.indexOf(t.value);
           const hodnoty = i < 0 ? [] : [...new Set(s.vysledek.tabulka.radky.map((r) => (r.bunky[i] ?? '').trim()).filter(Boolean))];
           n.typy = Object.fromEntries(hodnoty.map((h) => [h, navrhniTyp(h)]));
+          n.znamenka = {};
         }
       } else if (d.mapPevne) n.pevne[d.mapPevne] = t.value.trim() || null;
-      else if (d.mapTyp != null) n.typy[d.mapTyp] = t.value || null;
+      else if (d.mapTyp != null) {
+        n.typy[d.mapTyp] = t.value || null;
+        if (n.znamenka) delete n.znamenka[d.mapTyp]; // jiný typ = jiná otázka na minus
+      } else if (d.mapZnamenko != null) (n.znamenka ??= {})[d.mapZnamenko] = t.value || null;
       else if (d.mapVolba) n[d.mapVolba] = t.value;
       prepocitej();
       return;
@@ -268,7 +276,7 @@ export function spustVypisy({ priZmene }) {
     const nakup = {
       id: `rucni#${Date.now()}`, datum: f.get('datum'), druh: f.get('druh'),
       aktivum: String(f.get('aktivum') ?? '').trim().toUpperCase(),
-      mnozstvi: prectiCislo(f.get('mnozstvi')), cenaKc: prectiCislo(f.get('cenaKc')),
+      mnozstvi: prectiKusy(f.get('mnozstvi')), cenaKc: prectiCislo(f.get('cenaKc')),
     };
     const chyby = zkontrolujRucniNakup(nakup);
     el.rucniChyby.hidden = chyby.length === 0;

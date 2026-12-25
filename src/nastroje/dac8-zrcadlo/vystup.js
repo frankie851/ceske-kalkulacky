@@ -9,9 +9,17 @@ import { souhrnDac8, hlaseneRoky, dopady, KATEGORIE } from './dac8.js';
 const pct = (podil) => { const p = Math.round(podil * 10000) / 100; return procenta(p, Number.isInteger(p) ? 0 : 1); };
 const castkaVMene = (castka, mena) => (mena === 'CZK' ? kc(castka, Number.isInteger(castka) ? 0 : 2) : `${cislo(castka, 2)}\u00a0${esc(mena)}`);
 
+/** Stablecoiny navázané na jednu měnu (seznam je ve společných pravidlech výpisů). */
+const tokenyMeny = ({ vypisy }) => new Set(Object.entries(vypisy.stablecoiny.tokeny).filter(([, t]) => t.emt).map(([kod]) => kod));
+
+/** Součet v korunách. Když neznáme hodnotu žádného obchodu, je to „–“, ne „0 Kč“. */
+const soucetKc = (b) => (b.pocet && b.pocet === b.bezHodnoty ? '–' : kc(b.hodnotaKc));
+/** Dovětek, kolika obchodům hodnota chybí („, u 2 hodnotu neznáme“). */
+const bezHodnotyText = (b) => (!b.bezHodnoty ? '' : b.pocet === b.bezHodnoty ? ', hodnotu neznáme' : `, u ${cislo(b.bezHodnoty)} hodnotu neznáme`);
+
 /** Roky, které zrcadlo nabízí (hlášené), a starší roky v datech, za které se nehlásí. */
 export function rokyZrcadla(ctx) {
-  const souhrn = souhrnDac8(ctx.v.ocenene);
+  const souhrn = souhrnDac8(ctx.v.ocenene, { stablecoiny: tokenyMeny(ctx) });
   const hlasene = hlaseneRoky(souhrn, ctx.stavZakona.prvniObdobi);
   return { souhrn, hlasene, roky: hlasene.map((r) => r.rok), starsi: souhrn.roky.filter((r) => r.rok < ctx.stavZakona.prvniObdobi).map((r) => r.rok) };
 }
@@ -20,7 +28,7 @@ function bunkaCastky(kategorie, b) {
   if (kategorie === 'prevodDovnitr' || kategorie === 'prevodVen') return '<span class="dz-pozn">tržní hodnotu určí burza</span>';
   const bez = b.bezHodnoty ? `<span class="dz-pozn vy-pozor">${pocet(b.bezHodnoty, 'transakce', 'transakce', 'transakcí')} bez hodnoty ve výpisu, v součtu ${tvar(b.bezHodnoty, 'není', 'nejsou', 'není')}</span>` : '';
   if (kategorie === 'nakupSmena' || kategorie === 'prodejSmena') {
-    return `${b.pocet > b.bezHodnoty ? kc(b.hodnotaKc) : '–'}<span class="dz-pozn">hodnota z tvého výpisu</span>${bez}`;
+    return `${b.pocet > b.bezHodnoty ? `${kc(b.hodnotaKc)}<span class="dz-pozn">hodnota z tvého výpisu</span>` : '–'}${bez}`;
   }
   const meny = Object.entries(b.meny);
   if (!meny.length) return `–${bez}`;
@@ -39,20 +47,23 @@ export function vystupA(ctx, rok) {
     casti.push(`<p class="muted vy-prazdne">V nahraných datech nejsou za rok ${ctx.stavZakona.prvniObdobi} ani pozdější žádné obchody ani převody kryptoaktiv.</p>`);
   } else {
     const aktiv = new Set(r.platformy.flatMap((p) => p.aktiva.map((a) => a.aktivum)));
-    casti.push(`<ul class="stats"><li class="stat"><b>${kc(r.soucet.prodejFiat.hodnotaKc)}</b><span>prodeje za běžnou měnu (${pocet(r.soucet.prodejFiat.pocet, 'prodej', 'prodeje', 'prodejů')})</span></li>`
-      + `<li class="stat"><b>${kc(r.soucet.prodejSmena.hodnotaKc)}</b><span>směny za jiné krypto (${pocet(r.soucet.prodejSmena.pocet, 'směna', 'směny', 'směn')})</span></li>`
-      + `<li class="stat"><b>${kc(r.soucet.nakupFiat.hodnotaKc)}</b><span>nákupy za běžnou měnu (${pocet(r.soucet.nakupFiat.pocet, 'nákup', 'nákupy', 'nákupů')})</span></li>`
+    const { prodejFiat, prodejSmena, nakupFiat } = r.soucet;
+    casti.push(`<ul class="stats"><li class="stat"><b>${soucetKc(prodejFiat)}</b><span>prodeje za běžnou měnu (${pocet(prodejFiat.pocet, 'prodej', 'prodeje', 'prodejů')}${bezHodnotyText(prodejFiat)})</span></li>`
+      + `<li class="stat"><b>${soucetKc(prodejSmena)}</b><span>směny za jiné krypto (${pocet(prodejSmena.pocet, 'směna', 'směny', 'směn')}${bezHodnotyText(prodejSmena)})</span></li>`
+      + `<li class="stat"><b>${soucetKc(nakupFiat)}</b><span>nákupy za běžnou měnu (${pocet(nakupFiat.pocet, 'nákup', 'nákupy', 'nákupů')}${bezHodnotyText(nakupFiat)})</span></li>`
       + `<li class="stat"><b>${cislo(r.soucet.prevodVen.pocet)}</b><span>${tvar(r.soucet.prevodVen.pocet, 'převod', 'převody', 'převodů')} z burzy ven</span></li></ul>`);
     casti.push(`<p class="small muted">Součty jsou za ${pocet(r.platformy.length, 'burzu', 'burzy', 'burz')} a ${pocet(aktiv.size, 'kryptoaktivum', 'kryptoaktiva', 'kryptoaktiv')}. Každá burza hlásí zvlášť a ke svému hlášení přidá tvoje identifikační údaje.</p>`);
+    const st = ctx.pravidla.stablecoiny;
+    const stablecoiny = tokenyMeny(ctx);
     for (const p of r.platformy) {
       const tabulky = p.aktiva.map((a) => {
         const radky = KATEGORIE.filter((k) => a[k].pocet > 0).map((k) => [
-          `${esc(kategorie[k]?.nazev ?? k)}<span class="dz-pozn">${esc(kategorie[k]?.bod ?? '')}</span>`,
+          `${esc(kategorie[k]?.nazev ?? k)}<span class="dz-pozn">${esc(kategorie[k]?.bod ?? '')}</span>${a[k].seStablecoinem ? `<span class="dz-pozn">${stitek(st.stav)} ${pocet(a[k].seStablecoinem, 'směna', 'směny', 'směn')} se stablecoinem: ${esc(st.smena)}</span>` : ''}`,
           bunkaCastky(k, a[k]),
           `${mnozstvi(a[k].jednotky)}\u00a0${esc(a.aktivum)}`,
           cislo(a[k].pocet),
         ]);
-        return `<div class="dz-aktivum"><h4>${esc(a.aktivum)}</h4>${tabulka({
+        return `<div class="dz-aktivum"><h4>${esc(a.aktivum)}</h4>${stablecoiny.has(a.aktivum) ? `<p class="dz-pozn">${stitek(st.stav)} ${esc(st.text)} <a href="${esc(st.zdroj.url)}">Zdroj</a></p>` : ''}${tabulka({
           caption: `${a.aktivum} na ${p.platforma}: roční součty za rok ${rok}`,
           sloupce: ['Co burza nahlásí', 'Částka nebo hodnota', 'Počet jednotek', 'Počet transakcí'], radky, vpravo: [1, 2, 3], stack: true,
         })}</div>`;
@@ -77,21 +88,24 @@ export function hlavaZrcadla(ctx, rok) {
   const { hlasene } = rokyZrcadla(ctx);
   const r = hlasene.find((x) => x.rok === rok);
   const navrh = ctx.stavZakona.stav === 'navrh' ? ' Podle návrhu zákona, který zatím neplatí.' : '';
+  const ukazka = ctx.ukazka ? ' (ukázka)' : '';
   if (!r) {
     return {
       nadpis: `Za rok ${ctx.stavZakona.prvniObdobi} a pozdější tu nic k hlášení není`, cislo: '–',
       popis: 'Nahraj výpis z burzy za hlášený rok.',
       vysvetleni: `Burzy mají poprvé hlásit za rok ${ctx.stavZakona.prvniObdobi}.${navrh}`,
-      lista: { cislo: '–', popis: 'úřad uvidí' },
+      lista: { cislo: '–', popis: `úřad uvidí${ukazka}` },
     };
   }
-  const celkem = r.soucet.prodejFiat.hodnotaKc + r.soucet.prodejSmena.hodnotaKc;
+  const { prodejFiat: p, prodejSmena: s } = r.soucet;
+  const vse = { pocet: p.pocet + s.pocet, bezHodnoty: p.bezHodnoty + s.bezHodnoty, hodnotaKc: p.hodnotaKc + s.hodnotaKc };
+  const celkem = soucetKc(vse);
   return {
     nadpis: `Co o tobě burzy nahlásí za rok ${rok}`,
-    cislo: kc(celkem),
-    popis: 'prodeje a směny krypta, které úřad uvidí',
+    cislo: celkem,
+    popis: `prodeje a směny krypta, které úřad uvidí${bezHodnotyText(vse)}`,
     vysvetleni: `Úřad dostane roční součty za každé kryptoaktivum, ne jednotlivé obchody. Nákupní ceny ani zisk v nich nejsou.${navrh}`,
-    lista: { cislo: kc(celkem), popis: `úřad uvidí za rok ${rok}` },
+    lista: { cislo: celkem, popis: `úřad uvidí za rok ${rok}${ukazka}` },
   };
 }
 
@@ -116,6 +130,10 @@ export function vystupB(ctx, rok) {
     pridej('ok', `V roce ${rok} jsi krypto neprodával(a)`,
       'V nahraných datech není za tento rok žádný prodej ani směna. Z nákupů a převodů daň nevzniká.',
       `Daní se příjem z prodeje, nákup ani převod mezi vlastními účty příjmem není.${zdroj(pr.casovyTest.zdroj)}`);
+  } else if (d.limit?.splneno && d.limitNejisty) {
+    pridej('pozor', `Zatím nejde určit, jestli se vejdeš do ročního limitu ${kc(d.limit.limit)}`,
+      `Známé příjmy z prodejů a směn krypta za rok ${rok} jsou ${kc(d.limit.uhrn)}. ${pocet(d.limitNejisty, 'obchod ale nemá', 'obchody ale nemají', 'obchodů ale nemá')} ve výpisu hodnotu, takže skutečný součet je vyšší. Když se do limitu vejde, je osvobozené všechno. Když ne, jsou osvobozené jen kusy držené déle než ${pr.casovyTest.let} roky. Doplň hodnotu v kroku 2.`,
+      `${stitek(ht.stav)} Limit se počítá z příjmů, ne ze zisku, a sčítají se všechny burzy.${zdroj(ht.zdroj)}`);
   } else if (d.limit?.splneno) {
     pridej('ok', `Vejdeš se do ročního limitu ${kc(d.limit.limit)}`,
       `Příjmy z prodejů a směn krypta za rok ${rok} jsou ${kc(d.limit.uhrn)}. Limit nepřesahují, takže jsou osvobozené všechny, bez ohledu na to, jak dlouho jsi krypto držel(a). ${odkaz}`,
@@ -125,8 +143,12 @@ export function vystupB(ctx, rok) {
     const zdan = vyh.kusy.filter((k) => k.zaver === 'zdanitelne' || k.zaver === 'castecne').reduce((a, k) => a + k.prijemKc, 0);
     const neurcite = d.neuplne?.danNeurcena;
     pridej('dan', `Jsi nad ročním limitem ${kc(d.limit.limit)}`,
-      `Příjmy z prodejů a směn krypta za rok ${rok} jsou ${kc(d.limit.uhrn)}. Osvobozené jsou jen prodeje kusů držených déle než ${pr.casovyTest.let} roky: ${kc(cas)}. Zdanitelné prodeje dělají ${kc(zdan)}, zisk z nich ${kc(d.zdanitelnyRozdil)} a orientační daň ${neurcite ? 'nejméně ' : ''}<strong>${kc(d.orientacniDan)}</strong> (sazba ${pct(dane.dane.sazba.hodnota)}). ${odkaz}`,
+      `Příjmy z prodejů a směn krypta za rok ${rok} jsou ${kc(d.limit.uhrn)}. Osvobozené jsou jen prodeje kusů držených déle než ${pr.casovyTest.let} roky: ${kc(cas)}. Zdanitelné prodeje dělají ${kc(zdan)}, zisk z nich ${kc(d.zdanitelnyRozdil)} a orientační daň ${neurcite ? 'zatím ' : ''}<strong>${kc(d.orientacniDan)}</strong> (sazba ${pct(dane.dane.sazba.hodnota)}). ${neurcite ? 'Může vyjít víc i míň, protože ve výpisu něco chybí. ' : ''}${odkaz}`,
       `${stitek(pr.casovyTest.stav)} Časový test se posuzuje u každého nákupu zvlášť. Nákupy k prodejům přiřazujeme způsobem „${esc(pr.prirazeni.metody[v.nastaveni.metoda].nazev.toLowerCase())}“.${zdroj(pr.casovyTest.zdroj)}`);
+  }
+  if (vyh.kusy.some((k) => k.zaver.startsWith('osvobozeno') || k.zaver === 'castecne')) {
+    const rozsah = pr.krypto.rozsahOsvobozeni;
+    pridej('pozor', 'Osvobození neplatí pro každé krypto', esc(rozsah.text), `${stitek(rozsah.stav)}${zdroj(rozsah.zdroj)}`);
   }
   if (d.limit?.mimoTest) {
     pridej('dan', 'Stablecoiny se do limitu nepočítají',
@@ -135,12 +157,14 @@ export function vystupB(ctx, rok) {
   }
   if (d.smenPocet) {
     pridej('dan', 'Směna krypta za krypto je prodej',
-      `Úřad uvidí ${pocet(d.smenPocet, 'směnu', 'směny', 'směn')} v hodnotě ${kc(d.smenyKc)}. Směna se daní jako prodej: příjmem je hodnota toho, co jsi dostal(a), v korunách ke dni směny. Do ročního limitu se počítá.`,
+      `Úřad uvidí ${pocet(d.smenPocet, 'směnu', 'směny', 'směn')}${d.smenPocet > d.smenBezHodnoty ? ` v hodnotě ${kc(d.smenyKc)}` : ''}${bezHodnotyText({ pocet: d.smenPocet, bezHodnoty: d.smenBezHodnoty })}. Směna se daní jako prodej: příjmem je hodnota toho, co jsi dostal(a), v korunách ke dni směny. Do ročního limitu se počítá.`,
       `${stitek('plati')} Informace Generálního finančního ředitelství ke zdanění kryptoměn. <a href="${esc(pravidla.kontrolniSeznam.find((k) => k.zdroj?.url?.includes('Info_kryptomeny'))?.zdroj.url ?? zdanimTo)}">Zdroj</a>`);
   }
   if (prodano) {
+    const bez = d.prodejuBezHodnoty + d.smenBezHodnoty;
+    const zaKolik = bez === prodano ? ' (za kolik, ve výpisu není)' : ` za ${kc(d.prodejeKc + d.smenyKc)}${bez ? ` a k tomu ${pocet(bez, 'obchod, u kterého', 'obchody, u kterých', 'obchodů, u kterých')} hodnotu neznáme` : ''}`;
     pridej('pozor', 'Úřad uvidí příjem, ne tvoje náklady',
-      `V hlášení bude, že jsi prodal(a) nebo směnil(a) krypto za ${kc(d.prodejeKc + d.smenyKc)}. Nebude tam, za kolik jsi nakoupil(a) ani jak dlouho jsi držel(a). Že je prodej osvobozený nebo jaký byl zisk, dokládáš ty: výpisy s nákupy a vlastní evidencí.`,
+      `V hlášení bude, že jsi prodal(a) nebo směnil(a) krypto${zaKolik}. Nebude tam, za kolik jsi nakoupil(a) ani jak dlouho jsi držel(a). Že je prodej osvobozený nebo jaký byl zisk, dokládáš ty: výpisy s nákupy a vlastní evidencí.`,
       `${stitek(pravidla.coUradNevidi.stav)} Výčet hlášených údajů v návrhu zákona.${zdroj(pravidla.coUradNevidi.zdroj)}`);
   }
   if (d.prevoduVen) {

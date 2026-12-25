@@ -27,7 +27,8 @@ function kresli() {
   nastavText($('[data-lista-popis]'), h.lista.popis);
   prekresli($('[data-dz-a]'), vystupA(ctx, rok));
   prekresli($('[data-dz-b]'), vystupB(ctx, rok));
-  ctx.ukazRozdily(rok);
+  // Zrcadlo je jen o kryptu: porovnání voleb počítá daň ze stejných prodejů jako závěry na stránce.
+  ctx.ukazRozdily(rok, { druh: 'kryptoaktivum' });
 }
 
 vyber.addEventListener('change', () => { if (kontext) kresli(); });

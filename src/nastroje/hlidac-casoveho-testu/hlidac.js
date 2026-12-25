@@ -1,7 +1,7 @@
 // Hlídač časového testu – přehled držených nákupů, časová osa osvobození a simulace prodeje
 // (čisté funkce, bez DOM). Pravidla osvobození se tu nepíšou: lhůtu časového testu, limity a daň
 // počítají funkce kalkulačky Zdaním to? (přes src/js/vypisy/dan.js) s jejím rules.json.
-import { sestavLoty } from '../../js/vypisy/loty.js';
+import { sestavLoty, klicZasoby } from '../../js/vypisy/loty.js';
 import { vyhodnotRok, lhutaCasovehoTestu, typProZdanimTo, rokDne, hraniceVyssiSazby } from '../../js/vypisy/dan.js';
 import { dniMezi } from '../../js/vypisy/hodnoty.js';
 
@@ -28,14 +28,15 @@ export function prehledLotu(loty, dnes, dane) {
 }
 
 /**
- * Časová osa po aktivech: kolik kusů je už teď po časovém testu a kdy se uvolní další.
+ * Časová osa po aktivech (akcie a krypto se stejnou zkratkou jsou dvě různé položky): kolik kusů je už teď po časovém testu a kdy se uvolní další.
  * @returns {Array<{ aktivum, druh, celkem, volne, kroky: Array<{ datum, mnozstvi, kumulativne, dni }> }>}
  */
 export function casovaOsa(prehled) {
   const podle = new Map();
   for (const l of prehled) {
-    if (!podle.has(l.aktivum)) podle.set(l.aktivum, { aktivum: l.aktivum, druh: l.druh, celkem: 0, volne: 0, cekajici: new Map() });
-    const a = podle.get(l.aktivum);
+    const klic = klicZasoby(l.druh, l.aktivum);
+    if (!podle.has(klic)) podle.set(klic, { aktivum: l.aktivum, druh: l.druh, celkem: 0, volne: 0, cekajici: new Map() });
+    const a = podle.get(klic);
     a.celkem += l.zbyva;
     if (l.osvobozeno) a.volne += l.zbyva;
     else a.cekajici.set(l.osvobozenoOd, { mnozstvi: (a.cekajici.get(l.osvobozenoOd)?.mnozstvi || 0) + l.zbyva, dni: l.dniDoOsvobozeni });
@@ -52,13 +53,14 @@ export function casovaOsa(prehled) {
 
 /**
  * Roční limit pro osvobození malých příjmů: kolik z něj je letos vyčerpáno (podle už proběhlých prodejů).
- * @returns {Array<{ druh, limit, uhrn, zbyva, splneno, prodeju }>}
+ * @returns {Array<{ druh, limit, uhrn, zbyva, splneno, prodeju, neoceneno }>} neoceneno – kolik letošních prodejů
+ *   do limitu patří, ale jejich hodnotu neznáme: úhrn je pak vyšší a zbytek limitu nižší
  */
 export function rocniLimity(realizace, rok, dane, volby) {
   const v = vyhodnotRok(realizace, rok, dane, volby);
   return Object.entries(v.vysledek.uhrny).map(([druh, u]) => ({
     druh, limit: u.limit, uhrn: u.uhrnProTest, zbyva: Math.max(0, u.limit - u.uhrnProTest), splneno: u.splneno, prodeju: u.pocet,
-    neuplne: v.neuplne.chybiOceneni.pocet > 0,
+    neoceneno: v.neuplne.limitNejisty[druh] ?? 0,
   }));
 }
 
@@ -88,7 +90,7 @@ function jedenProdej({ aktivum, druh, mnozstvi, cenaZaKus, datum }, { ocenene, p
     zdanitelnyZiskNavic: Math.round(zisk * 100) / 100,
     // Prodej může překročit roční limit a zdanit i dřívější letošní prodeje, které limit dosud osvobozoval.
     limitPadl: Object.keys(s.vysledek.uhrny).filter((d) => bez.vysledek.uhrny[d].splneno && !s.vysledek.uhrny[d].splneno && bez.vysledek.uhrny[d].pocet > 0),
-    uhrny: s.vysledek.uhrny, uhrnyBez: bez.vysledek.uhrny,
+    uhrny: s.vysledek.uhrny, uhrnyBez: bez.vysledek.uhrny, neoceneno: s.neuplne.limitNejisty[druh] ?? 0,
     typZT: typProZdanimTo({ druh, aktivum }, emt),
     neurcite: kusy.some((k) => k.zaver === 'nelze-urcit') || s.neuplne.danNeurcena,
     chybiNakup: kusy.filter((k) => k.problem === 'chybi-nakup').reduce((a, k) => a + k.mnozstvi, 0),
@@ -126,6 +128,6 @@ export function simulujProdej(vstup, kontext, { maxKroku = 6 } = {}) {
 }
 
 /** Kolik kusů aktiva jde prodat k danému dni tak, aby všechny byly po časovém testu. */
-export function volneKusy(prehled, aktivum) {
-  return prehled.filter((l) => l.aktivum === aktivum && l.osvobozeno).reduce((a, l) => a + l.zbyva, 0);
+export function volneKusy(prehled, aktivum, druh = 'kryptoaktivum') {
+  return prehled.filter((l) => l.aktivum === aktivum && l.druh === druh && l.osvobozeno).reduce((a, l) => a + l.zbyva, 0);
 }

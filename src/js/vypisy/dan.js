@@ -18,6 +18,17 @@ export function typProZdanimTo(kus, emt = new Set()) {
 /** Rok z data RRRR-MM-DD. */
 export const rokDne = (datum) => Number(String(datum).slice(0, 4));
 
+/** Kolik obchodů bez ocenění by patřilo do ročního limitu, podle druhu (elektronický peněžní token do něj nevstupuje). */
+function limitNejisty(mimoSoucty, rules, emt) {
+  const podle = {};
+  for (const k of mimoSoucty) {
+    const typ = rules.prodeje.typy[typProZdanimTo(k, emt)];
+    if (typ.hodnotovyTest === false) continue;
+    (podle[typ.druh] ??= new Set()).add(k.txId);
+  }
+  return Object.fromEntries(Object.entries(podle).map(([druh, ids]) => [druh, ids.size]));
+}
+
 /**
  * Vyhodnotí kusy prodejů jednoho roku pravidly Zdaním to?.
  * @param {Array} realizace – kusy ze sestavLoty (loty.js)
@@ -30,7 +41,9 @@ export const rokDne = (datum) => Number(String(datum).slice(0, 4));
  *                'osvobozeno-limit' | 'osvobozeno-cas' | 'castecne' | 'zdanitelne' | 'nelze-urcit'
  *   mimoSoucty – kusy bez ocenění příjmu (nejsou v žádném součtu)
  *   neuplne    – co ve výsledku chybí: { chybiNakup, chybiCena, chybiOceneni } = { pocet, prijemKc },
- *                danNeurcena = true, když kvůli tomu nejde určit část daně
+ *                danNeurcena = true, když kvůli tomu nejde určit část daně;
+ *                limitNejisty = { druh: počet obchodů }, které do ročního limitu patří, ale jejich hodnotu neznáme:
+ *                u toho druhu nejde říct, že se příjmy do limitu vejdou
  */
 export function vyhodnotRok(realizace, rok, rules, { emt = new Set() } = {}) {
   const roku = realizace.filter((k) => rokDne(k.prodej) === rok);
@@ -50,8 +63,9 @@ export function vyhodnotRok(realizace, rok, rules, { emt = new Set() } = {}) {
   const neuplne = {
     chybiNakup: { pocet: 0, prijemKc: 0 },
     chybiCena: { pocet: 0, prijemKc: 0 },
-    chybiOceneni: { pocet: mimoSoucty.length },
+    chybiOceneni: { pocet: new Set(mimoSoucty.map((k) => k.txId)).size },
     danNeurcena: false,
+    limitNejisty: limitNejisty(mimoSoucty, rules, emt),
   };
   const kusy = vstup.map((k, i) => {
     const polozka = vysledek.polozky[i];
@@ -61,6 +75,8 @@ export function vyhodnotRok(realizace, rok, rules, { emt = new Set() } = {}) {
     else if (polozka.stav === 'castecne') zaver = 'castecne';
     else if (polozka.stav === 'zdanitelne') zaver = 'zdanitelne';
     else zaver = 'nelze-urcit';
+    // Do limitu se úhrn vejde jen podle toho, co známe. Kus po časovém testu je osvobozený tak jako tak.
+    if (zaver === 'osvobozeno-limit' && neuplne.limitNejisty[polozka.druh]) zaver = polozka.casovySplnen && !k.bezNakupu ? 'osvobozeno-cas' : 'nelze-urcit';
     if (k.problem === 'chybi-nakup' || k.problem === 'chybi-cena-nakupu') {
       const kam = k.problem === 'chybi-nakup' ? neuplne.chybiNakup : neuplne.chybiCena;
       kam.pocet++;

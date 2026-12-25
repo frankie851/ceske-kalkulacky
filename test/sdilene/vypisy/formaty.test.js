@@ -78,7 +78,9 @@ test('průvodce mapováním: neznámý soubor se nepřevede sám, navrhne se map
   // Dokud uživatel neurčí, co znamená „Vault Unlock“, průvodce to hlásí.
   assert.match(chybyMapovani(n).join(' '), /Vault Unlock/);
   // Uživatel typ přeskočí (vnitřní přesun) a mapování potvrdí.
-  const mapovani = { ...n, typy: { ...n.typy, 'Vault Unlock': 'preskocit' }, pevne: { ...n.pevne, platforma: 'Moje burza' } };
+  // Druh v souboru není, vybere ho také (revize R-04: nic se nepředvoluje).
+  assert.match(chybyMapovani({ ...n, typy: { ...n.typy, 'Vault Unlock': 'preskocit' } }).join(' '), /Vyber, jestli jsou v souboru kryptoaktiva, nebo cenné papíry/);
+  const mapovani = { ...n, typy: { ...n.typy, 'Vault Unlock': 'preskocit' }, pevne: { ...n.pevne, druh: 'kryptoaktivum', platforma: 'Moje burza' } };
   assert.deepEqual(chybyMapovani(mapovani), []);
   const h = nactiSoubor({ nazev: 'export.csv', text }, { mapovani });
   assert.equal(h.stav, 'hotovo');
@@ -102,7 +104,7 @@ test('průvodce mapováním: povinná pole a měna protihodnoty', () => {
   const t2 = nactiTabulku('datum;typ;aktivum;mnozstvi;cena\n2026-02-01;nakup;BTC;0,5;2000000\n');
   const n2 = navrhniMapovani(t2.hlavicka, t2.radky);
   assert.equal(n2.sloupce.cenaZaKus, 'cena');
-  const v2 = prevedMapovanim(t2, { ...n2, pevne: { ...n2.pevne, mena: 'CZK' } });
+  const v2 = prevedMapovanim(t2, { ...n2, pevne: { ...n2.pevne, mena: 'CZK', druh: 'kryptoaktivum' } });
   assert.equal(v2.surove[0].protihodnota, 1000000);
 });
 
@@ -195,6 +197,7 @@ test('číslo „45,000“ bez dalšího vodítka: průvodce neodhaduje a chce d
   const navrh = navrhniMapovani(t.hlavicka, t.radky);
   navrh.sloupce = { ...navrh.sloupce, datum: 'Date', typ: 'Type', aktivum: 'Asset', mnozstvi: 'Amount', protihodnota: 'Total', mena: 'Currency' };
   navrh.typy = { BUY: 'nakup' };
+  navrh.pevne.druh = 'cenny-papir';
   assert.equal(navrh.desetinna, 'auto');
   assert.deepEqual(nejednoznacnaCisla(t, navrh), ['1,234', '45,000']);
   assert.match(chybyMapovani(navrh, t).join(' '), /„1,234“, „45,000“ jdou přečíst dvěma způsoby/);

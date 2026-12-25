@@ -18,6 +18,17 @@ export function mnozstvi(n) {
 /** Množství s kódem aktiva: „0,0302 BTC“ (pevná mezera). */
 export const kusy = (n, aktivum) => `${mnozstvi(n)}\u00a0${esc(aktivum)}`;
 
+/**
+ * Jména aktiv do textů a nabídek. Akcie a kryptoaktivum můžou mít stejnou zkratku (DASH), pak se druh připíše.
+ * @param {Array<{ aktivum: string, druh: string }>} polozky – vše, co se ukazuje pohromadě
+ * @returns {(aktivum: string, druh: string) => string} text bez HTML
+ */
+export function jmenaAktiv(polozky) {
+  const druhy = new Map();
+  for (const p of polozky) druhy.set(p.aktivum, (druhy.get(p.aktivum) ?? new Set()).add(p.druh));
+  return (aktivum, druh) => (druhy.get(aktivum)?.size > 1 ? `${aktivum} (${druh === 'cenny-papir' ? 'cenný papír' : 'krypto'})` : aktivum);
+}
+
 /** Štítek stavu pravidla (Platí / Nejasné / Návrh…); neznámý stav = neověřeno. */
 export const stitek = (stav, text) => stitekHtml(jeStav(stav) ? stav : 'neovereno', { trida: 'vy-stav', ...(text ? { text } : {}) });
 

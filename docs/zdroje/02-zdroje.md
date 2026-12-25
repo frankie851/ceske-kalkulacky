@@ -29,6 +29,7 @@ Jak se ověřovalo: úřední texty jsem stahoval přímo (zakonyprolidi.cz, fin
 | Pořadí testů | nejdřív výše příjmu, potom doba držby; kombinovat nejde | [Pokyn GFŘ D-59](https://financnisprava.gov.cz/assets/cs/prilohy/d-sprava-dani-a-poplatku/Pokyn_GFR-D-59.pdf), k § 4 odst. 1 bod 20 | 25. 12. 2026 | platí |
 | Počítají se do limitu i prodeje po časovém testu? | nástroj je počítá (opatrnější varianta) a upozorňuje | zákon mluví o „úhrnu“ bez výjimky; metodiku finanční správy jsme nenašli | 6. 11. 2026 | nejasné |
 | Osvobození krypta platí od | 15. 2. 2025 (zákon č. 32/2025 Sb.) | [Informace MF](https://mfcr.cz/assets/attachments/2025-01-22_Info-106-99-MF-903-2024-74.pdf) | 6. 11. 2026 | platí |
+| Pro které krypto osvobození platí | jen pro kryptoaktiva, která odpovídají rámci evropského nařízení MiCA; které tokeny to jsou, dokument neříká. Nástroj to nepozná, počítá s osvobozením u všech a u výsledku na to upozorňuje | [příspěvek KV KDP 625, 29. 4. 2026](https://financnisprava.gov.cz/assets/cs/prilohy/d-placeni-dani/Krypto-29_4_2026.pdf), část 2.1.1: osvobození „nelze vztahovat na veškerá kryptoaktiva v jejich nejširším technickém či pojmovém pojetí“; stanovisko GFŘ: souhlas | 25. 12. 2026 | nejasné |
 | Nákupy krypta před 15. 2. 2025 | doba držby před účinností se do 3 let počítá | [příspěvek KV KDP 625, 29. 4. 2026](https://financnisprava.gov.cz/assets/cs/prilohy/d-placeni-dani/Krypto-29_4_2026.pdf) | 25. 12. 2026 | platí |
 | Horní limit u krypta | časově osvobozené příjmy nad 40 mil. Kč za rok se osvobozují jen zčásti | § 4 odst. 3 ZDP | 25. 12. 2026 | platí |
 | Horní limit u cenných papírů | od 1. 1. 2026 zrušen | [zákon č. 360/2025 Sb.](https://www.zakonyprolidi.cz/cs/2025-360), bod 5 | 25. 12. 2026 | platí |
@@ -64,7 +65,8 @@ Jak se ověřovalo: úřední texty jsem stahoval přímo (zakonyprolidi.cz, fin
 | Novější metodika | neexistuje; ministerstvo to potvrdilo 20. 10. 2026 | [odpověď MF č. j. MF-51011/2026/74-4](https://mf.gov.cz/assets/attachments/2026-10-20_Info-106-99-MF-51011-2026-74.pdf) | 25. 12. 2026 | platí |
 | Elektronický peněžní token | vyňat jen z ročního limitu; časový test pro něj platí | § 4 odst. 1 písm. zj), zk) ZDP | 25. 12. 2026 | platí |
 | Které stablecoiny jsou elektronický peněžní token | úřad seznam nevede; nástroj má vlastní seznam (USDT, USDC, EURC a další navázané na jednu měnu) a volbu nechává uživateli | návrh předkladatelů v [zápisu KV KDP 02/26](https://financnisprava.gov.cz/assets/cs/prilohy/d-prispevky-kv-kdp/Zapis_KV_KDP_2_26.pdf), GFŘ se nevyjádřilo | 25. 12. 2026 | nejasné |
-| Směna krypta za stablecoin | bereme jako směnu krypto za krypto | náš závěr, úřad to výslovně neřeší | 25. 12. 2026 | nejasné |
+| Směna krypta za stablecoin (daň) | bereme jako směnu krypto za krypto | náš závěr, úřad to výslovně neřeší | 25. 12. 2026 | nejasné |
+| Stablecoin v hlášení DAC8 | elektronické peníze se jako kryptoaktivum nehlásí, burza proto může směnu krypta za stablecoin nahlásit jako prodej za měnu. Které stablecoiny tak označí, nevíme; zrcadlo na to upozorňuje přímo u řádku | [návrh § 15b odst. 1 písm. b) a příloha č. 1 bod 9, sněmovní tisk 98](https://www.psp.cz/sqw/text/orig2.sqw?idd=267359): „Tento pojem zahrnuje rovněž peníze komerčních bank a elektronické peníze podle bodu 8.“ | 25. 12. 2026 | nejasné |
 | Ocenění stablecoinu 1 : 1 k jeho měně | jen na výslovnou volbu uživatele, není to úřední kurz | – | 25. 12. 2026 | nejasné |
 
 ## 5. Ztráty a poplatky
@@ -123,7 +125,7 @@ Simulace prodeje počítá jen základní sazbou a k výsledku píše, od jakéh
 |---|---|---|---|
 | Vzorová šablona | vlastní formát webu | – | vyzkoušeno testy |
 | Průvodce mapováním sloupců | libovolné CSV | – | vyzkoušeno testy |
-| Kraken – Ledger | [nápověda Kraken](https://support.kraken.com/articles/360001169383-how-to-interpret-ledger-history-fields), [dokumentace API](https://docs.kraken.com/api-reference/account-data/request-export-report) | oficiální stránky čtené jen přes vyhledávač, ne přímo | neověřeno na skutečném exportu |
+| Kraken – Ledger | [nápověda Kraken](https://support.kraken.com/articles/360001169383-how-to-interpret-ledger-history-fields), [dokumentace API](https://docs.kraken.com/api-reference/account-data/request-export-report) | nápověda přečtená přímo (aktualizace 14. 12. 2026): čas v UTC, znaménko množství, poplatek, typy řádků. O sloupcích `refid` a `wallet` a o označení „EUR.HOLD“ nic neříká. Dokumentace API čtená jen přes vyhledávač | neověřeno na skutečném exportu |
 | Interactive Brokers – Activity Statement | [příručka IBKR, část Trades](https://www.ibkrguides.com/reportingreference/reportguide/trades_default.htm) | názvy sloupců z oficiální příručky (přes vyhledávač); rozložení CSV na části z veřejných ukázek, ne z oficiálního zdroje | neověřeno na skutečném exportu |
 | Coinbase, Binance, Trading 212, XTB, Coinmate, Anycoin | – | oficiální popis sloupců CSV jsme nenašli nebo nešel otevřít | později; zatím přes průvodce mapováním |
 
@@ -131,7 +133,7 @@ Kde se hledalo: support.kraken.com, docs.kraken.com, help.coinbase.com, docs.cdp
 
 ## 10. Co se nepodařilo ověřit
 
-- **Text směrnice DAC8** v Úředním věstníku EU (eur-lex.europa.eu je v tomto prostředí blokovaný). Výčet hlášených údajů je z českého návrhu a z rozdílové tabulky.
+- **Text směrnice DAC8** v Úředním věstníku EU (eur-lex.europa.eu odmítá automatické čtení). Výčet hlášených údajů je z českého návrhu a z rozdílové tabulky.
 - **Znění zákona po třetím čtení.** Sněmovna přijala dva technické pozměňovací návrhy (C5, C8); jejich text jsme nečetli.
 - **Senát.** Stránky senat.cz jsou blokované; že Senát o návrhu nejednal, plyne z průběhu tisku na psp.cz. V historii tisku je i zmínka „navrženo na pořad 41. schůze (od 12. 1. 2027)“, kterou neumíme vysvětlit.
 - **Definice elektronického peněžního tokenu** v nařízení MiCA (EU) 2023/1114 a to, zda ji konkrétní stablecoin splňuje.

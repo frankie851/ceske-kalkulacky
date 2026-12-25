@@ -7,6 +7,7 @@ import { ocenTransakce } from './oceneni.js';
 import { navrhniPrevody, rozdelPrevody } from './prevody.js';
 import { sestavLoty, METODY } from './loty.js';
 import { vytvorKurzy, tabulkaJednotnych } from './kurzy.js';
+import { dnes } from './hodnoty.js';
 
 /** Prázdný stav. Všechno je jen v paměti stránky. */
 export function vychoziStav() {
@@ -35,12 +36,14 @@ function rucniNakup(n) {
 }
 
 /** Zkontroluje ručně zadaný nákup. Vrací pole textů chyb (prázdné = v pořádku). */
-export function zkontrolujRucniNakup(n) {
+export function zkontrolujRucniNakup(n, dnesek = dnes()) {
   const chyby = [];
   if (!/^\d{4}-\d{2}-\d{2}$/.test(n?.datum ?? '')) chyby.push('Doplň datum nákupu.');
+  else if (n.datum > dnesek) chyby.push('Datum nákupu nemůže být v budoucnosti.');
   if (!String(n?.aktivum ?? '').trim()) chyby.push('Doplň, co se kupovalo (například BTC).');
-  if (!(n?.mnozstvi > 0)) chyby.push('Množství musí být kladné číslo.');
-  if (!(n?.cenaKc >= 0)) chyby.push('Doplň, kolik nákup stál v korunách.');
+  if (Number.isNaN(n?.mnozstvi)) chyby.push('Množství jde přečíst víc způsoby, nebo to není číslo. Desetinná místa piš s čárkou (1,25), tisíce bez tečky (1250).');
+  else if (!(n?.mnozstvi > 0)) chyby.push('Množství musí být kladné číslo.');
+  if (n?.cenaKc == null || !(n.cenaKc >= 0)) chyby.push('Doplň, kolik nákup stál v korunách.');
   return chyby;
 }
 
@@ -105,12 +108,12 @@ export function spocitej(stav, { kurzy, vypisy }) {
   const podleKlice = new Map();
   for (const t of serazene) {
     if (t.rucni) continue;
-    const klic = [t.cas, t.typ, t.aktivum, t.mnozstvi, t.protihodnota ?? '', t.mena ?? ''].join('|');
+    const klic = [t.cas, t.typ, t.druh, t.aktivum, t.mnozstvi, t.protihodnota ?? '', t.mena ?? ''].join('|');
     if (!podleKlice.has(klic)) podleKlice.set(klic, []);
     podleKlice.get(klic).push(t);
   }
   problemy.duplicity = [...podleKlice.values()]
-    .map((skupina) => ({ transakce: skupina[0], pocet: skupina.length, soubory: [...new Set(skupina.map((t) => String(t.id).split('#')[0]))] }))
+    .map((skupina) => ({ transakce: skupina[0], pocet: skupina.length, soubory: [...new Set(skupina.map((t) => t.soubor))] }))
     .filter((d) => d.soubory.length > 1);
 
   // Kolik řádků bez ocenění by šlo ocenit přes stablecoin 1 : 1 (nabídka pro uživatele)

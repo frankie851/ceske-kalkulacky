@@ -17,6 +17,7 @@
       "Zda burza hlásí částky před poplatky, nebo po nich. Zrcadlo ukazuje částky z výpisu bez poplatků.",
       "Které stablecoiny budou burzy pro hlášení brát jako elektronické peníze. Směna za ně by se pak hlásila jako prodej za běžnou měnu.",
       "Jak a kdy začnou hlásit burzy se sídlem mimo Evropskou unii.",
+      "Dva různé tokeny se stejnou zkratkou nástroj nerozliší, bere je jako jedno kryptoaktivum. Výpis často uvádí jen zkratku.",
       "Přednastavené formáty výpisů (Kraken, Interactive Brokers) jsou postavené podle dokumentace a vyzkoušené jen na vymyšleném souboru. Na skutečném exportu ověřené nejsou.",
       "Nástroj nepočítá štěpení akcií, deriváty, staking, půjčování ani dividendy. Takové řádky ukáže, ale do součtů je nebere."
     ]
@@ -56,6 +57,13 @@
       "jak dlouho se kryptoaktivum drželo, tedy jestli je prodej po časovém testu",
       "že výběr šel na tvoji vlastní peněženku nebo na tvůj účet u jiné burzy"
     ]
+  },
+  "stablecoiny": {
+    "stav": "nejasne",
+    "poznamka": "Které stablecoiny burza za elektronické peníze označí, předem nevíme. Seznam tokenů je v src/js/vypisy/pravidla.json.",
+    "text": "Stablecoin navázaný na jednu měnu může burza brát jako elektronické peníze, a ty se jako kryptoaktivum nehlásí. Tahle tabulka by pak v hlášení nebyla.",
+    "smena": "burza je může nahlásit jako obchod za měnu, ne jako směnu",
+    "zdroj": { "pravniZaklad": "návrh § 15b odst. 1 písm. b) zákona č. 164/2013 Sb. a přílohy č. 1 bodu 9 (sněmovní tisk 98)", "url": "https://www.psp.cz/sqw/text/orig2.sqw?idd=267359", "citace": "Tento pojem zahrnuje rovněž peníze komerčních bank a elektronické peníze podle bodu 8." }
   },
   "sdeleniUzivateli": {
     "stav": "navrh",

@@ -68,8 +68,10 @@ export function novaTransakce(s) {
   const typ = s?.typ;
   if (!TYPY[typ]) return { ok: false, duvod: 'Neznámý typ transakce.' };
   if (!DATUM.test(s.datum ?? '')) return { ok: false, duvod: 'Datum se nepodařilo přečíst.' };
-  const aktivum = normalizujKod(s.aktivum);
+  // Zkratka cenného papíru se nepřekládá: akcie KC nebo HKD nejsou koruna ani hongkongský dolar.
+  const aktivum = s.druh === 'cenny-papir' ? String(s.aktivum ?? '').trim().toUpperCase() : normalizujKod(s.aktivum);
   if (!aktivum) return { ok: false, duvod: 'Chybí aktivum (kód kryptoměny nebo cenného papíru).' };
+  if (s.druh != null && !DRUHY[s.druh]) return { ok: false, duvod: 'Neznámý druh: nástroj počítá jen kryptoaktiva a cenné papíry.' };
   const tx = {
     id: String(s.id ?? ''),
     platforma: String(s.platforma ?? '').trim() || 'Neuvedeno',
@@ -78,7 +80,7 @@ export function novaTransakce(s) {
     datum: s.datum,
     cas: s.cas ?? `${s.datum}T00:00:00`,
     typ,
-    druh: DRUHY[s.druh] ? s.druh : 'kryptoaktivum',
+    druh: s.druh ?? 'kryptoaktivum',
     aktivum,
     mnozstvi: s.mnozstvi ?? null,
     protihodnota: s.protihodnota ?? null,

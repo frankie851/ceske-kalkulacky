@@ -4,7 +4,8 @@
 // zvlášť, proto se každý prodej rozdělí na kusy podle lotů, ze kterých se prodávalo.
 //
 // Model:
-// - Jedna zásoba na aktivum přes všechny platformy. Vklady a výběry mezi vlastními účty zásobu
+// - Jedna zásoba na druh a aktivum přes všechny platformy. Akcie DASH a kryptoaktivum DASH jsou dvě různé
+//   věci, i když mají stejnou zkratku. Poplatky a směny v kryptu berou vždy ze zásoby kryptoaktiv. Vklady a výběry mezi vlastními účty zásobu
 //   nemění (výběr není prodej), proto se loty mezi platformami nestěhují.
 // - Lot vzniká nákupem, směnou (získané aktivum), odměnou (bez ceny) a ručně doplněným nákupem.
 // - Lot ubývá prodejem, směnou (odevzdané aktivum), poplatkem placeným v kryptu a výběrem,
@@ -19,6 +20,9 @@ export const METODY = Object.freeze(['fifo', 'prumer']);
 const EPS = 1e-9;
 const jeNula = (n, meritko = 1) => Math.abs(n) <= EPS * Math.max(1, Math.abs(meritko));
 
+/** Klíč zásoby. Zkratka sama nestačí: akcie a kryptoaktivum ji mohou mít stejnou. */
+export const klicZasoby = (druh, aktivum) => `${druh}|${aktivum}`;
+
 /**
  * @param {Array} ocenene – záznamy z ocenTransakce (mají hodnotaKc, poplatekKc)
  * @param {object} [p]
@@ -29,7 +33,7 @@ const jeNula = (n, meritko = 1) => Math.abs(n) <= EPS * Math.max(1, Math.abs(mer
  */
 export function sestavLoty(ocenene, { metoda = 'fifo', prevody = [], povahy = {} } = {}) {
   if (!METODY.includes(metoda)) throw new Error(`Neznámá metoda přiřazení nákupů: ${metoda}`);
-  const zasoby = new Map(); // aktivum → loty v pořadí nabytí
+  const zasoby = new Map(); // klicZasoby(druh, aktivum) → loty v pořadí nabytí
   const loty = [];
   const realizace = [];
   const odchody = [];
@@ -37,14 +41,15 @@ export function sestavLoty(ocenene, { metoda = 'fifo', prevody = [], povahy = {}
   const vyberVParu = new Map(prevody.map((x) => [x.vyber, x]));
   const vkladVParu = new Set(prevody.map((x) => x.vklad));
 
-  const zasoba = (aktivum) => {
-    if (!zasoby.has(aktivum)) zasoby.set(aktivum, []);
-    return zasoby.get(aktivum);
+  const zasoba = (druh, aktivum) => {
+    const klic = klicZasoby(druh, aktivum);
+    if (!zasoby.has(klic)) zasoby.set(klic, []);
+    return zasoby.get(klic);
   };
 
-  function prumeruj(aktivum) {
+  function prumeruj(druh, aktivum) {
     if (metoda !== 'prumer') return;
-    const drzene = zasoba(aktivum).filter((l) => l.zbyva > 0 && l.jednotkovaCena != null);
+    const drzene = zasoba(druh, aktivum).filter((l) => l.zbyva > 0 && l.jednotkovaCena != null);
     const kusu = drzene.reduce((s, l) => s + l.zbyva, 0);
     if (!kusu) return;
     const prumer = drzene.reduce((s, l) => s + l.zbyva * l.jednotkovaCena, 0) / kusu;
@@ -59,16 +64,16 @@ export function sestavLoty(ocenene, { metoda = 'fifo', prevody = [], povahy = {}
       puvod, rucni: Boolean(t.rucni),
     };
     loty.push(lot);
-    zasoba(aktivum).push(lot);
-    prumeruj(aktivum);
+    zasoba(t.druh, aktivum).push(lot);
+    prumeruj(t.druh, aktivum);
     return lot;
   }
 
   /** Odebere množství ze zásoby od nejstaršího lotu. Vrací kusy { lot|null, mnozstvi, nakladyKc|null }. */
-  function odeber(aktivum, mnozstvi) {
+  function odeber(druh, aktivum, mnozstvi) {
     const kusy = [];
     let zbyva = mnozstvi;
-    for (const lot of zasoba(aktivum)) {
+    for (const lot of zasoba(druh, aktivum)) {
       if (jeNula(zbyva, mnozstvi)) break;
       if (jeNula(lot.zbyva, lot.mnozstvi)) continue;
       const q = Math.min(lot.zbyva, zbyva);
@@ -82,15 +87,15 @@ export function sestavLoty(ocenene, { metoda = 'fifo', prevody = [], povahy = {}
   }
 
   /** Poplatek placený kryptoaktivem: ubere ze zásoby, daňově ho nástroj nepočítá. */
-  function spotrebujPoplatek(t, aktivum, mnozstvi) {
+  function spotrebujPoplatek(druh, aktivum, mnozstvi) {
     if (!(mnozstvi > 0) || jeFiat(aktivum)) return;
-    odeber(aktivum, mnozstvi);
+    odeber(druh, aktivum, mnozstvi);
     souhrn.poplatkyVKryptu++;
   }
 
   /** Prodej nebo odevzdaná strana směny. vydajeKc = poplatek v Kč, který patří mezi výdaje prodeje. */
   function prodej(t, aktivum, mnozstvi, vydajeKc) {
-    const kusy = odeber(aktivum, mnozstvi);
+    const kusy = odeber(t.druh, aktivum, mnozstvi);
     const vydaje = vydajeKc ?? 0;
     kusy.forEach((k, i) => {
       const podil = k.mnozstvi / mnozstvi;
@@ -110,15 +115,17 @@ export function sestavLoty(ocenene, { metoda = 'fifo', prevody = [], povahy = {}
 
   for (const t of seradTransakce(ocenene)) {
     const krypto = t.druh === 'kryptoaktivum';
-    const poplatekVAktivu = (kod) => (t.poplatek != null && t.menaPoplatku === kod ? t.poplatek : 0);
+    // Zkratka akcie může být stejná jako kód měny (HKD, USD). Měna i poplatek „v aktivu“ se proto hledají jen u krypta.
+    const jeMena = (kod) => krypto && jeFiat(kod);
+    const poplatekVAktivu = (kod) => (krypto && t.poplatek != null && t.menaPoplatku === kod ? t.poplatek : 0);
     const poplatekVJinemKryptu = () => {
       if (t.poplatek == null || !t.menaPoplatku || jeFiat(t.menaPoplatku)) return;
       if (t.menaPoplatku === t.aktivum || t.menaPoplatku === t.mena) return;
-      spotrebujPoplatek(t, t.menaPoplatku, t.poplatek);
+      spotrebujPoplatek('kryptoaktivum', t.menaPoplatku, t.poplatek);
     };
     switch (t.typ) {
       case 'nakup': {
-        if (jeFiat(t.aktivum)) break;
+        if (jeMena(t.aktivum)) break;
         // Poplatek stržený z nakoupeného aktiva snižuje, kolik ho přibylo; cena zůstává celá.
         // Poplatek v běžné měně se přičítá k ceně nákupu.
         const vlastni = poplatekVAktivu(t.aktivum);
@@ -129,10 +136,10 @@ export function sestavLoty(ocenene, { metoda = 'fifo', prevody = [], povahy = {}
         break;
       }
       case 'prodej': {
-        if (jeFiat(t.aktivum)) break;
+        if (jeMena(t.aktivum)) break;
         const vlastni = poplatekVAktivu(t.aktivum);
         prodej(t, t.aktivum, t.mnozstvi, vlastni ? 0 : t.poplatekKc);
-        spotrebujPoplatek(t, t.aktivum, vlastni);
+        spotrebujPoplatek(t.druh, t.aktivum, vlastni);
         poplatekVJinemKryptu();
         break;
       }
@@ -141,14 +148,14 @@ export function sestavLoty(ocenene, { metoda = 'fifo', prevody = [], povahy = {}
         const zOdevzdaneho = poplatekVAktivu(t.aktivum);
         const zeZiskaneho = poplatekVAktivu(t.mena);
         prodej(t, t.aktivum, t.mnozstvi, zOdevzdaneho || zeZiskaneho ? 0 : t.poplatekKc);
-        spotrebujPoplatek(t, t.aktivum, zOdevzdaneho);
+        spotrebujPoplatek(t.druh, t.aktivum, zOdevzdaneho);
         if (!jeFiat(t.mena)) pridejLot(t, t.mena, t.protihodnota - zeZiskaneho, t.hodnotaKc, 'smena');
         if (zeZiskaneho) souhrn.poplatkyVKryptu++;
         poplatekVJinemKryptu();
         break;
       }
       case 'odmena': {
-        if (jeFiat(t.aktivum)) break;
+        if (jeMena(t.aktivum)) break;
         souhrn.odmeny++;
         pridejLot(t, t.aktivum, t.mnozstvi, null, 'odmena');
         break;
@@ -166,19 +173,19 @@ export function sestavLoty(ocenene, { metoda = 'fifo', prevody = [], povahy = {}
         if (!krypto || jeFiat(t.aktivum)) break;
         const par = vyberVParu.get(t.id);
         if (par) {
-          spotrebujPoplatek(t, t.aktivum, par.rozdil + poplatekVAktivu(t.aktivum));
+          spotrebujPoplatek(t.druh, t.aktivum, par.rozdil + poplatekVAktivu(t.aktivum));
         } else {
           souhrn.vyberyBezParu++;
           if (povahy[t.id] === 'pryc') {
-            const kusy = odeber(t.aktivum, t.mnozstvi);
+            const kusy = odeber(t.druh, t.aktivum, t.mnozstvi);
             odchody.push({ txId: t.id, aktivum: t.aktivum, datum: t.datum, mnozstvi: t.mnozstvi, platforma: t.platforma, kusy: kusy.map((k) => ({ lotId: k.lot?.id ?? null, mnozstvi: k.mnozstvi })) });
           }
-          spotrebujPoplatek(t, t.aktivum, poplatekVAktivu(t.aktivum));
+          spotrebujPoplatek(t.druh, t.aktivum, poplatekVAktivu(t.aktivum));
         }
         break;
       }
       case 'poplatek':
-        spotrebujPoplatek(t, t.aktivum, t.mnozstvi);
+        spotrebujPoplatek(t.druh, t.aktivum, t.mnozstvi);
         break;
       default:
         souhrn.nepocitane.push(t.id);

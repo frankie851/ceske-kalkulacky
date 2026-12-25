@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spocitej } from '../../../js/vypisy/jadro.js';
 import { prehledLotu, casovaOsa, rocniLimity, simulujProdej, volneKusy } from '../hlidac.js';
-import { stavZ, kurzy, VYPISY, DANE, bliz } from '../../../../test/sdilene/vypisy/pomocnik.mjs';
+import { vysledekHlidace, limityHtml, simulaceHtml, moznostiSimulace } from '../vystup.js';
+import { stavZ, kurzy, VYPISY, DANE, bliz, cti } from '../../../../test/sdilene/vypisy/pomocnik.mjs';
 
 const DNES = '2026-12-25';
 // Nákup A: 10. 3. 2023, 0,05 BTC za 25 000 Kč (500 000 Kč za kus), osvobozeno od 11. 3. 2026.
@@ -119,4 +120,71 @@ test('hranice vyšší sazby je ve společných pravidlech se Zdaním to? pro ro
   // průměrná mzda = všeobecný vyměřovací základ × koeficient, zaokrouhleno na koruny nahoru
   assert.equal(Math.ceil(46278 * 1.0581), 48967);
   assert.equal(Math.ceil(48900 * 1.0565), 51663);
+});
+
+/* ---------- Nálezy z revize kroku 02 (docs/revize/02-revize.md) ---------- */
+
+const pravidla = JSON.parse(cti('src/nastroje/hlidac-casoveho-testu/rules.json'));
+const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/[\s\u00a0]+/g, ' ');
+/** Kontext stránky pro texty výsledků. */
+function stranka(radky, upravy, dalsi = {}) {
+  const stav = stavZ(radky, upravy);
+  return { v: spocitej(stav, { kurzy, vypisy: VYPISY }), stav, dane: DANE, vypisy: VYPISY, pravidla, dnes: DNES, zdanimTo: '../zdanim-to/', ...dalsi };
+}
+
+test('R-03: akcie a krypto se stejnou zkratkou jsou v přehledu, na ose i v simulaci dvě různé položky', () => {
+  const ctx = stranka(['2020-01-10;nakup;krypto;DASH;10;12000;CZK;;;;;Burza;', '2026-01-15;nakup;akcie;DASH;10;20000;CZK;;;;;Broker;']);
+  const osa = casovaOsa(prehledLotu(ctx.v.loty, DNES, DANE));
+  assert.deepEqual(osa.map((a) => [a.aktivum, a.druh, a.celkem, a.volne]).sort(), [['DASH', 'cenny-papir', 10, 0], ['DASH', 'kryptoaktivum', 10, 10]]);
+  assert.equal(volneKusy(prehledLotu(ctx.v.loty, DNES, DANE), 'DASH', 'cenny-papir'), 0);
+  assert.match(text(vysledekHlidace(ctx).detail), /DASH \(cenný papír\)[\s\S]*DASH \(krypto\)|DASH \(krypto\)[\s\S]*DASH \(cenný papír\)/);
+  const moznosti = moznostiSimulace(ctx);
+  assert.deepEqual(moznosti.map((m) => [m.nazev, m.drzeno, m.posledni.cena]), [['DASH (cenný papír)', 10, 2000], ['DASH (krypto)', 10, 1200]]);
+  assert.equal(new Set(moznosti.map((m) => m.hodnota)).size, 2, 'v nabídce jdou vybrat obě');
+  // prodej akcií za 200 000 Kč: zisk 180 000 Kč, daň 27 000 Kč; staré krypto ho neosvobodí
+  const s = text(simulaceHtml({ aktivum: 'DASH', druh: 'cenny-papir', mnozstvi: 10, cenaZaKus: 20000, datum: DNES }, ctx));
+  assert.match(s, /27 000 Kč orientační daň/);
+  // bez kolize zůstává v nabídce čistá zkratka
+  assert.deepEqual(moznostiSimulace(stranka(PORTFOLIO)).map((m) => [m.hodnota, m.nazev]), [['BTC', 'BTC']]);
+});
+
+const S_NEOCENENOU_SMENOU = ['2025-01-01;nakup;krypto;BTC;2;3000000;CZK;;;;;A;', '2026-02-01;prodej;krypto;BTC;0,02;44000;CZK;;;;;A;', '2026-03-01;smena;krypto;BTC;1;20;ETH;;;;;A;'];
+
+test('R-05: roční limit s neoceněnou směnou: zbytek je „nejvýš“ a „vejdeš se“ se netvrdí', () => {
+  const ctx = stranka(S_NEOCENENOU_SMENOU);
+  const krypto = rocniLimity(ctx.v.realizace, 2026, DANE, { emt: ctx.v.emt }).find((l) => l.druh === 'kryptoaktivum');
+  assert.deepEqual([krypto.uhrn, krypto.neoceneno], [44000, 1]);
+  assert.match(text(limityHtml(ctx)), /Zatím nejde určit, jestli se do limitu 100 000 Kč vejdeš\. Prodáno za 44 000 Kč, ale 1 letošní prodej nemá ve výpisu hodnotu\. Do limitu zbývá nejvýš 56 000 Kč/);
+  // cenných papírů se to netýká
+  assert.match(text(limityHtml(ctx)), /Letos jsme v nahraných datech nenašli žádný prodej/);
+  // jen neoceněná směna: netvrdí se „nenašli jsme žádný prodej“ u krypta
+  const jen = text(limityHtml(stranka([S_NEOCENENOU_SMENOU[0], S_NEOCENENOU_SMENOU[2]])));
+  assert.equal(jen.split('nenašli žádný prodej').length, 2);
+  const s = text(simulaceHtml({ aktivum: 'BTC', druh: 'kryptoaktivum', mnozstvi: 0.01, cenaZaKus: 2000000, datum: DNES }, ctx));
+  assert.match(s, /U 1 prodeje za tento rok ale neznáme hodnotu, proto zatím nejde určit, jestli se do limitu vejdeš/);
+  assert.doesNotMatch(s, /Do limitu se vejdeš, proto je prodej osvobozený celý/);
+});
+
+test('R-06: přehled, limit i simulace krypta mají výhradu o nařízení MiCA, samotné akcie ne', () => {
+  const ctx = stranka(PORTFOLIO);
+  for (const html of [vysledekHlidace(ctx).detail, limityHtml(ctx), simulaceHtml({ aktivum: 'BTC', mnozstvi: 0.01, cenaZaKus: 2000000, datum: DNES }, ctx)]) {
+    assert.match(html, /MiCA[\s\S]*Krypto-29_4_2026\.pdf/);
+  }
+  assert.doesNotMatch(vysledekHlidace(stranka(['2025-01-10;nakup;cenný papír;VWCE;3;9000;CZK;;;;;Broker;'])).detail, /MiCA/);
+});
+
+test('R-07: neúplná daň v simulaci je „zatím“, ne „nejméně“: doplněný nákup se ztrátou ji sníží', () => {
+  const radky = ['2025-01-01;nakup;krypto;BTC;1;100000;CZK;;;;;A;', '2026-02-02;prodej;krypto;SOL;1;200000;CZK;;;;;A;'];
+  const vstup = { aktivum: 'BTC', mnozstvi: 1, cenaZaKus: 300000, datum: DNES };
+  const s = text(simulaceHtml(vstup, stranka(radky)));
+  assert.match(s, /zatím 30 000 Kč orientační daň z tohoto prodeje\. Může vyjít víc i míň/);
+  assert.doesNotMatch(s, /nejméně/);
+  // zisk 200 000 − ztráta 50 000 (SOL koupený za 250 000, prodaný za 200 000) = 150 000 → daň 22 500 Kč
+  const doplneno = { rucni: [{ id: 'r', datum: '2025-05-01', druh: 'kryptoaktivum', aktivum: 'SOL', mnozstvi: 1, cenaKc: 250000 }] };
+  assert.match(text(simulaceHtml(vstup, stranka(radky, doplneno))), /22 500 Kč orientační daň/);
+});
+
+test('R-15: spodní lišta u ukázky říká, že je to ukázka', () => {
+  assert.match(vysledekHlidace(stranka(PORTFOLIO, {}, { ukazka: true })).lista.popis, /\(ukázka\)$/);
+  assert.doesNotMatch(vysledekHlidace(stranka(PORTFOLIO)).lista.popis, /ukázka/);
 });

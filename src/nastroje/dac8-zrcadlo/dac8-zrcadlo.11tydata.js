@@ -11,7 +11,7 @@ import { stavPravidla } from '../../js/stav-pravidel.js';
 const pravidla = JSON.parse(fs.readFileSync(new URL('./rules.json', import.meta.url), 'utf8'));
 const u = pripravUkazku();
 const z = u.stavZakona;
-const ctx = { v: u.v, stav: u.stav, dane: u.dane, vypisy: u.vypisy, pravidla, stavZakona: z, dnes: u.dnes, zdanimTo: u.spolecne.zdanimTo };
+const ctx = { v: u.v, stav: u.stav, dane: u.dane, vypisy: u.vypisy, pravidla, stavZakona: z, dnes: u.dnes, ukazka: true, zdanimTo: u.spolecne.zdanimTo };
 const { roky } = rokyZrcadla(ctx);
 const rok = roky[0] ?? z.prvniObdobi;
 const stav = (p) => { const x = stavPravidla(p); return { typ: x.typ, text: x.text }; };
@@ -37,7 +37,7 @@ export default {
   dz: {
     overeno: pravidla.meta.overeno,
     vy: u.spolecne,
-    rozdily: rozdilyHtml(rozdilyVoleb(u.stav, u.prostredi, rok, u.dane), rok),
+    rozdily: rozdilyHtml(rozdilyVoleb(u.stav, u.prostredi, rok, u.dane, { druh: 'kryptoaktivum' }), rok),
     pruh,
     stavZakona: { stav: z.stav, prvniObdobi: z.prvniObdobi, overeno: z.overeno },
     roky: (roky.length ? roky : [rok]).map((r) => ({ hodnota: r, text: String(r), vybrano: r === rok })),

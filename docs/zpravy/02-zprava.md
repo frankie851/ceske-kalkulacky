@@ -6,6 +6,10 @@ Zadání: `docs/zadani/02-zadani.md`. Zdroje a stav pravidel: `docs/zdroje/02-zd
 
 Zadání chtělo větev `feature/02-dac8-a-casovy-test`. Prostředí, ve kterém práce běžela, dovoluje odesílat jen do větve `claude/wonderful-faraday-a3ye68`, proto je práce tam. Větev vychází z `main` (commit `ea4aa6e`).
 
+## Opravy po revizi (25. 12. 2026)
+
+Nezávislá revize (`docs/revize/02-revize.md`, kolo 1) skončila verdiktem **Nepouštět**. Co se opravilo, co ne a proč, je na jejím konci v části „Stav oprav“. Závěrečná zpráva níže popisuje stav před revizí. Změněné jsou v ní jen věty o stablecoinech (R-14) a důvod, proč nešel přečíst text směrnice. Aktuální počty testů jsou ve „Stavu oprav“.
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.
@@ -66,10 +70,10 @@ Při jednom z běhů `npm run test:e2e` jednou selhal test cizí kalkulačky (Sl
 
 Podrobně v `docs/zdroje/02-zdroje.md`, část 10. Hlavní body:
 
-- text směrnice DAC8 v Úředním věstníku EU (eur-lex je v tomto prostředí blokovaný); výčet hlášených údajů je z českého návrhu,
+- text směrnice DAC8 v Úředním věstníku EU (eur-lex odmítá automatické čtení); výčet hlášených údajů je z českého návrhu,
 - znění novely po třetím čtení (dva technické pozměňovací návrhy jsme nečetli) a stav v Senátu (senat.cz blokovaný),
 - **který nákup se prodal, když se prodává jen část** – zákon ani pokyn to neříká. Výchozí je „od nejstaršího nákupu“, průměrná cena je volba; obojí má štítek „Nejasné“ a stránka ukazuje rozdíl,
-- **zda je stablecoin elektronický peněžní token** (pak se do limitu a časového testu nepočítá) – volbu má uživatel, štítek „Nejasné“,
+- **zda je stablecoin elektronický peněžní token** (pak pro něj neplatí roční limit, časový test ano) – volbu má uživatel, štítek „Nejasné“,
 - zda burza hlásí částky před poplatky, nebo po nich,
 - hranice vyšší sazby pro rok 2027 jako hotová částka (1 859 868 Kč je dopočet z nařízení vlády).
 
@@ -93,7 +97,7 @@ Na vlastních výpisech prosím vyzkoušet (soubory nikam neposílat, jen nahrá
 4. **Datum z výpisu se bere jako den obchodu.** U akcií a ETF rozhoduje den vypořádání, který bývá o den až dva později; stránka na to upozorňuje a u prodeje do 5 dnů po datu osvobození varuje. U kryptoaktiv varuje kvůli časovému pásmu výpisu.
 5. **Simulovaný prodej je poslední transakcí daného dne** a prodává se za zadanou cenu bez poplatku.
 6. **Orientační daň je 15 %**; věta o sazbě 23 % nad hranicí je u výsledku, protože nástroj nezná ostatní příjmy.
-7. **Stablecoiny se ve výchozím stavu berou jako elektronické peněžní tokeny** (opatrnější varianta: limit ani časový test je neosvobodí). Uživatel to může přepnout a vidí rozdíl.
+7. **Stablecoiny se ve výchozím stavu berou jako elektronické peněžní tokeny** (roční limit je neosvobodí, časový test pro ně platí dál, § 4 odst. 1 písm. zj) a zk) zákona). Není to vždy opatrnější volba: ve vlastních scénářích 22 a 23 vychází s ní daň 750 Kč, bez ní 6 750 Kč. Uživatel to může přepnout a vidí rozdíl.
 8. **Ocenění směny přes stablecoin 1 : 1 k dolaru** se nabízí jen jako výslovná volba, nikdy samo.
 9. **Poplatek zaplacený v kryptu** ubere ze zásoby, ale nepočítá se jako prodej ani jako výdaj.
 10. **Jednotný kurz** se u nákupu bere za rok nákupu, u prodeje za rok prodeje.

@@ -146,6 +146,13 @@
       "emt": "elektronický peněžní token je vyňatý jen z hodnotového testu (písm. zj); časový test (písm. zk) a limit podle § 4 odst. 3 výjimku nemají",
       "stav": "plati",
       "zdroj": { "pravniZaklad": "§ 4 odst. 1 písm. zj), zk) ZDP (zák. č. 32/2025 Sb.)", "url": "https://mfcr.cz/assets/attachments/2025-01-22_Info-106-99-MF-903-2024-74.pdf" },
+      "rozsahOsvobozeni": {
+        "stav": "nejasne",
+        "text": "Roční limit ani časový test podle finanční správy neplatí pro úplně každé kryptoaktivum. Platí jen pro ta, která odpovídají evropskému nařízení MiCA, tedy dají se v Evropské unii legálně nabízet. Které tokeny to jsou, dokument neříká. Nástroj to nepozná a s osvobozením počítá u všech.",
+        "kratce": "Osvobození podle finanční správy neplatí pro každé kryptoaktivum, jen pro ta, která odpovídají evropskému nařízení MiCA. Nástroj to nepozná. U méně známých tokenů si to ověř.",
+        "overeno": "2026-12-25",
+        "zdroj": { "pravniZaklad": "Příspěvek KV KDP 625 z 29. 4. 2026, část 2.1.1 (stanovisko GFŘ: souhlas)", "url": "https://financnisprava.gov.cz/assets/cs/prilohy/d-placeni-dani/Krypto-29_4_2026.pdf", "citace": "proto nelze vztahovat na veškerá kryptoaktiva v jejich nejširším technickém či pojmovém pojetí, ale pouze na taková kryptoaktiva, která odpovídají tomuto regulatornímu a účelovému rámci" }
+      },
       "smena": {
         "zdanitelna": true,
         "oceneni": "podle předpisu o oceňování majetku",

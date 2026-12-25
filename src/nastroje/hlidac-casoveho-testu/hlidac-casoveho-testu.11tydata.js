@@ -11,11 +11,12 @@ import { stavPravidla, jeStav } from '../../js/stav-pravidel.js';
 const pravidla = JSON.parse(fs.readFileSync(new URL('./rules.json', import.meta.url), 'utf8'));
 const u = pripravUkazku();
 const { dane, vypisy } = u;
-const ctx = { v: u.v, stav: u.stav, dane, vypisy, pravidla, dnes: u.dnes, zdanimTo: u.spolecne.zdanimTo };
+const ctx = { v: u.v, stav: u.stav, dane, vypisy, pravidla, dnes: u.dnes, ukazka: true, zdanimTo: u.spolecne.zdanimTo };
 const rok = rokDne(u.dnes);
 const vysledek = vysledekHlidace(ctx);
 const moznosti = moznostiSimulace(ctx);
 const vstup = vychoziSimulace(ctx);
+const zvolena = moznosti.find((m) => m.aktivum === vstup?.aktivum && m.druh === vstup?.druh);
 
 const stav = (s, p = {}) => { const x = stavPravidla({ ...p, stav: jeStav(s) ? s : 'neovereno' }); return { typ: x.typ, text: x.text }; };
 const pr = dane.prodeje;
@@ -33,11 +34,11 @@ export default {
     vysledek: { nadpis: vysledek.nadpis, cislo: vysledek.cislo, popis: vysledek.popis, vysvetleni: vysledek.vysvetleni, lista: vysledek.lista, detail: vysledek.detail },
     limity: limityHtml(ctx),
     simulace: {
-      moznosti: moznosti.map((m) => ({ hodnota: m.aktivum, text: m.aktivum, vybrano: m.aktivum === vstup?.aktivum })),
+      moznosti: moznosti.map((m) => ({ hodnota: m.hodnota, text: m.nazev, vybrano: m === zvolena })),
       mnozstvi: vstup ? doPole(vstup.mnozstvi) : '',
       cena: vstup ? doPole(vstup.cenaZaKus, 2) : '',
       datum: u.dnes,
-      napovedaCeny: napovedaCeny(moznosti.find((m) => m.aktivum === vstup?.aktivum)),
+      napovedaCeny: napovedaCeny(zvolena),
       html: simulaceHtml(vstup, ctx),
     },
     kroky: [
@@ -50,6 +51,7 @@ export default {
       { stav: stav(pr.zapocteni.stav), zdroj: { ...pr.zapocteni.zdroj, citace: null }, text: 'Zisky a ztráty ze zdanitelných prodejů se započítají jen uvnitř druhu (cenné papíry zvlášť, kryptoaktiva zvlášť). Ztráta se nepřevádí do dalších let ani proti jiným příjmům.' },
       { stav: stav(pr.naklady.stav), zdroj: { ...pr.naklady.zdroj, citace: null }, text: `${pr.naklady.text} Poplatky z výpisu k nákupní ceně přičítáme a poplatek za prodej odečítáme.` },
       { stav: stav(pr.krypto.stav), zdroj: pr.krypto.zdroj, text: `Kryptoaktiva: osvobození platí od ${datum(pr.krypto.ucinnostOd)}, ${pr.krypto.plati}.` },
+      { stav: stav(pr.krypto.rozsahOsvobozeni.stav), zdroj: pr.krypto.rozsahOsvobozeni.zdroj, text: pr.krypto.rozsahOsvobozeni.text },
       { stav: stav('plati'), zdroj: { pravniZaklad: 'Informace GFŘ ke zdanění kryptoměn', url: pravidla.meta.zdroje.find((z) => z.url.includes('Info_kryptomeny')).url }, text: 'Směna krypta za jiné krypto je prodej. Získané kryptoaktivum má nové datum nákupu, den směny, a tříletá lhůta mu běží znovu.' },
       { stav: stav('plati'), zdroj: null, text: 'Převod mezi vlastními účty není prodej. Datum nákupu i nákupní cena zůstávají, kusy vedeme v jedné zásobě přes všechny burzy.' },
       { stav: stav(dane.kurzy.stav), zdroj: dane.kurzy.zdroj, text: `Cizí měny přepočítáváme kurzem ČNB: ${dane.kurzy.volba}. ${vypisy.kurzy.poznamka}` },

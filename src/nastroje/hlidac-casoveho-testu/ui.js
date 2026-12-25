@@ -2,7 +2,8 @@
 // /js/vypisy/ui.js; tady se jen kreslí přehled nákupů, roční limit a simulace prodeje.
 // Nic se neposílá ani neukládá.
 import { spustVypisy, $, nastavText, nastavHtml, prekresli } from '../../js/vypisy/ui.js';
-import { prectiCislo } from '../../js/vypisy/hodnoty.js';
+import { prectiKusy } from '../../js/vypisy/hodnoty.js';
+import { prectiCislo } from '../../js/cislo-vstup.js';
 import { rokDne } from '../../js/vypisy/dan.js';
 import { vysledekHlidace, limityHtml, simulaceHtml, moznostiSimulace, napovedaCeny, doPole } from './vystup.js';
 
@@ -22,25 +23,25 @@ function kresliSimulaci() {
   const moznosti = moznostiSimulace(ctx);
   // Nabídka aktiv podle toho, co se právě drží
   const zvolene = pole.aktivum.value;
-  const seznam = moznosti.map((m) => m.aktivum);
+  const seznam = moznosti.map((m) => m.hodnota);
   if (seznam.join('|') !== [...pole.aktivum.options].map((o) => o.value).join('|')) {
-    pole.aktivum.replaceChildren(...seznam.map((a) => Object.assign(document.createElement('option'), { value: a, textContent: a })));
+    pole.aktivum.replaceChildren(...moznosti.map((m) => Object.assign(document.createElement('option'), { value: m.hodnota, textContent: m.nazev })));
     if (seznam.includes(zvolene)) pole.aktivum.value = zvolene;
     else { upraveno = false; }
   }
-  const moznost = moznosti.find((m) => m.aktivum === pole.aktivum.value);
+  const moznost = moznosti.find((m) => m.hodnota === pole.aktivum.value);
   if (moznost && !upraveno) predvypln(moznost);
   if (!pole.datum.value || !upraveno) pole.datum.value = ctx.dnes;
   pole.datum.min = ctx.dnes;
   nastavText($('[data-hc-sim-cena-napoveda]'), napovedaCeny(moznost));
   nastavText($('[data-hc-sim-drzeno]'), moznost ? `Držíš ${doPole(moznost.drzeno)} ${moznost.aktivum}.` : '');
-  const vstup = moznost ? { aktivum: moznost.aktivum, mnozstvi: prectiCislo(pole.mnozstvi.value), cenaZaKus: prectiCislo(pole.cena.value), datum: pole.datum.value } : null;
+  const vstup = moznost ? { aktivum: moznost.aktivum, druh: moznost.druh, mnozstvi: prectiKusy(pole.mnozstvi.value), cenaZaKus: prectiCislo(pole.cena.value), datum: pole.datum.value } : null;
   prekresli($('[data-hc-sim]'), simulaceHtml(vstup, ctx));
 }
 
 form.addEventListener('input', (e) => {
   if (e.target === pole.aktivum) {
-    const moznost = moznostiSimulace(kontext).find((m) => m.aktivum === pole.aktivum.value);
+    const moznost = moznostiSimulace(kontext).find((m) => m.hodnota === pole.aktivum.value);
     if (moznost) predvypln(moznost);
   }
   upraveno = true;

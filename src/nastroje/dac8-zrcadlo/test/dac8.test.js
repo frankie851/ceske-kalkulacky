@@ -6,6 +6,7 @@ import { spocitej, vychoziStav } from '../../../js/vypisy/jadro.js';
 import { nactiSoubor } from '../../../js/vypisy/formaty.js';
 import { vyhodnotRok } from '../../../js/vypisy/dan.js';
 import { souhrnDac8, hlaseneRoky, dopady, KATEGORIE } from '../dac8.js';
+import { vystupA, vystupB, hlavaZrcadla } from '../vystup.js';
 import { stavZ, kurzy, VYPISY, DANE, cti, bliz } from '../../../../test/sdilene/vypisy/pomocnik.mjs';
 
 const pravidla = JSON.parse(readFileSync(new URL('../rules.json', import.meta.url), 'utf8'));
@@ -120,4 +121,67 @@ test('daňová pravidla nejsou v nástrojích podruhé: limit, lhůta ani sazba 
   for (const soubor of ['src/nastroje/dac8-zrcadlo/dac8.js', 'src/nastroje/hlidac-casoveho-testu/hlidac.js', 'src/js/vypisy/dan.js', 'src/js/vypisy/loty.js', 'src/js/vypisy/jadro.js']) {
     assert.ok(!/100000|0\.15|0\.23|1762812/.test(cti(soubor)), `${soubor}: žádná daňová čísla natvrdo`);
   }
+});
+
+/* ---------- Texty výsledků: nálezy z revize kroku 02 (docs/revize/02-revize.md) ---------- */
+
+const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/[\s\u00a0]+/g, ' ');
+/** Kontext stránky pro texty výsledků ze stavu výpočtu. */
+function stranka(stav, dalsi = {}) {
+  return { v: spocitej(stav, { kurzy, vypisy: VYPISY }), stav, dane: DANE, vypisy: VYPISY, pravidla, stavZakona: zmeny.find((z) => z.id === 'dac8'), zdanimTo: '../zdanim-to/', ...dalsi };
+}
+// 1 BTC za 20 ETH bez hodnoty v korunách, k tomu prodej za 44 000 Kč
+const SMENA_BEZ_HODNOTY = ['2025-01-01;nakup;krypto;BTC;2;3000000;CZK;;;;;A;', '2026-02-01;prodej;krypto;BTC;0,02;44000;CZK;;;;;A;', '2026-03-01;smena;krypto;BTC;1;20;ETH;;;;;A;'];
+
+test('R-05: směna bez hodnoty: žádná zelená karta o limitu a žádná „0 Kč“ místo neznámé hodnoty', () => {
+  const ctx = stranka(stavZ(SMENA_BEZ_HODNOTY));
+  const b = text(vystupB(ctx, 2026));
+  assert.match(b, /Zatím nejde určit, jestli se vejdeš do ročního limitu 100 000 Kč/);
+  assert.match(b, /Známé příjmy z prodejů a směn krypta za rok 2026 jsou 44 000 Kč\. 1 obchod ale nemá ve výpisu hodnotu/);
+  assert.doesNotMatch(b, /Limit nepřesahují|osvobozené všechny, bez ohledu/);
+  assert.match(b, /Úřad uvidí 1 směnu, hodnotu neznáme\. Směna se daní/);
+  assert.match(b, /krypto za 44 000 Kč a k tomu 1 obchod, u kterého hodnotu neznáme/);
+  const a = text(vystupA(ctx, 2026));
+  assert.match(a, /– směny za jiné krypto \(1 směna, hodnotu neznáme\)/);
+  assert.doesNotMatch(a, /0 Kč směny za jiné krypto/);
+  assert.doesNotMatch(b, /(hodnotě|za) 0 Kč/);
+  const h = hlavaZrcadla(ctx, 2026);
+  assert.deepEqual([h.cislo, h.popis], [text('44\u00a0000\u00a0Kč').replace(/ /g, '\u00a0'), 'prodeje a směny krypta, které úřad uvidí, u 1 hodnotu neznáme']);
+  // jen směny bez hodnoty: hlavní číslo není „0 Kč“
+  assert.equal(hlavaZrcadla(stranka(stavZ([SMENA_BEZ_HODNOTY[0], SMENA_BEZ_HODNOTY[2]])), 2026).cislo, '–');
+  // po doplnění hodnoty se limit zase vyhodnotí
+  const id = ctx.v.problemy.chybiOceneni[0].id;
+  assert.match(text(vystupB(stranka(stavZ(SMENA_BEZ_HODNOTY, { rucniOceneni: { [id]: 50000 } })), 2026)), /Vejdeš se do ročního limitu 100 000 Kč/);
+});
+
+test('R-06: u osvobozeného krypta je výhrada, že osvobození neplatí pro každý token', () => {
+  const b = vystupB(stranka(stavZ(SMENA_BEZ_HODNOTY.slice(0, 2))), 2026);
+  assert.match(text(b), /Osvobození neplatí pro každé krypto .*MiCA/);
+  assert.match(b, /Krypto-29_4_2026\.pdf/);
+  // když nic osvobozené není, výhrada tam nepřekáží
+  const zdanene = vystupB(stranka(stavZ(['2025-01-01;nakup;krypto;BTC;1;100000;CZK;;;;;A;', '2026-02-01;prodej;krypto;BTC;1;200000;CZK;;;;;A;'])), 2026);
+  assert.doesNotMatch(text(zdanene), /Osvobození neplatí pro každé krypto/);
+});
+
+test('R-07: neúplná daň se neuvádí jako „nejméně“', () => {
+  const b = text(vystupB(stranka(stavZ(['2025-01-01;nakup;krypto;BTC;1;100000;CZK;;;;;A;', '2026-02-01;prodej;krypto;BTC;1;300000;CZK;;;;;A;', '2026-02-02;prodej;krypto;SOL;1;200000;CZK;;;;;A;'])), 2026));
+  assert.match(b, /orientační daň zatím 30 000 Kč \(sazba 15 %\)\. Může vyjít víc i míň/);
+  assert.doesNotMatch(b, /nejméně/);
+});
+
+test('R-09: směna za stablecoin má výhradu přímo u řádku i u tabulky stablecoinu', () => {
+  const ctx = stranka(stavZ(['2025-01-01;nakup;krypto;BTC;1;1000000;CZK;;;;;A;', '2026-02-01;smena;krypto;BTC;0,01;1000;USDT;;;22000;CZK;A;', '2026-02-02;smena;krypto;BTC;0,01;1;ETH;;;22000;CZK;A;']));
+  const aktiva = souhrnDac8(ctx.v.ocenene, { stablecoiny: new Set(['USDT']) }).roky[0].platformy[0].aktiva;
+  const bunka = (kod, kategorie) => aktiva.find((a) => a.aktivum === kod)[kategorie];
+  assert.deepEqual([bunka('BTC', 'prodejSmena').pocet, bunka('BTC', 'prodejSmena').seStablecoinem, bunka('ETH', 'nakupSmena').seStablecoinem], [2, 1, 0]);
+  const a = text(vystupA(ctx, 2026));
+  assert.match(a, /1 směna se stablecoinem: burza je může nahlásit jako obchod za měnu, ne jako směnu/);
+  assert.match(a, /USDT [^.]*Stablecoin navázaný na jednu měnu může burza brát jako elektronické peníze/);
+  assert.equal(a.split('Stablecoin navázaný na jednu měnu').length, 2, 'jen u tabulky USDT, ne u BTC a ETH');
+});
+
+test('R-15: spodní lišta u ukázky říká, že je to ukázka', () => {
+  const stav = stavZ(SMENA_BEZ_HODNOTY.slice(0, 2));
+  assert.equal(hlavaZrcadla(stranka(stav, { ukazka: true }), 2026).lista.popis, 'úřad uvidí za rok 2026 (ukázka)');
+  assert.equal(hlavaZrcadla(stranka(stav), 2026).lista.popis, 'úřad uvidí za rok 2026');
 });

@@ -69,6 +69,7 @@ export default {
         { stav: stav(pr.zapocteni.stav), zdroj: pr.zapocteni.zdroj, text: 'Zisky a ztráty započítáme jen uvnitř druhu (cenné papíry zvlášť, kryptoaktiva zvlášť). Záporný výsledek druhu je 0 a ztráta se do dalších let nepřevádí.' },
         { stav: stav(pr.zapocteni.kodKryptaP2.stav), zdroj: { ...pr.zapocteni.zdroj, citace: null }, text: 'Příloha č. 2 přiznání: pro kryptoaktiva tam není samostatný kód druhu příjmu. Který kód použít, ověř v pokynech k přiznání.' },
         { stav: stav(pr.krypto.stav), zdroj: pr.krypto.zdroj, text: `Osvobození kryptoaktiv platí od ${datum(pr.krypto.ucinnostOd)} (zákon č. ${pr.krypto.zakon}): ${pr.krypto.plati}.` },
+        { stav: stav(pr.krypto.rozsahOsvobozeni.stav), zdroj: pr.krypto.rozsahOsvobozeni.zdroj, text: pr.krypto.rozsahOsvobozeni.text },
         { stav: stav(pr.cennePapiry.stav), zdroj: pr.cennePapiry.zdroj, text: `Cenné papíry: ${pr.cennePapiry.kmenovyList}; ${pr.cennePapiry.opce}. Nástroj počítá s běžnými akciemi a ETF.` },
         { stav: stav(pr.naklady.stav), zdroj: { ...pr.naklady.zdroj, citace: null }, text: pr.naklady.text },
         { stav: stav(pr.oznameni.stav), zdroj: pr.oznameni.zdroj, text: `Osvobozený příjem vyšší než ${kc(pr.oznameni.limit)} je třeba oznámit finančnímu úřadu. Za neoznámení hrozí pokuta ${pct(pr.oznameni.pokuta.bezVyzvy)} až ${pct(pr.oznameni.pokuta.nesplneno)} z příjmu (${pr.oznameni.pokuta.zdroj.pravniZaklad}).` },

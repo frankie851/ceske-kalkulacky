@@ -19,9 +19,11 @@
       "Počítání dnů: úřední příklad jsme nenašli. Bereme prodej jako osvobozený nejdřív den po třetím výročí nákupu.",
       "U akcií a ETF rozhoduje den připsání na účet (vypořádání), ne den obchodu z výpisu. U prodeje těsně po datu osvobození počkej pár dní navíc.",
       "Zda se do ročního limitu počítají i prodeje, které už splnily časový test. Počítáme je (opatrnější varianta), stejně jako Zdaním to?.",
+      "Které kryptoaktivum je osvobozené. Podle finanční správy ne každé, jen to, které odpovídá evropskému nařízení MiCA. Nástroj to nepozná a počítá s osvobozením u všech.",
       "Které stablecoiny jsou elektronický peněžní token. Seznam jsme sestavili sami, volbu můžeš změnit.",
       "Simulace počítá jen daň z prodeje sazbou pro nižší pásmo. Tvoje ostatní příjmy, slevy ani odpočty nezná.",
       "Nástroj nepočítá štěpení akcií, deriváty, staking, půjčování ani dividendy. Termínové prodeje sjednané předem nepozná.",
+      "Dva různé tokeny se stejnou zkratkou nástroj nerozliší, bere je jako jedno kryptoaktivum. Výpis často uvádí jen zkratku.",
       "Přednastavené formáty výpisů (Kraken, Interactive Brokers) jsou neověřené na skutečném exportu."
     ]
   },

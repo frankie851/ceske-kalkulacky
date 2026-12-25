@@ -1,8 +1,9 @@
 // Hlídač časového testu – texty a HTML výsledků. Sdílí je build (ukázka bez JavaScriptu) i prohlížeč.
 // Žádné částky, lhůty ani sazby tu nejsou natvrdo: vše z výsledků hlidac.js a z pravidel Zdaním to?.
 import { kc, cislo, datum, procenta } from '../../js/format.js';
-import { esc, kusy, mnozstvi, tabulka, seznam, stitek, pocet, tvar } from '../../js/vypisy/html.js';
+import { esc, kusy, mnozstvi, tabulka, seznam, stitek, pocet, tvar, jmenaAktiv } from '../../js/vypisy/html.js';
 import { posledniCena } from '../../js/vypisy/oceneni.js';
+import { klicZasoby } from '../../js/vypisy/loty.js';
 import { dniMezi } from '../../js/vypisy/hodnoty.js';
 import { rokDne } from '../../js/vypisy/dan.js';
 import { prehledLotu, casovaOsa, rocniLimity, simulujProdej } from './hlidac.js';
@@ -11,13 +12,20 @@ const dni = (n) => pocet(n, 'den', 'dny', 'dní');
 const pct = (podil) => { const p = Math.round(podil * 10000) / 100; return procenta(p, Number.isInteger(p) ? 0 : 1); };
 const PUVOD = { rucni: 'doplněno ručně', smena: 'získáno směnou', odmena: 'odměna, nákupní cenu neznáme' };
 
+/** Výhrada, pro která kryptoaktiva osvobození platí (pravidlo společné se Zdaním to?). */
+function rozsahOsvobozeni(dane) {
+  const r = dane.prodeje.krypto.rozsahOsvobozeni;
+  return `${stitek(r.stav)} ${esc(r.kratce)} <a href="${esc(r.zdroj.url)}">Zdroj</a>`;
+}
+
 /** Tabulka držených nákupů. */
 function tabulkaNakupu(prehled, ctx) {
   if (!prehled.length) return '<p class="muted vy-prazdne">V nahraných datech není žádný držený nákup.</p>';
+  const jmeno = jmenaAktiv(prehled);
   const radky = prehled.map((l) => {
     const pozn = l.rucni ? PUVOD.rucni : PUVOD[l.puvod] ?? '';
     return [
-      `${esc(l.aktivum)}${pozn ? `<span class="hc-pozn">${pozn}</span>` : ''}`,
+      `${esc(jmeno(l.aktivum, l.druh))}${pozn ? `<span class="hc-pozn">${pozn}</span>` : ''}`,
       datum(l.datum),
       mnozstvi(l.zbyva),
       l.zbyvaCenaKc == null ? 'neznámá' : kc(l.zbyvaCenaKc),
@@ -36,7 +44,8 @@ function tabulkaNakupu(prehled, ctx) {
 
 /** Časová osa: nejbližší osvobození přes všechna aktiva a stav po aktivech. */
 function osaHtml(prehled) {
-  const osy = casovaOsa(prehled);
+  const jmeno = jmenaAktiv(prehled);
+  const osy = casovaOsa(prehled).map((a) => ({ ...a, aktivum: jmeno(a.aktivum, a.druh) }));
   if (!osy.length) return '';
   const stavy = osy.map((a) => `<li><span class="hc-osa-nazev">${esc(a.aktivum)}</span>`
     + `<progress class="hc-ukazatel" max="${a.celkem}" value="${a.volne}" aria-label="${esc(a.aktivum)}: podíl kusů po časovém testu"></progress>`
@@ -60,7 +69,10 @@ export function limityHtml(ctx) {
   const druhy = dane.prodeje.druhy;
   const polozky = limity.map((l) => {
     const nazev = druhy[l.druh]?.nazev ?? l.druh;
-    const stavText = l.prodeju === 0
+    const neznamych = l.neoceneno ? pocet(l.neoceneno, 'letošní prodej nemá', 'letošní prodeje nemají', 'letošních prodejů nemá') : '';
+    const stavText = l.neoceneno && l.splneno
+      ? `Zatím nejde určit, jestli se do limitu ${kc(l.limit)} vejdeš. Prodáno za ${kc(l.uhrn)}, ale ${neznamych} ve výpisu hodnotu. Do limitu zbývá <strong>nejvýš ${kc(l.zbyva)}</strong>.`
+      : l.prodeju === 0
       ? `Letos jsme v nahraných datech nenašli žádný prodej. Celý limit ${kc(l.limit)} je volný.`
       : l.splneno
         ? `Letos prodáno za ${kc(l.uhrn)} z limitu ${kc(l.limit)}. Do limitu zbývá <strong>${kc(l.zbyva)}</strong>.`
@@ -69,7 +81,7 @@ export function limityHtml(ctx) {
       + `<progress class="hc-ukazatel" max="${l.limit}" value="${Math.min(l.uhrn, l.limit)}" aria-label="${esc(nazev)}: vyčerpaná část ročního limitu"></progress>`
       + `<span class="hc-limit-text">${stavText}</span></li>`;
   }).join('');
-  const neuplne = limity.some((l) => l.neuplne)
+  const neuplne = limity.some((l) => l.neoceneno)
     ? '<p class="vy-varovani"><strong>Některé letošní prodeje nemají ocenění.</strong> V limitu nejsou započítané, skutečný úhrn je vyšší. Doplň je v kontrole.</p>' : '';
   const ht = dane.prodeje.hodnotovyTest;
   return `<ul class="hc-limity">${polozky}</ul>${neuplne}`
@@ -78,6 +90,7 @@ export function limityHtml(ctx) {
       `${stitek(ht.stav)} Cenné papíry a kryptoaktiva mají každý svůj limit. Směna krypta za jiné krypto se do limitu počítá jako prodej.`,
       `${stitek(ht.zahrnuti.stav)} Do limitu počítáme i prodeje po časovém testu. Zákon mluví o úhrnu bez výjimky, je to opatrnější varianta.`,
       `${stitek(ctx.vypisy.stablecoiny.stav)} Elektronické peněžní tokeny (stablecoiny navázané na jednu měnu) se do limitu nepočítají a limit je neosvobodí.`,
+      rozsahOsvobozeni(dane),
     ], 'vy-pravidla')
     + `<p class="small">Celý rok si projdeš v kalkulačce <a href="${esc(zdanimTo)}">Zdaním to?</a>.</p>`;
 }
@@ -103,31 +116,42 @@ export function vysledekHlidace(ctx) {
     const n = cekajici[0];
     nadpis = `Po časovém testu ${tvar(volnych, 'je', 'jsou', 'je')} ${cislo(volnych)} z ${pocet(prehled.length, 'drženého nákupu', 'držených nákupů', 'držených nákupů')}`;
     hlavni = dni(n.dniDoOsvobozeni);
-    popis = `do dalšího osvobození: ${mnozstvi(n.zbyva)} ${n.aktivum} od ${datum(n.osvobozenoOd)}`;
+    popis = `do dalšího osvobození: ${mnozstvi(n.zbyva)} ${jmenaAktiv(prehled)(n.aktivum, n.druh)} od ${datum(n.osvobozenoOd)}`;
     vysvetleni = `Nákup je osvobozený den po třetím výročí. Kdo prodá dřív, daní zisk, pokud se nevejde do ročního limitu.`;
   }
   const dn = dane.prodeje.casovyTest.denNabyti;
   const cp = prehled.some((l) => l.druh === 'cenny-papir')
     ? `<p class="vy-varovani">${stitek(ctx.pravidla.prodejNaHrane.stav)} ${esc(ctx.pravidla.prodejNaHrane.text)} <a href="${esc(dn.zdroj.url)}">Zdroj</a></p>` : '';
+  const krypto = prehled.some((l) => l.druh === 'kryptoaktivum') ? `<p class="vy-varovani">${rozsahOsvobozeni(dane)}</p>` : '';
+  const lista = prehled.length && cekajici.length ? 'do dalšího osvobození' : 'časový test';
   return {
     nadpis, cislo: hlavni, popis, vysvetleni,
-    lista: { cislo: hlavni, popis: prehled.length && cekajici.length ? 'do dalšího osvobození' : 'časový test' },
-    detail: tabulkaNakupu(prehled, ctx) + cp + osaHtml(prehled),
+    lista: { cislo: hlavni, popis: ctx.ukazka ? `${lista} (ukázka)` : lista },
+    detail: tabulkaNakupu(prehled, ctx) + cp + krypto + osaHtml(prehled),
     prehled,
   };
 }
 
 /* ================= Simulace prodeje ================= */
 
-/** Aktiva, která jde simulovat (držená), s poslední cenou z dat. */
+/**
+ * Aktiva, která jde simulovat (držená), s poslední cenou z dat.
+ * @returns {Array<{ hodnota, nazev, aktivum, druh, drzeno, posledni }>} hodnota – pro nabídku: zkratka, a když ji má
+ *   akcie i krypto, tak zkratka s druhem; nazev – text nabídky
+ */
 export function moznostiSimulace(ctx) {
   const prehled = prehledLotu(ctx.v.loty, ctx.dnes, ctx.dane);
   const podle = new Map();
   for (const l of prehled) {
-    if (!podle.has(l.aktivum)) podle.set(l.aktivum, { aktivum: l.aktivum, druh: l.druh, drzeno: 0 });
-    podle.get(l.aktivum).drzeno += l.zbyva;
+    const klic = klicZasoby(l.druh, l.aktivum);
+    if (!podle.has(klic)) podle.set(klic, { aktivum: l.aktivum, druh: l.druh, drzeno: 0 });
+    podle.get(klic).drzeno += l.zbyva;
   }
-  return [...podle.values()].sort((a, b) => a.aktivum.localeCompare(b.aktivum)).map((a) => ({ ...a, posledni: posledniCena(ctx.v.ocenene, a.aktivum) }));
+  const jmeno = jmenaAktiv(prehled);
+  return [...podle.values()].sort((a, b) => a.aktivum.localeCompare(b.aktivum) || a.druh.localeCompare(b.druh)).map((a) => {
+    const nazev = jmeno(a.aktivum, a.druh);
+    return { ...a, nazev, hodnota: nazev === a.aktivum ? a.aktivum : klicZasoby(a.druh, a.aktivum), posledni: posledniCena(ctx.v.ocenene, a.aktivum, a.druh) };
+  });
 }
 
 /** Výchozí vstup simulace: první aktivum, vše, co ještě není osvobozené (jinak polovina), poslední cena. */
@@ -135,7 +159,7 @@ export function vychoziSimulace(ctx) {
   const m = moznostiSimulace(ctx);
   if (!m.length) return null;
   const a = m[0];
-  return { aktivum: a.aktivum, mnozstvi: a.drzeno, cenaZaKus: a.posledni ? Math.round(a.posledni.cena * 100) / 100 : null, datum: ctx.dnes };
+  return { aktivum: a.aktivum, druh: a.druh, mnozstvi: a.drzeno, cenaZaKus: a.posledni ? Math.round(a.posledni.cena * 100) / 100 : null, datum: ctx.dnes };
 }
 
 const ZAVERY = {
@@ -147,13 +171,14 @@ const ZAVERY = {
 };
 
 /**
- * @param {{ aktivum, mnozstvi, cenaZaKus, datum }} vstup
+ * @param {{ aktivum, druh?, mnozstvi, cenaZaKus, datum }} vstup
  * @returns {string} HTML výsledku simulace
  */
 export function simulaceHtml(vstup, ctx) {
   const { v, dane, pravidla, zdanimTo } = ctx;
-  const moznost = moznostiSimulace(ctx).find((m) => m.aktivum === vstup?.aktivum);
+  const moznost = moznostiSimulace(ctx).find((m) => m.aktivum === vstup?.aktivum && (!vstup.druh || m.druh === vstup.druh));
   if (!moznost) return '<p class="muted vy-prazdne">Až tu budou držené nákupy, můžeš si vyzkoušet prodej.</p>';
+  if (Number.isNaN(vstup.mnozstvi) || Number.isNaN(vstup.cenaZaKus)) return '<p class="vy-varovani">Číslu nerozumíme. Desetinná místa piš s čárkou (0,5) a tisíce bez tečky (1250).</p>';
   if (!(vstup.mnozstvi > 0) || !(vstup.cenaZaKus >= 0) || vstup.cenaZaKus == null) return '<p class="vy-varovani">Doplň, kolik kusů chceš prodat a za jakou cenu za kus.</p>';
   if (!vstup.datum || vstup.datum < ctx.dnes) return '<p class="vy-varovani">Datum prodeje nemůže být v minulosti. Simulace počítá s prodejem dnes nebo později.</p>';
   const s = simulujProdej({ ...vstup, druh: moznost.druh }, {
@@ -164,7 +189,7 @@ export function simulaceHtml(vstup, ctx) {
   const sazba = dane.dane.sazba;
   const casti = [];
   const hlavni = s.neurcite
-    ? `<p class="hc-sim-cislo">nejméně ${kc(s.danNavic)}</p><p class="hc-sim-popis">orientační daň z tohoto prodeje. Část nejde určit, protože chybí nákup nebo ocenění.</p>`
+    ? `<p class="hc-sim-cislo">zatím ${kc(s.danNavic)}</p><p class="hc-sim-popis">orientační daň z tohoto prodeje. Může vyjít víc i míň, protože v datech chybí nákup nebo ocenění.</p>`
     : `<p class="hc-sim-cislo">${kc(s.danNavic)}</p><p class="hc-sim-popis">orientační daň z tohoto prodeje (${datum(s.datum)}, sazba ${pct(sazba.hodnota)})</p>`;
   casti.push(`<div class="hc-sim-hlava">${hlavni}</div>`);
   casti.push(`<ul class="stats"><li class="stat"><b>${kc(s.prijemKc)}</b><span>příjem z prodeje</span></li>`
@@ -198,7 +223,13 @@ export function simulaceHtml(vstup, ctx) {
   if (s.typZT === 'emt') {
     casti.push(`<p class="hc-sim-limit">${stitek(ctx.vypisy.stablecoiny.stav)} ${esc(vstup.aktivum)} bereme jako elektronický peněžní token. Do ročního limitu se nepočítá a limit ho neosvobodí, platí pro něj jen časový test.</p>`);
   } else {
-    casti.push(`<p class="hc-sim-limit">Roční limit ${kc(po.limit)} za rok ${s.rok}: před prodejem ${kc(pred.uhrnProTest)}, po něm ${kc(po.uhrnProTest)}. ${po.splneno ? 'Do limitu se vejdeš, proto je prodej osvobozený celý.' : 'Limit je překročený, osvobozené jsou jen kusy po časovém testu.'}</p>`);
+    const zaver = !po.splneno ? 'Limit je překročený, osvobozené jsou jen kusy po časovém testu.'
+      : s.neoceneno ? `U ${pocet(s.neoceneno, 'prodeje', 'prodejů', 'prodejů')} za tento rok ale neznáme hodnotu, proto zatím nejde určit, jestli se do limitu vejdeš. Doplň ji v kroku 2.`
+        : 'Do limitu se vejdeš, proto je prodej osvobozený celý.';
+    casti.push(`<p class="hc-sim-limit">Roční limit ${kc(po.limit)} za rok ${s.rok}: před prodejem ${kc(pred.uhrnProTest)}, po něm ${kc(po.uhrnProTest)}. ${zaver}</p>`);
+  }
+  if (druh === 'kryptoaktivum' && s.kusy.some((k) => k.zaver.startsWith('osvobozeno') || k.zaver === 'castecne')) {
+    casti.push(`<p class="hc-sim-limit">${rozsahOsvobozeni(dane)}</p>`);
   }
   if (s.limitPadl.length) {
     casti.push(`<p class="vy-varovani"><strong>Tímhle prodejem překročíš roční limit.</strong> Zdaní se pak i dřívější letošní prodeje, které limit dosud osvobozoval. Daň navíc je proto vyšší než daň ze samotného prodeje.</p>`);
@@ -217,7 +248,7 @@ export function simulaceHtml(vstup, ctx) {
     const radkyC = s.cekani.map((c) => [
       `${datum(c.datum)}${c.jinyRok ? `<span class="hc-pozn">už rok ${c.rok}</span>` : ''}`,
       dni(c.dni),
-      `${c.neurcite ? 'nejméně ' : ''}${kc(c.danNavic)}`,
+      `${c.neurcite ? 'zatím ' : ''}${kc(c.danNavic)}`,
       c.usetris > 0 ? `<strong>${kc(c.usetris)}</strong>` : kc(c.usetris),
     ]);
     casti.push('<h3 class="hc-podnadpis">Kolik ušetříš, když počkáš</h3>'
