@@ -1,14 +1,12 @@
 ---
 layout: layouty/zaklad.njk
 ---
-{#- Layout stránky nástroje (vzhled Přehled).
+{#- Layout stránky nástroje.
     Front matter: nastroj: <id> (povinné), zalozka: <id záložky> (např. osvc-2027), title, description,
-    skripty: [...], vykani: true (výchozí texty layoutu vykají – sekce Dluhy), uvod: krátká věta pod otázkou, stitkyNavic: ['8 krátkých otázek'],
-    pasObsah: HTML vložené do petrolového pásu pod nadpis (sekce Dluhy: tlačítko bezplatné pomoci).
-    Vykreslí petrolový pás (kategorie, nadpis, otázka a úvod, vpravo dole štítek „Pravidla ověřena k …“), záložky,
-    obsah stránky, řadu informačních karet (neověřená pravidla, zdroje), upozornění, Souvisí
-    a pravidla jako <script type="application/json" id="pravidla">. -#}
-{%- from "komponenty/rozvrzeni.njk" import hlavicka_stranky, zalozky -%}
+    skripty: [...], vykani: true (výchozí texty layoutu vykají – sekce Dluhy), uvod: krátká věta pod otázkou, stitkyNavic: ['8 krátkých otázek'], ilustrace: <id ve spritu>.
+    Vykreslí drobečky, hlavičku se štítkem „Pravidla ověřena k …“, záložky, obsah stránky, zdroje,
+    neověřená pravidla, upozornění, Souvisí a pravidla jako <script type="application/json" id="pravidla">. -#}
+{%- from "komponenty/rozvrzeni.njk" import drobecky, hlavicka_stranky, zalozky -%}
 {%- from "komponenty/karty.njk" import souvisi -%}
 {%- from "komponenty/obsah.njk" import zdroje, upozorneni -%}
 {%- from "komponenty/ikona.njk" import ikona -%}
@@ -22,22 +20,20 @@ layout: layouty/zaklad.njk
     pravidel: místo štítku „Pravidla ověřena“ ukaž štítek stavu (meta.stavText přepíše výchozí popisek). -#}
 {%- if meta.stav and meta.stav != 'plati' %}{% set stitkyHlavicky = [meta | stavStitek({ text: meta.stavText })] %}{% else %}{% set stitkyHlavicky = [{ typ: 'overeno', datum: meta.overeno }] %}{% endif -%}
 {%- for s in (stitkyNavic or []) %}{% set stitkyHlavicky = (stitkyHlavicky.concat([{ typ: 'plain', text: s }])) %}{% endfor -%}
-{%- set cesta = [{ nazev: kat.nazev, url: '/' + kat.slug + '/' }] %}
-{%- if z %}{% set cesta = cesta.concat([{ nazev: n.nazev, url: n.url }]) %}{% endif %}
-{%- set pasParametry = {
-  cesta: cesta,
-  nadpis: aktualni.nazev,
-  otazka: aktualni.otazka,
-  lead: uvod or (aktualni.perex if z else ''),
-  stitky: stitkyHlavicky,
-  trida: 'pas-nastroj'
-} %}
-{%- if pasObsah %}
-{% call hlavicka_stranky(pasParametry) %}{{ pasObsah | safe }}{% endcall %}
-{%- else %}
-{{ hlavicka_stranky(pasParametry) }}
-{%- endif %}
-<div class="wrap obsah">
+<div class="wrap">
+  {%- set cesta = [{ nazev: 'Úvod', url: '/' }, { nazev: kat.nazev, url: '/' + kat.slug + '/' }] %}
+  {%- if z %}{% set cesta = cesta.concat([{ nazev: n.nazev, url: n.url }, { nazev: z.nazev, url: z.url }]) %}{% else %}{% set cesta = cesta.concat([{ nazev: n.nazev, url: n.url }]) %}{% endif %}
+  {{ drobecky(cesta) }}
+
+  {{ hlavicka_stranky({
+    eyebrow: (aktualni.typ | capitalize) + ' · ' + (aktualni.stitky | join(', ')),
+    nadpis: aktualni.nazev,
+    otazka: aktualni.otazka,
+    lead: uvod or (aktualni.perex if z else ''),
+    stitky: stitkyHlavicky,
+    ilustrace: ilustrace or n.ilustrace
+  }) }}
+
   {%- if n.zalozky and n.zalozky.length %}
   {%- set polozkyZalozek = [{ nazev: n.nazev, url: n.url }] %}
   {%- for zz in n.zalozky %}{% set polozkyZalozek = polozkyZalozek.concat([{ nazev: zz.nazev, url: zz.url }]) %}{% endfor %}
@@ -48,10 +44,10 @@ layout: layouty/zaklad.njk
 {{ content | safe }}
   </div>
 
-  <div class="info-karty">
+  <div class="stack mt-6">
     {%- if meta.neovereno and meta.neovereno.length %}
     <section class="card" aria-labelledby="neovereno-nadpis">
-      <h2 id="neovereno-nadpis">{{ meta.neoverenoNadpis or 'Co zatím neověřujeme a nepočítáme' }}</h2>
+      <h2 id="neovereno-nadpis" class="h-xl">{{ meta.neoverenoNadpis or 'Co zatím neověřujeme a nepočítáme' }}</h2>
       <ul class="watch">
         {%- for u in meta.neovereno %}
         <li>{{ ikona('ikona-vystraha') }}<span>{{ u.text or u }}</span></li>
@@ -61,10 +57,10 @@ layout: layouty/zaklad.njk
     {%- endif %}
 
     {{ zdroje({ zdroje: meta.zdroje, overeno: meta.overeno, id: 'zdroje-nastroje', sbalitelne: true }) }}
+
+    {{ upozorneni({ vykani: vykani }) }}
   </div>
 
-  <div class="mt-5">{{ upozorneni({ vykani: vykani }) }}</div>
-
-  {{ souvisi(n.souvisi, nastroje, { vykani: vykani, kategorie: kategorie }) }}
+  {{ souvisi(n.souvisi, nastroje, { vykani: vykani }) }}
 </div>
 <script type="application/json" id="pravidla">{{ pravidla | json | safe }}</script>

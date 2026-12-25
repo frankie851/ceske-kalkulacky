@@ -9,11 +9,9 @@
     typ 'poradenstvi' – výchozí text „Nejde o investiční, daňové ani právní poradenství…“
         'info' | 'navrh' | 'varovani'
 
-  pomoc_dluhy({ pomoc, varianta = 'velka', nadpis, eyebrow, uroven = 2, id = 'pomoc', ikona = false, skryty = false,
+  pomoc_dluhy({ pomoc, varianta = 'velka', nadpis, eyebrow, uroven = 2, id = 'pomoc', ilustrace = false, skryty = false,
                tlacitkoNahore = false })  + volitelně {% call %}
-    tlacitkoNahore – hlavní tlačítko hned pod nadpisem (vidět bez posouvání i na 360 × 640 px)
-    ikona     – true: vlevo čtverec s ikonou kategorie Dluhy
-    pas       – true: blok je petrolový pás stránky (vkládá se mimo .wrap, s uroven: 1 nese nadpis stránky)
+    tlacitkoNahore – hlavní tlačítko hned pod nadpisem (stránka /dluhy/: vidět bez posouvání i na 360 × 640 px)
     pomoc     – data pomoc.json { overeno, odkazy: [{ nazev, popis, url, provozovatel }] }
                 bez odkazů ukáže obecný text bez odkazu; s odkazy je první hlavní tlačítko
     varianta  – 'velka' (úvod, /dluhy/) nebo 'kompaktni' (vyhledávání, nástroje)
@@ -80,18 +78,20 @@
 {%- set uroven = p.uroven or 2 -%}
 {%- set id = p.id or 'pomoc' -%}
 {%- set odkazy = (p.pomoc.odkazy if p.pomoc else []) or [] -%}
-{%- if p.pas %}
-<section class="debt-pas pas na-petrolu" id="{{ id }}" aria-labelledby="{{ id }}-nadpis">
-  <div class="wrap">
-    <p class="pas-nad">{{ p.eyebrow or 'Bezplatná pomoc s dluhy' }}</p>
-{%- else %}
 <section class="debt{% if varianta == 'kompaktni' %} debt-compact{% endif %}{% if p.tlacitkoNahore %} debt-urgent{% endif %}" id="{{ id }}" aria-labelledby="{{ id }}-nadpis"{% if p.skryty %} hidden{% endif %}>
-  {%- if p.ikona and varianta != 'kompaktni' %}
-  <span class="kar-ikona debt-art">{{ ikona('kategorie-dluhy') }}</span>
+  {%- if p.ilustrace and varianta != 'kompaktni' %}
+  <svg class="debt-art" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+    <circle cx="100" cy="100" r="96" class="il-paper"/>
+    <ellipse cx="96" cy="164" rx="58" ry="9" class="il-bg-2"/>
+    <path d="M128 106h8a15 15 0 0 1 0 30h-8" class="st-sage" stroke-width="10"/>
+    <rect x="54" y="90" width="76" height="72" rx="20" class="il-sage"/>
+    <path d="M92 140c-9-6-14-10-14-15.5a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 5.5-5 9.5-14 15.5z" class="il-paper"/>
+    <path d="M76 78c-9-10 9-15 0-28M100 76c-9-10 9-15 0-28" class="st-sage" stroke-width="5"/>
+    <path d="M124 64c-7-5-10-8-10-11.5a5 5 0 0 1 10-1.5 5 5 0 0 1 10 1.5c0 3.5-3 6.5-10 11.5z" class="il-terra"/>
+  </svg>
   {%- endif %}
   <div>
     {% if varianta != 'kompaktni' %}<p class="eyebrow">{{ p.eyebrow or 'Bezplatná pomoc s dluhy' }}</p>{% endif %}
-{%- endif %}
     <h{{ uroven }} id="{{ id }}-nadpis">{{ p.nadpis or 'Nejste v tom sami' }}</h{{ uroven }}>
     {%- set uvodniText -%}
     {%- if odkazy.length -%}

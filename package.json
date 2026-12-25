@@ -21,7 +21,8 @@
   "devDependencies": {
     "@11ty/eleventy": "^3.1.8",
     "@axe-core/puppeteer": "^4.14.0",
-    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/fredoka": "^5.3.0",
+    "@fontsource-variable/nunito": "^5.3.0",
     "lighthouse": "^13.6.0",
     "puppeteer": "^25.16.0"
   }
