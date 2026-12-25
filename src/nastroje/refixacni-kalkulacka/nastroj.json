@@ -10,7 +10,6 @@
   "stitky": ["hypotéka", "refixace", "fixace"],
   "termin": null,
   "novinka2027": false,
-  "ilustrace": "kategorie-bydleni",
   "cta": "Spočítat",
   "souvisi": ["bydlometr", "spot-nebo-fix", "inflacni-kalkulacka"]
 }

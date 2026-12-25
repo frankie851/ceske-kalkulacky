@@ -28,13 +28,13 @@
 
 Stav k 25. 12. 2026, každý bod ověřený na sestaveném webu.
 
-- [x] **Dostupná z navigace a vypadá jako ostatní.** Karta i pomocník v kategorii, sdílené komponenty a barvy, prohlédnuto na šířce 375 a 1440 px, na mobilu i v tmavém režimu.
+- [x] **Dostupná z navigace a vypadá jako ostatní.** Karta i pomocník v kategorii, sdílené komponenty a barvy, prohlédnuto v novém vzhledu na šířce 375 a 1440 px, na mobilu i v tmavém režimu.
 - [x] **Všech pět výstupů funguje.** Každý má test v prohlížeči.
 - [x] **Testy výpočtu.** 15 ručně rozepsaných příkladů včetně nulové sazby, doby 1 měsíc a mimořádné splátky rovné zůstatku. Anuita se porovnává se simulací po měsících na 6 případech.
 - [x] **Úrok + úmor = splátka, na konci nula.** Kontroluje se každý měsíc plánu na 6 úvěrech.
 - [x] **Soubor .ics.** Test ho načte zpět pro konec fixace 15. 10. 2027, 31. 5. 2027, 31. 5. 2028 a 29. 2. 2028. Bez chyb ho přečetla i nezávislá knihovna icalendar. Skutečné otevření v kalendáři čeká na Davida.
 - [x] **Zdroje.** `docs/zdroje/03-zdroje.md` obsahuje lhůty, pravidla i sazby. Neověřené věci jsou tam označené.
-- [x] **Všechny testy procházejí, web jde sestavit a spustit.** 908 testů výpočtů a 215 testů v prohlížeči bez chyby, kontrola přístupnosti prošla na 30 stránkách, Lighthouse nové stránky 100/100/100/100, `npm start` běží.
+- [x] **Všechny testy procházejí, web jde sestavit a spustit.** 914 testů výpočtů a 226 testů v prohlížeči bez chyby, kontrola přístupnosti prošla na 30 stránkách, Lighthouse nové stránky 100/100/100/100, `npm start` běží.
 - [x] **375 px a klávesnice.** Nic nepřetéká od 320 px, klávesou Tab se dá projít všechna pole i tlačítka a označení je vidět.
 
 ## Průběh
@@ -45,3 +45,4 @@ Stav k 25. 12. 2026, každý bod ověřený na sestaveném webu.
 - **Testy výpočtu.** Jeden příklad napoprvé neseděl. Nezávislý přepočet ukázal chybu v mém ručním rozpisu, ne v kalkulačce, a rozpis je opravený.
 - **Testy v prohlížeči.** 15 scénářů včetně klávesnice, šířek 320 až 1440 px a kontroly, že stránka nevolá cizí servery.
 - **Zdroje, rozhodnutí a zpráva.** `docs/zdroje/03-zdroje.md`, nová část v `docs/rozhodnuti.md`.
+- **Sloučení s novým vzhledem webu.** Do hlavní větve mezitím přibyl vzhled „Přehled“. Začlenil jsem ho do této větve a kalkulačku mu přizpůsobil: obrázek je pryč, roky a měsíce jsou pod sebou, termíny mají širokou kartu. Výpočty se nezměnily. V testu úvodní stránky je teď 17 karet místo 16.

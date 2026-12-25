@@ -1483,7 +1483,123 @@ ze společného slovníku a štítek se z něj vykreslí na jednom místě.
   - Bydlometr, Slevy 2027, Inflační kalkulačka, Cestovní příkaz 2027, Volno 2027: stav pravidel v datech
     nemají, beze změny (test je hlídá).
 
-## Refixační kalkulačka (zadání 03)
+# Vzhled „Přehled“ (25. 12. 2026)
+
+Web dostal nový vzhled podle návrhů „Přehled“ (zadání `ZADANI.md` od Davida): petrolový pás nahoře,
+bílé karty, jantarové doporučení, písmo Manrope. Převzaté je rozvržení a tvary prvků, ne jen barvy.
+Vzhled „Příručka“ ani složka `web/` se nepoužily. Práce je ve větvi `claude/magical-babbage-ylzdxm`,
+`main` má starý vzhled, dokud se větev nesloučí.
+
+## Co se nezměnilo
+
+- Výpočty, moduly nástrojů, `rules.json` a ostatní data s pravidly. `npm test` má stejných 849 testů
+  jako před změnou a přibyly jen testy nových sdílených funkcí.
+- Texty: název Spočítáno, tykání (v Dluzích vykání), názvy kategorií a nástrojů, perexy. Texty z návrhů
+  („České kalkulačky“, vykání, „Práce, rodina, škola“) jsou zástupné a nepřevzaly se.
+- Adresy stránek, chování bez JavaScriptu, CSP (`style-src 'self'`, žádné inline styly).
+
+## Jak je to postavené
+
+1. **Tokeny zůstaly, změnily se hodnoty.** Názvy `--c-*`, `--sp-*`, `--r-*`, `--fs-*` a třídy, na které
+   sahá JS a testy, jsou stejné. `src/css/main.css` je přepsaný na paletu Přehledu (petrolová `#0E3B43`,
+   teal `#0C6B62`, inkoust `#122025`, pozadí `#F1F5F5`, jantar `#F7C95C` atd.), poloměry 16/14/12/10/999,
+   bez stínů (jen karta nástroje pod myší), fokus 3 px teal s odstupem 3 px, na petrolu jantarový.
+2. **Plochy s vlastní barvou si tokeny přepisují samy.** `.pas`, `.result`, `.lepiva-lista`, patička a třída
+   `.na-petrolu` nastaví tokeny pro petrolové pozadí (text bílý, zvýraznění jantarové, řady grafu
+   `#F7C95C`, `#63C9B6`, `#FFFFFF`), `.todo` / `.na-jantaru` pro jantar, `.termin` / `.na-svetlem-jantaru`
+   pro světlý jantar. Styly nástrojů se proto nemusely přepisovat po jednom: dál používají
+   `var(--c-text)`, `var(--c-surface-2)` a na petrolovém panelu vyjdou čitelně. Plochy na petrolu jsou plné
+   barvy (ne průhledná bílá), protože nástroje jimi barví i text a znak uvnitř ikony.
+3. **Písmo** je jen Manrope (variabilní, hostované na webu, `@fontsource-variable/manrope`). Nunito
+   a Fredoka jsou pryč včetně balíčků. Velikosti podle zadání: H1 úvodu `clamp(38px, 5vw, 62px)`,
+   H1 nástroje `clamp(46px, 5.6vw, 72px)`, velké číslo `clamp(54px, 6vw, 80px)`, tělo 16,5–17 px,
+   nejmenší text 15 px. Text o soukromí už jmenuje Manrope.
+4. **Kostra stránky.** Hlavička je řádek s názvem webu; na úvodu vpravo „16 nástrojů, pravidla ověřena
+   k …“, jinde odkaz „Všechny nástroje“. Pod ní je petrolový pás stránky (`hlavicka_stranky`, volá se mimo
+   `.wrap`), obsah je v `<div class="wrap obsah">`. Makro `drobecky` zaniklo, cestu nese řádek nad nadpisem
+   v pásu. Navigace kategorií z hlavičky je pryč: kategorie jsou ve filtrech na úvodu a na stránkách
+   kategorií a v patičce. Přepínač světlého a tmavého režimu se přestěhoval do patičky.
+5. **Žádné ilustrace.** Ze spritu zmizely ilustrace nástrojů, situací a kategorií i logo; zůstaly
+   jednobarevné ikony a pět čárových ikon kategorií. Z `nastroj.json` a `kategorie.json` jsem odstranil
+   klíč `ilustrace` (odkazoval na zrušené symboly), makro `vysledek` už ilustraci nebere. Smazaný je
+   i nepoužívaný `tools/sprite-gen.mjs`. Animované schéma rozřazení v Přijímačkách zůstalo, protože
+   vysvětluje algoritmus; ozdobné obrázky u pěti kroků tamtéž jsou pryč.
+
+## Úvod
+
+- Pás: H1 „S čím ti můžeme pomoct?“, popis webu, pole „Hledat nástroj“ (bílé, výška 60 px, nejvýš 660 px)
+  a řada filtrů „Vše“ + kategorie.
+- **Bez JavaScriptu** pole odešle dotaz na `/hledat/` a filtry jsou odkazy na stránky kategorií.
+  **S JavaScriptem** (`src/js/prehled.js`) se karty filtrují na místě a hláška nad mřížkou
+  (`role="status"`) říká počet: „Daně a podnikání: 4 nástroje.“ Hledá stejná funkce jako `/hledat/`.
+  Dotaz na dluhy ukáže nad kartami bezplatnou pomoc.
+- Mřížka `repeat(auto-fill, minmax(296px, 1fr))`, karta je celá jeden odkaz: ikona kategorie, název,
+  otázka, dole kategorie. Záložky nástrojů (OSVČ 2027, Dividendy ze zahraničí) mají vlastní kartu, proto
+  16 karet (filtr `kartyNastroju`). Pod 640 px jeden sloupec s ikonou vlevo od textu.
+- **„Blíží se termín“**: světle jantarové karty z nového `src/_data/terminy.json` (datum, věta, nástroj).
+  Ukazují se tři nejbližší; proběhlé termíny vypadnou při sestavení i v prohlížeči. Data termínů jsou
+  převzatá z pravidel nástrojů, věty jsou nové – **prosím o kontrolu**.
+- Pod mřížkou zůstalo: „Vyber svou situaci“, „Co se mění v roce 2027“ a pomoc s dluhy.
+- **Z úvodu jsem vypustil** (v návrhu nejsou a opakovaly by mřížku): ilustraci a pozdrav „Ahoj, tady
+  Spočítáno“, štítky v úvodu, blok „Dvě věci…“ se dvěma vybranými nástroji a dlaždice „Vyber si téma“
+  (nahrazují je filtry). O tom, jestli se něco z toho vrátí nebo jestli naopak zmizí i „Vyber svou
+  situaci“ a „Co se mění v roce 2027“, rozhoduje David. Pomoc s dluhy zůstává vždy.
+
+## Stránka nástroje
+
+- Pás: název webu a „Všechny nástroje“, nad nadpisem kategorie (odkaz), H1, úvod, vpravo dole pilulka
+  „Pravidla ověřena k …“. Dřívější řádek s typem nástroje a štítky tématu nad nadpisem odpadl.
+- `.calc-layout`: od 920 px dva stejné sloupce, vlevo bílá karta formuláře, vpravo petrolový panel
+  výsledku a pod ním jantarové doporučení (`.todo`). Pod 920 px pod sebou, formulář první. Další karty
+  z `.calc-main` jdou do téže mřížky: běžná karta zabere jeden sloupec (první dvě se vejdou vedle
+  dlouhého formuláře), karta s viditelnou tabulkou celou šířku. Řada informačních karet
+  (`.info-karty`, `minmax(300px, 1fr)`) je pod tím.
+- Pole formuláře: oddíl s linkou nahoře, popisek vlevo, číselné pole vpravo (112 × 48 px, delší číslo
+  si pole rozšíří přes `field-sizing: content`), jednotka za polem, nápověda pod tím. Přepínač má
+  poloměr 12 px, volby 9 px. Chyba pole má `role="alert"`.
+- **Plán48** drží všechna pole a výstupy. Navíc:
+  - využití limitu 48 000 Kč kreslí **prstenec** (`prstenec()` v `src/js/graf.js`, průměr 190, poloměr 80,
+    tloušťka 24, uprostřed součet a „z 48 000 Kč“, vedle legenda) místo skládaného pruhu. Čísla jsou
+    stejná, tabulka jako textová alternativa zůstala. Změna je jen ve `vystup.js`, `calc.js` beze změny.
+  - pod číselnými poli věk, DPS, DIP, životní pojištění a příspěvek zaměstnavatele je **posuvník**
+    (`src/js/posuvnik.js`, parametr `posuvnik` makra `pole`). Tah přepíše pole a nástroj se přepočítá jako
+    při psaní; hodnotu nad rozsah posuvníku jde dál napsat ručně. Bez JavaScriptu jsou posuvníky skryté.
+    Jinde posuvníky nejsou – jestli je přidat i do dalších nástrojů, je na Davidovi.
+  - doporučení „Co udělat do 31. 12.“ je jantarová karta pod výsledkem, projekce, návrh 2027, tabulky
+    a „Na co si dát pozor“ jsou informační karty pod oběma sloupci.
+- **Ostatní nástroje** jsou složené ze stejných prvků. Šablony se měnily jen tam, kde nesly ilustraci;
+  rozmístění karet dělá sdílené CSS. Ve stylech nástrojů zmizelo písmo Fredoka, stíny, tlusté rámečky
+  a kulaté „bubliny“ s čísly kroků; čárkovaná čára zůstala jen jako značka (návrh zákona, volné místo,
+  navržená dovolená, nahrání souboru). Zlom 1040 px je teď 920 px. Záložky uvnitř Bydlometru a Inflační kalkulačky vypadají jako přepínač.
+  Průvodci Mám EET? a Slevy 2027 a Zdaním to? zůstali v jednom sloupci, protože jejich formulář je
+  dotazník nebo široká tabulka prodejů.
+- **Dluhy.** `/dluhy/` začíná petrolovým pásem s nadpisem „Nejste v tom sami“ a tlačítkem na bezplatnou
+  poradnu hned pod ním (vidět bez posouvání i na 360 × 640 px). Nástroj Exekuce, nebo oddlužení? má
+  pomoc v pásu nad nadpisem a pod ním, obě karty výsledku jsou petrolové panely. Odkaz „Bezplatná pomoc
+  s dluhy“ je v patičce každé stránky.
+
+## Tmavý režim a tisk
+
+- Tmavý režim (`light-dark()`): pozadí `#0A1A1E`, karta `#13292F`, text `#E8F1F1`, tlumený `#A9BDBF`,
+  akcent `#63C9B6`, petrolová zůstává a dostává tenký okraj, světlý jantar `#352C12` / `#F4E3AE`,
+  mátová `#1B4444` / `#BFE7DE`, chyba `#FFB4A8` na `#3A1612`, okraj pole `#7F9699`.
+- Tisk: bílé pozadí, černý text, plochy jen s rámečkem, bez hledání, filtrů, tlačítek a přepínače.
+
+## Kontroly
+
+- `npm test`, `npm run kontrola` (29 stránek, světlý i tmavý režim, 360 px, bez JS) a `npm run test:e2e`
+  procházejí.
+- Úpravy existujících e2e testů (výsledky výpočtů se neměnily):
+  - `dluhy-obsah`: hlavička nástroje má vedle `dluhy-hlava` i třídy pásu, výraz je povoluje;
+  - `spot-nebo-fix`: volbu „Dům s tepelným čerpadlem“ test před kliknutím posune doprostřed okna, jinak
+    ji v novém rozvržení na mobilu zakryla lepivá lišta s výsledkem. Kvůli tomu má stránka s lištou
+    i `scroll-padding-bottom`, aby prvek s fokusem nezůstal pod lištou.
+- Nové testy: `test/sdilene/graf.test.js` (prstenec), `test/sdilene/prehled.test.js` (hláška filtru,
+  termíny, posuvník) a `test/e2e/prehled.test.js` (úvod s JS i bez, úzká obrazovka, rozvržení a barvy
+  Plánu48, posuvníky, patička, tmavý režim).
+- Snímky úvodu a Plánu48 (1440 px a 390 px, světlý i tmavý režim) jsou v `docs/snimky/prehled/`.
+
+# Refixační kalkulačka (zadání 03)
 
 - **Samostatný nástroj vedle Bydlometru.** Bydlometr má záložku Refixace (vyplatí se přechod k jiné bance?).
   Nová kalkulačka odpovídá na jinou otázku: jaká bude splátka a jaké jsou termíny. Bydlometr je beze změny,

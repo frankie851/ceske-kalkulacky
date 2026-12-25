@@ -80,7 +80,7 @@ stitkyNavic: ['Za rok 2026']
     </form>
   </section>
 
-  {%- call vysledek({ id: 'vysledek', kicker: 'Rok ' + zt.rok, nadpis: p.nadpis, cislo: p.cislo, popis: p.popis, vysvetleni: p.vysvetleni, ilustrace: 'nastroj-zdanim-to', ukazka: true }) %}
+  {%- call vysledek({ id: 'vysledek', kicker: 'Rok ' + zt.rok, nadpis: p.nadpis, cislo: p.cislo, popis: p.popis, vysvetleni: p.vysvetleni, ukazka: true }) %}
     <div data-zt-detail>{{ p.detail | safe }}</div>
     <h3 class="zt-polozky-nadpis">Prodej po prodeji</h3>
     <div data-zt-polozky>{{ p.polozky | safe }}</div>

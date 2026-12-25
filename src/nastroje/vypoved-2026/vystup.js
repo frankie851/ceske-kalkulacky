@@ -141,7 +141,6 @@ export function kartaHtml(m, { sprite, ukazka = false } = {}) {
       <p class="big-num" data-vysledek-cislo>${esc(datum(m.konec))}</p>
       <p class="big-num-label">${esc(m.den)} · ${esc(delka)}</p>
     </div>
-    <svg class="result-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><use href="${esc(sprite)}#nastroj-obecny"/></svg>
   </div>
   <p class="result-expl">${esc(m.popisKonce)}</p>
   <ul class="stats">${stat.map((x) => `<li class="stat${x.zvyraznit ? ' sage' : ''}"><b>${esc(x.hodnota)}</b><span>${esc(x.popis)}</span></li>`).join('')}</ul>

@@ -30,7 +30,8 @@ styly: ['/nastroje/refixacni-kalkulacka/refixacni-kalkulacka.css']
         {%- call krok({ cislo: 1, titulek: 'Hypotéka dnes', shrnuti: r.shrnuti[1], otevreny: true, id: 'rk-krok-1' }) %}
           {{ pole(p.zustatek) }}
           {{ pole(p.sazba) }}
-          <div class="rk-dvojice">{{ pole(p.zbyvaLet) }}{{ pole(p.zbyvaMesicu) }}</div>
+          {{ pole(p.zbyvaLet) }}
+          {{ pole(p.zbyvaMesicu) }}
           <p class="hint rk-pod-polem">Doba splácení ode dneška (<span data-dnes>{{ r.dnes | datum }}</span>).</p>
           {{ pole(p.soucasnaSplatka) }}
           <p class="rk-kontrola" data-kontrola role="status" hidden></p>
@@ -55,7 +56,7 @@ styly: ['/nastroje/refixacni-kalkulacka/refixacni-kalkulacka.css']
 
     <div class="calc-main">
       <p class="rk-neplatne" data-neplatne role="alert" hidden></p>
-      {%- call vysledek({ id: 'vysledek', kicker: r.vysledek.kicker, nadpis: r.vysledek.nadpis, cislo: r.vysledek.cislo, popis: r.vysledek.popis, vysvetleni: r.vysledek.vysvetleni, ilustrace: 'kategorie-bydleni', ukazka: true }) %}
+      {%- call vysledek({ id: 'vysledek', kicker: r.vysledek.kicker, nadpis: r.vysledek.nadpis, cislo: r.vysledek.cislo, popis: r.vysledek.popis, vysvetleni: r.vysledek.vysvetleni, ukazka: true }) %}
         {{ statistiky(r.vysledek.statistiky) }}
         <p class="sr-only" aria-live="polite" data-oznameni></p>
       {%- endcall %}
@@ -112,7 +113,7 @@ styly: ['/nastroje/refixacni-kalkulacka/refixacni-kalkulacka.css']
       </section>
       {%- endif %}
 
-      <section class="card" aria-labelledby="rk-terminy-nadpis" id="terminy" data-terminy>
+      <section class="card karta-cela" aria-labelledby="rk-terminy-nadpis" id="terminy" data-terminy>
         <h2 id="rk-terminy-nadpis">Důležité termíny ze zákona</h2>
         <p class="muted">Pro konec fixace <strong data-terminy-konec>{{ r.konecFixace | datum }}</strong>.</p>
         <ol class="rk-terminy" data-terminy-seznam>
@@ -141,7 +142,7 @@ styly: ['/nastroje/refixacni-kalkulacka/refixacni-kalkulacka.css']
         <p class="mb-0">Strop pro konkrétní částku počítá <a href="{{ '/bydleni-energie/bydlometr/' | url }}">Bydlometr</a>.</p>
       </section>
 
-      <section class="card" aria-labelledby="rk-pojmy-nadpis">
+      <section class="card rk-karta-pojmy" aria-labelledby="rk-pojmy-nadpis">
         <h2 id="rk-pojmy-nadpis">Co znamenají pojmy</h2>
         <dl class="rk-pojmy">
           <dt>Fixace</dt><dd>Doba, po kterou má hypotéka pevně danou úrokovou sazbu.</dd>

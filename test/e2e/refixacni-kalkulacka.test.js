@@ -196,7 +196,9 @@ test('klávesnice: Tab projde všechna pole a tlačítka, fokus je vidět', asyn
     const s = await page.evaluate(() => {
       const el = document.activeElement;
       const obrys = (x) => { const c = x && getComputedStyle(x); return c && ((c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0) || c.boxShadow !== 'none'); };
-      return { id: el.id || Object.keys(el.dataset)[0], uvnitr: Boolean(el.closest('[data-refixacni]')), obrys: obrys(el) || obrys(el.closest('.input')) };
+      // Zastávka na ikoně kalendáře uvnitř pole s datem: obrys kolem ikony kreslí sám prohlížeč, ze stylů se nepozná
+      const ikonaKalendare = el.type === 'date' && !el.matches(':focus-visible') && el.matches(':focus-within');
+      return { id: el.id || Object.keys(el.dataset)[0], uvnitr: Boolean(el.closest('[data-refixacni]')), obrys: obrys(el) || obrys(el.closest('.input')) || ikonaKalendare };
     });
     if (s.uvnitr) { prosle.add(s.id); if (!s.obrys) bezObrysu ??= s.id; }
     await page.keyboard.press('Tab');
