@@ -263,3 +263,11 @@ Nekontrolovalo se: skutečné výpisy (žádné nemám), rychlost stránek (Ligh
 - Průvodce mapováním na skutečných výpisech. Všechny vstupy jsou dál jen vymyšlené.
 - Formulace u stablecoinů a u nařízení MiCA: jestli z nich člověk pochopí, co má udělat.
 - Kolo 2 má dělat jiný model než ten, který opravoval, a v nové session.
+
+### Doplnění: rozhodnutí o vzhledu (R-12)
+
+David 25. 12. 2026 rozhodl, že zůstane původní krémový vzhled. Nový vzhled „Přehled“ z hlavní větve odstraní [návrh 49](https://github.com/frankie851/ceske-kalkulacky/pull/49), zatím není sloučený.
+
+Vyzkoušeno nanečisto: po návrhu 49 jde tato větev sloučit s hlavní větví bez konfliktu a výsledek se do posledního souboru shoduje s touto větví. Kontroly v tabulce výše proto platí i pro něj a obě stránky není potřeba převádět do jiného vzhledu.
+
+Stav R-12: rozhodnuto, vyřeší se sloučením návrhu 49. Do té doby GitHub u této větve dál hlásí konflikt.
