@@ -1,0 +1,16 @@
+{
+  "id": "refixacni-kalkulacka",
+  "nazev": "Refixační kalkulačka",
+  "typ": "kalkulačka",
+  "kategorie": "bydleni-energie",
+  "url": "/bydleni-energie/refixacni-kalkulacka/",
+  "poradi": 3,
+  "perex": "O kolik se změní splátka hypotéky po konci fixace, porovnání délek nové fixace a termíny ze zákona.",
+  "otazka": "Končí mi fixace. Jaká bude nová splátka?",
+  "stitky": ["hypotéka", "refixace", "fixace"],
+  "termin": null,
+  "novinka2027": false,
+  "ilustrace": "kategorie-bydleni",
+  "cta": "Spočítat",
+  "souvisi": ["bydlometr", "spot-nebo-fix", "inflacni-kalkulacka"]
+}

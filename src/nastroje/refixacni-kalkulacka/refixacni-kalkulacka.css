@@ -1,0 +1,49 @@
+/* Refixační kalkulačka – styly jen pro tento nástroj. Barvy jen z tokenů. */
+@layer stranky {
+  .refixacni [hidden] { display: none !important; }
+
+  .rk-dvojice { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--sp-3); align-items: start; }
+  .rk-pod-polem { display: block; margin: calc(-1 * var(--sp-2)) 0 var(--sp-4); }
+  .step-body > .rk-pod-polem:first-child { margin-top: 0; }
+  .rk-ke-konci, .rk-kontrola {
+    margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md);
+    background: var(--c-sage-soft); color: var(--c-sage-ink); font-size: var(--fs-sm); font-weight: 700;
+  }
+  .rk-kontrola.rk-nesedi { background: var(--c-draft-bg); color: var(--c-draft-ink); }
+  .rk-vratit { margin: 0 0 var(--sp-4); }
+  .rk-neplatne {
+    margin: 0; padding: var(--sp-4) var(--sp-5); border-radius: var(--r-lg);
+    background: var(--c-error-soft); color: var(--c-error); font-weight: 700; border: 2px solid var(--c-error);
+  }
+
+  /* Tabulky: částky tučně, sazba pod názvem scénáře */
+  .refixacni td .num { font-weight: 800; }
+  .rk-pod { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--c-text-muted); }
+  .refixacni .table-wrap thead th { white-space: normal; }
+  .rk-fixace + * { margin-top: var(--sp-4); }
+  .rk-fixace .rk-sazba { min-width: 124px; }
+  .rk-fixace .rk-sazba .input { max-width: 148px; }
+  .rk-fixace .error-msg { margin: 4px 0 0; }
+  .rk-fixace [aria-invalid="true"] { color: var(--c-error); }
+  .table-wrap + .rk-vratit { margin: var(--sp-4) 0 0; }
+
+  /* Termíny */
+  .rk-terminy { list-style: none; margin: var(--sp-4) 0 0; padding: 0; display: grid; gap: var(--sp-3); }
+  .rk-terminy > li { padding: var(--sp-4); border: 2px solid var(--c-border); border-radius: var(--r-md); display: grid; gap: var(--sp-2); }
+  .rk-terminy h3 { margin: 0; font-size: var(--fs-md); }
+  .rk-terminy p { margin: 4px 0 0; }
+  .rk-terminy .rk-termin-datum {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0;
+    font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600;
+  }
+  .rk-termin-datum .ikona { width: 24px; height: 24px; }
+  .rk-probehlo { font-family: var(--font-body, inherit); font-size: var(--fs-xs); font-weight: 700; color: var(--c-text-muted); }
+  @media (min-width: 760px) { .rk-terminy > li { grid-template-columns: 180px minmax(0, 1fr); gap: var(--sp-4); } }
+  .rk-sdeleni { margin-top: var(--sp-5); max-width: 26rem; }
+
+  .rk-poznamky { margin: var(--sp-4) 0 0; padding-left: 1.25em; display: grid; gap: var(--sp-2); }
+  .rk-pojmy { margin: 0; display: grid; gap: var(--sp-1, 4px) var(--sp-4); }
+  .rk-pojmy dt { font-weight: 800; }
+  .rk-pojmy dd { margin: 0 0 var(--sp-3); }
+  @media (min-width: 760px) { .rk-pojmy { grid-template-columns: 140px minmax(0, 1fr); } }
+}

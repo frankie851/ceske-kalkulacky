@@ -1,0 +1,20 @@
+{
+  "_navod": "Předvyplněné sazby. Aktualizace: otevři zdroj.urlTabulky, opiš poslední sloupec (nejnovější měsíc) do skupiny[].sazba, uprav kDni (poslední den toho měsíce), obdobi (tři měsíce, které v tom měsíci končí) a overeno (den, kdy jsi čísla opsal). Desetinné číslo se tu píše s tečkou.",
+  "kDni": "2026-10-31",
+  "obdobi": "srpen až říjen 2026",
+  "overeno": "2026-12-25",
+  "zdroj": {
+    "nazev": "ČNB, průměr zápůjčních úrokových sazeb podle § 117a zákona o spotřebitelském úvěru",
+    "kratce": "ČNB",
+    "url": "https://www.cnb.cz/cs/dohled-financni-trh/ochrana-spotrebitele/spotrebitelsky-uver/prumer-zapujcnich-urokovych-sazeb-dle-117a-zakona-o-spotrebitelskem-uveru/",
+    "urlTabulky": "https://www.cnb.cz/cnb/arad_zapujcni_urokove_sazby",
+    "poznamka": "Databáze ARAD, sestava 1207: účelové úvěry na bydlení zajištěné nemovitostí, tříměsíční klouzavý průměr sjednaných sazeb. ČNB ho zveřejňuje každý měsíc do 10. dne."
+  },
+  "skupiny": [
+    { "doLet": 1, "sazba": 5.08, "nazev": "do 1 roku včetně", "kod": "SMIRUVNM1Z1IR3" },
+    { "doLet": 3, "sazba": 5.16, "nazev": "nad 1 rok do 3 let včetně", "kod": "SMIRUVNM1Z2IR3" },
+    { "doLet": 5, "sazba": 5.23, "nazev": "nad 3 roky do 5 let včetně", "kod": "SMIRUVNM1Z3IR3" },
+    { "doLet": 10, "sazba": 5.3, "nazev": "nad 5 let do 10 let včetně", "kod": "SMIRUVNM1Z4IR3" }
+  ],
+  "rozpetiBodu": 1
+}
