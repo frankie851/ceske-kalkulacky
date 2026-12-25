@@ -154,15 +154,41 @@ export function nejednoznacnaCisla(tabulka, mapovani) {
   return [...nalezena];
 }
 
+// Datum s lomítky nebo pomlčkami, kde den i měsíc jsou nejvýš 12 a liší se: 03/04/2025 je 3. dubna, nebo 4. března?
+const DATUM_DVOJZNACNE = /^(\d{1,2})[/-](\d{1,2})[/-]\d{2,4}(\D|$)/;
+
+/**
+ * Data, u kterých nejde poznat pořadí dne a měsíce. Vrací příklady jen tehdy, když ho neurčil
+ * uživatel ani jiný řádek souboru (pak je `poradiData` 'dmy' nebo 'mdy'). Zápis s tečkami je vždy den první.
+ * @returns {string[]} až tři příklady
+ */
+export function nejednoznacnaData(tabulka, mapovani) {
+  if (mapovani.poradiData === 'dmy' || mapovani.poradiData === 'mdy') return [];
+  const i = tabulka.hlavicka.indexOf(mapovani.sloupce.datum);
+  if (i < 0) return [];
+  const nalezena = new Set();
+  for (const r of tabulka.radky) {
+    const h = String(r.bunky[i] ?? '').trim();
+    const m = DATUM_DVOJZNACNE.exec(h);
+    if (m && Number(m[1]) <= 12 && Number(m[2]) <= 12 && m[1] !== m[2]) nalezena.add(h);
+    if (nalezena.size >= 3) break;
+  }
+  return [...nalezena];
+}
+
 /**
  * @param {object} mapovani
- * @param {object} [tabulka] – když je, zkontrolují se i čísla, která jdou číst dvěma způsoby
+ * @param {object} [tabulka] – když je, zkontrolují se i čísla a data, která jdou číst dvěma způsoby
  */
 export function chybyMapovani(mapovani, tabulka = null) {
   const chyby = [];
   const dvojznacna = tabulka ? nejednoznacnaCisla(tabulka, mapovani) : [];
   if (dvojznacna.length) {
     chyby.push(`Čísla jako ${dvojznacna.map((h) => `„${h}“`).join(', ')} jdou přečíst dvěma způsoby (s desetinnou čárkou, nebo s oddělovačem tisíců). Vyber dole desetinnou značku.`);
+  }
+  const data = tabulka ? nejednoznacnaData(tabulka, mapovani) : [];
+  if (data.length) {
+    chyby.push(`U dat jako ${data.map((h) => `„${h}“`).join(', ')} nejde poznat, jestli je první den, nebo měsíc. Vyber dole pořadí v datu.`);
   }
   for (const [pole, def] of Object.entries(POLE)) if (def.povinne && !mapovani.sloupce[pole]) chyby.push(`Vyber sloupec pro: ${def.nazev}.`);
   if (!mapovani.sloupce.mena && !mapovani.pevne.mena && (mapovani.sloupce.protihodnota || mapovani.sloupce.cenaZaKus)) {
@@ -445,10 +471,10 @@ export function nactiSoubor(soubor, { format, mapovani, platforma } = {}) {
       return { stav: 'mapovani', tabulka, navrh: { ...navrhniMapovani(tabulka.hlavicka, tabulka.radky), oddelovac: tabulka.oddelovac, hlavickaRadek: 0 } };
     }
     if (pouzity.id === 'sablona') {
-      // Šablona s čísly, která jdou číst dvěma způsoby (100.000): neodhadujeme, zeptáme se v průvodci.
+      // Šablona s čísly nebo daty, která jdou číst dvěma způsoby (100.000, 03/04/2025): neodhadujeme, zeptáme se v průvodci.
       const tabulka = nactiTabulku(text);
       const navrh = { ...mapovaniSablony(tabulka.hlavicka, tabulka.radky), oddelovac: tabulka.oddelovac, hlavickaRadek: 0 };
-      if (nejednoznacnaCisla(tabulka, navrh).length) return { stav: 'mapovani', tabulka, navrh };
+      if (nejednoznacnaCisla(tabulka, navrh).length || nejednoznacnaData(tabulka, navrh).length) return { stav: 'mapovani', tabulka, navrh };
     }
     vysledek = pouzity.preved(text);
   }

@@ -176,7 +176,7 @@ test('číslo „45,000“ jde číst dvěma způsoby: průvodce neodhaduje a ch
     + '2025-01-10;nakup;krypto;BTC;1;100.000;CZK;;;;;Burza X;\n'
     + '2026-02-01;prodej;krypto;BTC;1;150.000;CZK;;;;;Burza X;\n'));
   const pruvodce = '[data-vy-mapovani] [data-map="0"]';
-  assert.match(await text(page, pruvodce), /Šablonu jsme poznali, ale některá čísla jdou přečíst dvěma způsoby/);
+  assert.match(await text(page, pruvodce), /Šablonu jsme poznali, ale některá čísla nebo data jdou přečíst dvěma způsoby/);
   assert.match(await text(page, `${pruvodce} .vy-map-chyby`), /„100\.000“, „150\.000“ jdou přečíst dvěma způsoby/);
   assert.equal(await page.$eval(`${pruvodce} [data-akce="pouzit-mapovani"]`, (e) => e.disabled), true);
   // Dokud to uživatel neurčí, soubor se do výsledků nepočítá

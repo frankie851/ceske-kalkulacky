@@ -226,3 +226,26 @@ test('šablona s částkou „100.000“ se nenačte naslepo: vrátí se do prů
   const hotovo = nactiSoubor({ nazev: 's.csv', text }, { mapovani: { ...v.navrh, desetinna: ',' } });
   assert.equal(hotovo.transakce[0].protihodnota, 100000);
 });
+
+test('datum „03/04/2025“ jde číst dvěma způsoby: šablona se vrátí do průvodce, tečky a ISO zápis ne', async () => {
+  const { nejednoznacnaData, chybyMapovani } = await import('../../../src/js/vypisy/formaty.js');
+  const hlava = 'datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;poplatek;mena_poplatku;hodnota;mena_hodnoty;platforma;poznamka\n';
+  const text = `${hlava}03/04/2025;nakup;krypto;BTC;1;100000;CZK;;;;;X;\n05/04/2026;prodej;krypto;BTC;1;150000;CZK;;;;;X;\n`;
+  const v = nactiSoubor({ nazev: 'd.csv', text });
+  assert.equal(v.stav, 'mapovani');
+  assert.deepEqual(nejednoznacnaData(v.tabulka, v.navrh), ['03/04/2025', '05/04/2026']);
+  assert.match(chybyMapovani(v.navrh, v.tabulka).join(' '), /nejde poznat, jestli je první den, nebo měsíc/);
+  // Uživatel vybere pořadí: nákup je buď 3. dubna, nebo 4. března
+  const dmy = nactiSoubor({ nazev: 'd.csv', text }, { mapovani: { ...v.navrh, poradiData: 'dmy' } });
+  const mdy = nactiSoubor({ nazev: 'd.csv', text }, { mapovani: { ...v.navrh, poradiData: 'mdy' } });
+  assert.equal(dmy.transakce[0].datum, '2025-04-03');
+  assert.equal(mdy.transakce[0].datum, '2025-03-04');
+  // Jiný řádek pořadí prozradí (25/04/2025 může být jen den první) → na nic se neptáme
+  const jasne = nactiSoubor({ nazev: 'j.csv', text: `${hlava}03/04/2025;nakup;krypto;BTC;1;100000;CZK;;;;;X;\n25/04/2025;nakup;krypto;BTC;1;100000;CZK;;;;;X;\n` });
+  assert.equal(jasne.stav, 'hotovo');
+  assert.equal(jasne.transakce[0].datum, '2025-04-03');
+  // Tečky (český zápis) a ISO jsou jednoznačné
+  for (const d of ['3.4.2025', '2025-04-03', '3. 4. 2025']) {
+    assert.equal(nactiSoubor({ nazev: 't.csv', text: `${hlava}${d};nakup;krypto;BTC;1;100000;CZK;;;;;X;\n` }).stav, 'hotovo', d);
+  }
+});

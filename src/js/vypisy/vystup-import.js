@@ -278,7 +278,7 @@ export function mapovaniHtml(soubor, i) {
   return `<section class="vy-mapovani" aria-labelledby="${id('nadpis')}" data-map="${i}">`
     + `<h3 id="${id('nadpis')}">Urči sloupce: ${esc(soubor.nazev)}</h3>`
     + (n.jeSablona
-      ? '<p class="small">Šablonu jsme poznali, ale některá čísla jdou přečíst dvěma způsoby. Vyber dole desetinnou značku a potvrď.</p>'
+      ? '<p class="small">Šablonu jsme poznali, ale některá čísla nebo data jdou přečíst dvěma způsoby. Vyber dole, jak jsou zapsaná, a potvrď.</p>'
       : '<p class="small">Formát souboru jsme nepoznali. Sloupce jsme zkusili odhadnout podle názvů. Zkontroluj je, oprav a potvrď.</p>')
     + `<div class="table-wrap vy-nahled" role="region" aria-label="Náhled souboru ${esc(soubor.nazev)}" tabindex="0"><table><caption>Prvních ${Math.min(3, t.radky.length)} řádků souboru</caption>`
     + `<thead><tr>${t.hlavicka.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${nahled}</tbody></table></div>`
