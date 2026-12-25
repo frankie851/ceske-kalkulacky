@@ -1,0 +1,13 @@
+datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;poplatek;mena_poplatku;hodnota;mena_hodnoty;platforma;poznamka
+2023-03-10 14:05;nakup;krypto;BTC;0,05;25000;CZK;125;CZK;;;Burza A;
+2024-06-20 08:15;nakup;krypto;BTC;0,04;60000;CZK;300;CZK;;;Burza A;
+2025-02-03 19:40;nakup;krypto;ETH;1,5;90000;CZK;450;CZK;;;Burza A;
+2025-09-15 09:30;vyber;krypto;BTC;0,0302;;;;;;;Burza A;odeslání na Burzu B
+2025-09-15 10:10;vklad;krypto;BTC;0,03;;;;;;;Burza B;
+2026-01-15 03:00;odmena;krypto;ETH;0,01;;;;;;;Burza A;odměna za staking
+2026-02-10 11:20;prodej;krypto;BTC;0,02;44000;CZK;110;CZK;;;Burza B;
+2026-03-01 12:00;futures;krypto;BTC;1;50000;CZK;;;;;Burza A;obchod s derivátem
+2026-05-05 16:45;smena;krypto;ETH;0,5;0,02;BTC;;;45000;CZK;Burza A;směna ETH za BTC
+2022-11-01;nakup;cenný papír;VWCE;20;44000;CZK;50;CZK;;;Broker;
+2025-04-10;nakup;cenný papír;VWCE;10;30000;CZK;50;CZK;;;Broker;
+2026-08-20;prodej;cenný papír;VWCE;5;17500;CZK;50;CZK;;;Broker;

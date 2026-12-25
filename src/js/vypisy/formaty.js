@@ -1,0 +1,435 @@
+// Formáty výpisů: obecná šablona, průvodce mapováním sloupců a přednastavené formáty platforem
+// (čistý ES modul bez DOM). Každý formát převádí řádky CSV na jednotné záznamy (transakce.js).
+//
+// Zásada: žádný řádek nesmí tiše zmizet. Každý datový řádek souboru skončí právě v jednom seznamu:
+//   transakce    – řádek (nebo dvojice řádků jednoho obchodu) převedený na záznam,
+//   nerozpoznane – řádek, kterému nástroj nerozumí nebo ho neumí spočítat (s důvodem),
+//   vynechane    – řádek, kterému nástroj rozumí a vědomě ho nepoužívá (vnitřní přesun na burze,
+//                  směna běžných měn, přehledové části výpisu), také s důvodem.
+import { rozdelCsv, detekujOddelovac, nactiTabulku, radekJakoObjekt } from './csv.js';
+import { prectiCislo, prectiCas, odhadniDesetinnou, odhadniPoradiData } from './hodnoty.js';
+import { novaTransakce, normalizujKod, jeFiat, TYPY } from './transakce.js';
+
+/* ================= Pomůcky ================= */
+
+/** Název sloupce nebo hodnota typu bez diakritiky, malými písmeny, jen písmena a číslice. */
+export const klic = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+const abs = (n) => (typeof n === 'number' && Number.isFinite(n) ? Math.abs(n) : n);
+/** Odstraní chybu sčítání desetinných čísel (0,1 − 0,00026 = 0,09974000000000001). */
+const zaokr = (n) => Math.round(n * 1e12) / 1e12;
+const textRadku = (bunky) => bunky.join(' | ');
+
+/* ================= Obecná šablona a mapování sloupců ================= */
+
+/** Pole jednotného záznamu, která jde namapovat na sloupce souboru. */
+export const POLE = Object.freeze({
+  datum: { nazev: 'Datum (a čas)', povinne: true },
+  typ: { nazev: 'Typ transakce', povinne: true },
+  aktivum: { nazev: 'Aktivum (co se kupovalo nebo prodávalo)', povinne: true },
+  mnozstvi: { nazev: 'Množství (počet kusů)', povinne: true },
+  protihodnota: { nazev: 'Protihodnota celkem (kolik se zaplatilo nebo dostalo)', povinne: false },
+  cenaZaKus: { nazev: 'Cena za kus (když chybí protihodnota celkem)', povinne: false },
+  mena: { nazev: 'Měna protihodnoty', povinne: false, pevne: true },
+  poplatek: { nazev: 'Poplatek', povinne: false },
+  menaPoplatku: { nazev: 'Měna poplatku', povinne: false, pevne: true },
+  hodnota: { nazev: 'Hodnota směny v běžné měně', povinne: false },
+  menaHodnoty: { nazev: 'Měna hodnoty směny', povinne: false, pevne: true },
+  druh: { nazev: 'Druh (krypto, nebo cenný papír)', povinne: false, pevne: true },
+  platforma: { nazev: 'Platforma (burza, broker)', povinne: false, pevne: true },
+  poznamka: { nazev: 'Poznámka', povinne: false },
+});
+
+/** Hlavička vzorové šablony (pořadí sloupců ke stažení). */
+export const SABLONA_HLAVICKA = Object.freeze([
+  'datum', 'typ', 'druh', 'aktivum', 'mnozstvi', 'protihodnota', 'mena', 'poplatek', 'mena_poplatku', 'hodnota', 'mena_hodnoty', 'platforma', 'poznamka',
+]);
+const SABLONA_NA_POLE = { mena_poplatku: 'menaPoplatku', mena_hodnoty: 'menaHodnoty' };
+
+/** Jak se názvy sloupců v cizích výpisech obvykle jmenují (jen návrh, uživatel ho potvrzuje). */
+const SYNONYMA = {
+  datum: ['datum', 'datum a cas', 'cas', 'date', 'time', 'timestamp', 'date utc', 'utc time', 'time utc', 'date time', 'datetime', 'created', 'created at', 'trade date'],
+  typ: ['typ', 'typ transakce', 'type', 'transaction type', 'action', 'operation', 'side', 'operace', 'smer'],
+  aktivum: ['aktivum', 'asset', 'coin', 'ticker', 'symbol', 'kryptomena', 'instrument', 'mena aktiva', 'mena castky', 'amount currency', 'isin'],
+  mnozstvi: ['mnozstvi', 'quantity', 'quantity transacted', 'amount', 'no of shares', 'shares', 'pocet', 'pocet kusu', 'objem', 'volume', 'units', 'castka', 'change', 'executed', 'vol'],
+  protihodnota: ['protihodnota', 'subtotal', 'total', 'celkem', 'value', 'proceeds', 'cost', 'hodnota obchodu', 'gross amount'],
+  cenaZaKus: ['cena', 'cena za kus', 'price', 'price share', 'price at transaction', 'spot price at transaction', 't price', 'kurz'],
+  mena: ['mena', 'price currency', 'spot price currency', 'currency total', 'mena ceny', 'mena celkem', 'currency', 'quote currency'],
+  poplatek: ['poplatek', 'fee', 'fees', 'fees and or spread', 'commission', 'comm fee', 'transaction fee'],
+  menaPoplatku: ['mena poplatku', 'fee currency', 'fee coin', 'currency transaction fee', 'fee asset'],
+  hodnota: ['hodnota', 'hodnota smeny', 'hodnota v kc'],
+  menaHodnoty: ['mena hodnoty'],
+  druh: ['druh', 'asset category', 'asset class', 'trida aktiva'],
+  platforma: ['platforma', 'burza', 'broker', 'exchange', 'zdroj'],
+  poznamka: ['poznamka', 'notes', 'note', 'description', 'popis', 'remark', 'comment'],
+};
+
+/** Typy podle slov v hodnotě sloupce typu (jen návrh). Pořadí je důležité. */
+const TYPY_PODLE_SLOV = [
+  ['dividenda', /dividend/],
+  ['poplatek', /\bfee\b|poplatek|commission/],
+  ['odmena', /stak|reward|odmen|interest|urok|airdrop|\bearn|cashback|bonus/],
+  ['smena', /convert|swap|smena|exchange/],
+  ['prevod-ven', /prevod ven|\bsend\b|transfer out|odeslan/],
+  ['vyber', /withdraw|vyber/],
+  ['vklad', /deposit|vklad|receive|transfer in|prijat/],
+  ['nakup', /buy|nakup|koupe|purchase|\bbought\b/],
+  ['prodej', /sell|prodej|\bsale\b|\bsold\b/],
+];
+
+/** Návrh typu pro hodnotu ze sloupce typu, nebo null. */
+export function navrhniTyp(hodnota) {
+  const k = klic(hodnota);
+  if (!k) return null;
+  for (const [typ] of Object.entries(TYPY)) if (klic(TYPY[typ].nazev) === k) return typ;
+  if (k === 'smena') return 'smena';
+  for (const [typ, vzor] of TYPY_PODLE_SLOV) if (vzor.test(k)) return typ;
+  return null;
+}
+
+const DRUHY_PODLE_SLOV = [['cenny-papir', /cenn|akci|etf|stock|share|equity|fond|securit/], ['kryptoaktivum', /krypto|crypto|coin|token/]];
+function prectiDruh(hodnota) {
+  const k = klic(hodnota);
+  for (const [druh, vzor] of DRUHY_PODLE_SLOV) if (vzor.test(k)) return druh;
+  return null;
+}
+
+/**
+ * Návrh mapování sloupců podle názvů v hlavičce a obsahu sloupců.
+ * @param {string[]} hlavicka
+ * @param {Array<{bunky:string[]}>} radky
+ * @returns {{ sloupce: Record<string,string|null>, pevne: object, typy: Record<string,string|null>, desetinna, poradiData, zona, jeSablona: boolean }}
+ */
+export function navrhniMapovani(hlavicka, radky = []) {
+  const klice = hlavicka.map(klic);
+  const sloupce = {};
+  const pouzite = new Set();
+  const jeSablona = SABLONA_HLAVICKA.filter((s) => ['datum', 'typ', 'aktivum', 'mnozstvi'].includes(s)).every((s) => klice.includes(klic(s)))
+    && klice.includes('protihodnota');
+  for (const pole of Object.keys(POLE)) {
+    sloupce[pole] = null;
+    for (const syn of SYNONYMA[pole]) {
+      const i = klice.findIndex((k, j) => k === syn && !pouzite.has(j));
+      if (i >= 0) { sloupce[pole] = hlavicka[i]; pouzite.add(i); break; }
+    }
+  }
+  const sloupec = (nazev) => { const i = hlavicka.indexOf(nazev); return i < 0 ? [] : radky.map((r) => r.bunky[i] ?? ''); };
+  const typy = {};
+  if (sloupce.typ) for (const h of new Set(sloupec(sloupce.typ).map((x) => x.trim()).filter(Boolean))) typy[h] = navrhniTyp(h);
+  const cisla = ['mnozstvi', 'protihodnota', 'cenaZaKus', 'poplatek'].flatMap((p) => (sloupce[p] ? sloupec(sloupce[p]) : []));
+  return {
+    sloupce,
+    pevne: { mena: null, menaPoplatku: null, menaHodnoty: null, druh: 'kryptoaktivum', platforma: null },
+    typy,
+    desetinna: odhadniDesetinnou(cisla) ?? 'auto',
+    poradiData: (sloupce.datum && odhadniPoradiData(sloupec(sloupce.datum))) || 'auto',
+    zona: sloupce.datum && /utc/i.test(sloupce.datum) ? 'utc' : 'mistni',
+    jeSablona,
+  };
+}
+
+/** Co v mapování ještě chybí, aby šel soubor převést (texty pro uživatele). */
+export function chybyMapovani(mapovani) {
+  const chyby = [];
+  for (const [pole, def] of Object.entries(POLE)) if (def.povinne && !mapovani.sloupce[pole]) chyby.push(`Vyber sloupec pro: ${def.nazev}.`);
+  if (!mapovani.sloupce.mena && !mapovani.pevne.mena && (mapovani.sloupce.protihodnota || mapovani.sloupce.cenaZaKus)) {
+    chyby.push('Vyber sloupec s měnou protihodnoty, nebo napiš jednu měnu pro celý soubor.');
+  }
+  const bezTypu = Object.entries(mapovani.typy).filter(([, t]) => !t).map(([h]) => h);
+  if (bezTypu.length) chyby.push(`Urči, co znamená: ${bezTypu.map((h) => `„${h}“`).join(', ')}.`);
+  return chyby;
+}
+
+/**
+ * Převede tabulku podle mapování sloupců.
+ * @param {{ hlavicka: string[], radky: Array<{cislo:number, bunky:string[]}> }} tabulka
+ * @param {object} mapovani – viz navrhniMapovani; typy: hodnota → typ | 'preskocit'
+ * @returns {{ surove: Array, nerozpoznane: Array, vynechane: Array }}
+ */
+export function prevedMapovanim(tabulka, mapovani) {
+  const surove = []; const nerozpoznane = []; const vynechane = [];
+  const { sloupce, pevne = {}, typy = {} } = mapovani;
+  const cislo = (t) => prectiCislo(t, { desetinna: mapovani.desetinna || 'auto' });
+  for (const r of tabulka.radky) {
+    const o = radekJakoObjekt(tabulka.hlavicka, r.bunky);
+    const h = (pole) => (sloupce[pole] ? (o[sloupce[pole]] ?? '') : '');
+    const zamitni = (duvod) => nerozpoznane.push({ radek: r.cislo, text: textRadku(r.bunky), duvod });
+    const typText = h('typ');
+    const typ = typy[typText] ?? (TYPY[typText] ? typText : null);
+    if (typ === 'preskocit') { vynechane.push({ radek: r.cislo, text: textRadku(r.bunky), duvod: `Typ „${typText}“ se podle tvého nastavení přeskakuje.` }); continue; }
+    if (!typ) { zamitni(typText ? `Neznámý typ „${typText}“.` : 'Chybí typ transakce.'); continue; }
+    const cas = prectiCas(h('datum'), { poradi: mapovani.poradiData || 'auto', zona: mapovani.zona || 'mistni' });
+    if (!cas) { zamitni(`Datum „${h('datum')}“ se nepodařilo přečíst.`); continue; }
+    const mnozstvi = cislo(h('mnozstvi'));
+    let protihodnota = cislo(h('protihodnota'));
+    const cena = cislo(h('cenaZaKus'));
+    const poplatek = cislo(h('poplatek'));
+    const hodnota = cislo(h('hodnota'));
+    if ([mnozstvi, protihodnota, cena, poplatek, hodnota].some((n) => Number.isNaN(n))) { zamitni('Některé číslo na řádku se nepodařilo přečíst.'); continue; }
+    if (protihodnota == null && cena != null && mnozstvi != null) protihodnota = Math.abs(mnozstvi) * Math.abs(cena);
+    const druh = prectiDruh(h('druh')) ?? pevne.druh ?? 'kryptoaktivum';
+    surove.push({
+      radek: r.cislo, typ, datum: cas.datum, cas: cas.cas, druh,
+      aktivum: h('aktivum'), mnozstvi: abs(mnozstvi), protihodnota: abs(protihodnota),
+      mena: h('mena') || pevne.mena || null,
+      poplatek: abs(poplatek), menaPoplatku: h('menaPoplatku') || pevne.menaPoplatku || null,
+      hodnota: abs(hodnota), menaHodnoty: h('menaHodnoty') || pevne.menaHodnoty || (hodnota != null ? 'CZK' : null),
+      platforma: h('platforma') || pevne.platforma || null, poznamka: h('poznamka') || null,
+    });
+  }
+  return { surove, nerozpoznane, vynechane };
+}
+
+/** Mapování vzorové šablony (naše vlastní sloupce, nic se neodhaduje). */
+function mapovaniSablony(hlavicka, radky) {
+  const navrh = navrhniMapovani(hlavicka, radky);
+  const sloupce = Object.fromEntries(Object.keys(POLE).map((p) => [p, null]));
+  for (const h of hlavicka) {
+    const k = klic(h).replace(/ /g, '_');
+    const pole = SABLONA_NA_POLE[k] ?? k;
+    if (pole in sloupce) sloupce[pole] = h;
+  }
+  return { ...navrh, sloupce };
+}
+
+/* ================= Kraken – export Ledger ================= */
+
+// Podle nápovědy Kraken „How to interpret Ledger history fields“ a dokumentace API (AddExport):
+// pole txid, refid, time, type, subtype, aclass, asset, wallet, amount, fee, balance. Čas v UTC,
+// desetinná tečka. Jeden obchod = dva řádky se stejným refid (záporný = odevzdáno, kladný = získáno),
+// poplatek je na řádku v jeho aktivu (zůstatek = předchozí ± amount − fee).
+const KRAKEN_OBCHOD = new Set(['trade', 'spend', 'receive']);
+const KRAKEN_ODMENA = new Set(['staking', 'dividend', 'invite bonus', 'reward', 'airdrop']);
+const KRAKEN_NEPOCITA = new Set(['margin', 'margin trade', 'rollover', 'settled', 'adjustment', 'sale', 'nft_rebate', 'credit']);
+const KRAKEN_INTERNI_SUBTYP = /^(spottostaking|stakingfromspot|stakingtospot|spotfromstaking|spottofutures|spotfromfutures|allocation|deallocation|autoallocate|autoallocation|migration)$/;
+
+/** Kód aktiva Krakenu: bez přípony stakingu (.S, .M, .F, .B, .P) a s převedenými staršími kódy (XXBT → BTC). */
+function krakenAktivum(kod) {
+  const k = String(kod ?? '').trim().toUpperCase().replace(/\.(S|M|F|B|P|T)$/, '').replace(/^ETH2$/, 'ETH');
+  return normalizujKod(k);
+}
+
+function prevedKraken(text) {
+  const tab = nactiTabulku(text, { hlavicka: (b) => b.map(klic).includes('refid') || (b.map(klic).includes('txid') && b.map(klic).includes('asset')) });
+  const surove = []; const nerozpoznane = []; const vynechane = [];
+  const radky = tab.radky.map((r) => ({ r, o: Object.fromEntries(Object.entries(radekJakoObjekt(tab.hlavicka, r.bunky)).map(([k, v]) => [klic(k), v])) }));
+  const zamitni = (x, duvod) => nerozpoznane.push({ radek: x.r.cislo, text: textRadku(x.r.bunky), duvod });
+  const vynech = (x, duvod) => vynechane.push({ radek: x.r.cislo, text: textRadku(x.r.bunky), duvod });
+  const cti = (x) => {
+    const cas = prectiCas(x.o.time, { zona: 'utc' });
+    const amount = prectiCislo(x.o.amount, { desetinna: '.' });
+    const fee = prectiCislo(x.o.fee, { desetinna: '.' }) ?? 0;
+    return { cas, amount, fee, aktivum: krakenAktivum(x.o.asset), typ: klic(x.o.type), subtyp: klic(x.o.subtype) };
+  };
+  const obchody = new Map(); // refid → řádky obchodu
+  for (const x of radky) {
+    const d = cti(x);
+    x.d = d;
+    if (!d.cas || d.amount == null || Number.isNaN(d.amount) || Number.isNaN(d.fee) || !d.aktivum) { zamitni(x, 'Řádek se nepodařilo přečíst (čas, aktivum nebo množství).'); continue; }
+    const zaklad = { radek: x.r.cislo, datum: d.cas.datum, cas: d.cas.cas, druh: 'kryptoaktivum', platforma: 'Kraken', poznamka: x.o.type + (x.o.subtype ? ` / ${x.o.subtype}` : '') };
+    if (KRAKEN_OBCHOD.has(d.typ)) {
+      const ref = x.o.refid || `bez-refid-${x.r.cislo}`;
+      if (!obchody.has(ref)) obchody.set(ref, []);
+      obchody.get(ref).push(x);
+    } else if (KRAKEN_INTERNI_SUBTYP.test(d.subtyp.replace(/ /g, ''))) {
+      vynech(x, 'Vnitřní přesun na burze (staking, earn, futures). Množství se nemění.');
+    } else if ((d.typ === 'deposit' || d.typ === 'withdrawal') && jeFiat(d.aktivum)) {
+      vynech(x, 'Vklad nebo výběr peněz. Na daň z prodeje nemá vliv.');
+    } else if (d.typ === 'deposit') {
+      if (d.amount <= 0) zamitni(x, 'Vklad se záporným množstvím.');
+      else surove.push({ ...zaklad, typ: 'vklad', aktivum: d.aktivum, mnozstvi: d.amount, poplatek: Math.abs(d.fee) || null, menaPoplatku: d.aktivum });
+    } else if (d.typ === 'withdrawal') {
+      if (d.amount >= 0) zamitni(x, 'Výběr s kladným množstvím (vrácený výběr?).');
+      else surove.push({ ...zaklad, typ: 'vyber', aktivum: d.aktivum, mnozstvi: -d.amount, poplatek: Math.abs(d.fee) || null, menaPoplatku: d.aktivum });
+    } else if (KRAKEN_ODMENA.has(d.typ) || (d.typ === 'earn' && d.subtyp === 'reward') || (d.typ === 'transfer' && d.amount > 0)) {
+      if (d.amount <= 0) zamitni(x, 'Odměna se záporným množstvím.');
+      else surove.push({ ...zaklad, typ: 'odmena', aktivum: d.aktivum, mnozstvi: zaokr(d.amount - Math.abs(d.fee)) });
+    } else if (KRAKEN_NEPOCITA.has(d.typ)) {
+      zamitni(x, `Typ „${x.o.type}“ (marže, vypořádání, úpravy) nástroj nepočítá.`);
+    } else {
+      zamitni(x, `Neznámý typ „${x.o.type}“.`);
+    }
+  }
+  for (const skupina of obchody.values()) {
+    const ven = skupina.filter((x) => x.d.amount < 0);
+    const dovnitr = skupina.filter((x) => x.d.amount > 0);
+    if (ven.length !== 1 || dovnitr.length !== 1) {
+      for (const x of skupina) zamitni(x, 'Obchod nemá právě jeden odepsaný a jeden připsaný řádek se stejným refid.');
+      continue;
+    }
+    const [a] = ven; const [b] = dovnitr;
+    const zaklad = { radek: a.r.cislo, radky: [a.r.cislo, b.r.cislo], datum: a.d.cas.datum, cas: a.d.cas.cas, druh: 'kryptoaktivum', platforma: 'Kraken', poznamka: `refid ${a.o.refid ?? ''}`.trim() };
+    const venFiat = jeFiat(a.d.aktivum); const dovnitrFiat = jeFiat(b.d.aktivum);
+    const feeVen = Math.abs(a.d.fee); const feeDovnitr = Math.abs(b.d.fee);
+    if (venFiat && dovnitrFiat) {
+      for (const x of skupina) vynech(x, 'Směna běžných měn. Nástroj ji nepoužívá.');
+    } else if (venFiat) {
+      // nákup: zaplaceno běžnou měnou; poplatek v měně se přičte k ceně, poplatek v kryptu sníží množství
+      surove.push({ ...zaklad, typ: 'nakup', aktivum: b.d.aktivum, mnozstvi: zaokr(b.d.amount - feeDovnitr), protihodnota: -a.d.amount, mena: a.d.aktivum, poplatek: feeVen || null, menaPoplatku: a.d.aktivum });
+    } else if (dovnitrFiat) {
+      // prodej: hrubý příjem je připsaná částka před poplatkem; poplatek v kryptu zvětší, kolik ho odešlo
+      surove.push({ ...zaklad, typ: 'prodej', aktivum: a.d.aktivum, mnozstvi: zaokr(-a.d.amount + feeVen), protihodnota: b.d.amount, mena: b.d.aktivum, poplatek: feeDovnitr || null, menaPoplatku: b.d.aktivum });
+    } else {
+      surove.push({ ...zaklad, typ: 'smena', aktivum: a.d.aktivum, mnozstvi: zaokr(-a.d.amount + feeVen), protihodnota: zaokr(b.d.amount - feeDovnitr), mena: b.d.aktivum });
+    }
+  }
+  return { surove, nerozpoznane, vynechane };
+}
+
+/* ================= Interactive Brokers – Activity Statement (CSV) ================= */
+
+// Podle příručky IBKR „Trades“ (Activity Statement): sloupce Symbol, Date/Time, Quantity, T. Price,
+// Proceeds, Comm/Fee… Proceeds jsou u nákupu záporné, u prodeje kladné. Výpis má víc částí: první
+// sloupec je název části, druhý Header / Data / SubTotal / Total; každá část má vlastní hlavičku.
+const IBKR_PREHLEDY = 'Přehledová část výpisu, ne transakce.';
+
+function prevedIbkr(text) {
+  const radky = rozdelCsv(text, ',').filter((r) => r.bunky.some((b) => b.trim() !== ''));
+  const surove = []; const nerozpoznane = []; const vynechane = [];
+  const hlavicky = new Map(); // část → hlavička (od třetího sloupce)
+  const maObjednavky = radky.some((r) => r.bunky[0] === 'Trades' && r.bunky[1] === 'Data' && r.bunky[2] === 'Order');
+  const souhrnCasti = new Map();
+  const cislo = (t) => prectiCislo(t, { desetinna: '.' });
+  for (const r of radky) {
+    const [cast, druhRadku] = r.bunky.map((b) => b.trim());
+    if (druhRadku === 'Header') { hlavicky.set(cast, r.bunky.slice(2).map((b) => b.trim())); continue; }
+    const zamitni = (duvod) => nerozpoznane.push({ radek: r.cislo, text: textRadku(r.bunky), duvod });
+    const vynech = (duvod) => vynechane.push({ radek: r.cislo, text: textRadku(r.bunky), duvod });
+    if (druhRadku !== 'Data') {
+      if (cast === 'Trades' || cast === 'Dividends' || cast === 'Corporate Actions') vynech('Součtový řádek výpisu.');
+      else souhrnCasti.set(cast, (souhrnCasti.get(cast) || 0) + 1);
+      continue;
+    }
+    const hl = hlavicky.get(cast) || [];
+    const o = radekJakoObjekt(hl, r.bunky.slice(2));
+    if (cast === 'Trades') {
+      const rozliseni = o.DataDiscriminator ?? '';
+      if (rozliseni && rozliseni !== (maObjednavky ? 'Order' : 'Trade')) { vynech(`Podrobnost „${rozliseni}“ téhož obchodu (počítá se řádek ${maObjednavky ? 'Order' : 'Trade'}).`); continue; }
+      const kategorie = o['Asset Category'] ?? '';
+      if (/forex/i.test(kategorie)) { vynech('Směna běžných měn. Nástroj ji nepoužívá.'); continue; }
+      if (!/^stocks?$/i.test(kategorie) && !/crypto/i.test(kategorie)) { zamitni(`Kategorie „${kategorie}“ (deriváty, dluhopisy a jiné) nástroj nepočítá.`); continue; }
+      const cas = prectiCas((o['Date/Time'] ?? '').replace(',', ''), { zona: 'mistni' });
+      const mnozstvi = cislo(o.Quantity);
+      const vynos = cislo(o.Proceeds);
+      const poplatek = cislo(o['Comm/Fee']) ?? cislo(o['Comm in ' + (o.Currency ?? '')]) ?? 0;
+      if (!cas || !mnozstvi || Number.isNaN(mnozstvi) || vynos == null || Number.isNaN(vynos) || Number.isNaN(poplatek) || !o.Symbol || !o.Currency) { zamitni('Řádek obchodu se nepodařilo přečíst.'); continue; }
+      surove.push({
+        radek: r.cislo, typ: mnozstvi > 0 ? 'nakup' : 'prodej', datum: cas.datum, cas: cas.cas,
+        druh: /crypto/i.test(kategorie) ? 'kryptoaktivum' : 'cenny-papir', platforma: 'Interactive Brokers',
+        aktivum: o.Symbol, mnozstvi: Math.abs(mnozstvi), protihodnota: Math.abs(vynos), mena: o.Currency,
+        poplatek: Math.abs(poplatek) || null, menaPoplatku: o.Currency, poznamka: o.Code || null,
+      });
+    } else if (cast === 'Dividends') {
+      if (/^total/i.test(o.Currency ?? '')) { vynech('Součtový řádek výpisu.'); continue; }
+      const cas = prectiCas(o.Date ?? '', { zona: 'mistni' });
+      const castka = cislo(o.Amount);
+      const symbol = /^([A-Za-z0-9. ]+?)\s*\(/.exec(o.Description ?? '')?.[1];
+      if (!cas || castka == null || Number.isNaN(castka) || !symbol) { zamitni('Řádek dividendy se nepodařilo přečíst.'); continue; }
+      surove.push({ radek: r.cislo, typ: 'dividenda', datum: cas.datum, cas: cas.cas, druh: 'cenny-papir', platforma: 'Interactive Brokers', aktivum: symbol, mnozstvi: 0, protihodnota: Math.abs(castka), mena: o.Currency, poznamka: o.Description });
+    } else if (cast === 'Corporate Actions') {
+      zamitni('Korporátní akce (štěpení akcií, spojení, výměna). Nástroj je nepočítá, počty kusů po ní nemusí sedět.');
+    } else if (cast === 'Withholding Tax') {
+      vynech('Srážková daň z dividend. Dividendy řeší kalkulačka Zdaním to?.');
+    } else if (cast === 'Deposits & Withdrawals') {
+      vynech('Vklad nebo výběr peněz. Na daň z prodeje nemá vliv.');
+    } else {
+      souhrnCasti.set(cast, (souhrnCasti.get(cast) || 0) + 1);
+    }
+  }
+  for (const [cast, pocet] of souhrnCasti) vynechane.push({ radek: null, text: `Část „${cast}“: ${pocet} řádků`, duvod: IBKR_PREHLEDY, pocet });
+  return { surove, nerozpoznane, vynechane };
+}
+
+/* ================= Registr formátů ================= */
+
+/**
+ * Přednastavené formáty. `overeno: false` = „neověřeno na skutečném exportu“ (postaveno podle
+ * dokumentace a vyzkoušeno na vymyšleném souboru).
+ */
+export const FORMATY = Object.freeze([
+  {
+    id: 'sablona', nazev: 'Vzorová šablona Spočítáno', platforma: null, overeno: true, vzor: 'sablona.csv',
+    popis: 'Naše vlastní šablona. Stáhni ji, vyplň v tabulkovém programu a ulož jako CSV.',
+    dokumentace: [],
+    pozna: (text) => { const t = nactiTabulku(text); return navrhniMapovani(t.hlavicka).jeSablona; },
+    preved: (text) => { const t = nactiTabulku(text); return prevedMapovanim(t, mapovaniSablony(t.hlavicka, t.radky)); },
+  },
+  {
+    id: 'kraken-ledger', nazev: 'Kraken – Ledger (ledgers.csv)', platforma: 'Kraken', overeno: false, vzor: 'kraken-ledger.csv',
+    popis: 'Export historie „Ledgers“ z Krakenu. Export „Trades“ nenahrávej, obchody by se počítaly dvakrát.',
+    dokumentace: [
+      { nazev: 'Kraken Support – How to interpret Ledger history fields', url: 'https://support.kraken.com/articles/360001169383-how-to-interpret-ledger-history-fields' },
+      { nazev: 'Kraken API – Request Export Report', url: 'https://docs.kraken.com/api-reference/account-data/request-export-report' },
+    ],
+    urovenDokladu: 'Názvy polí a význam typů podle oficiální nápovědy a dokumentace API Krakenu. Stránky jsme četli jen zprostředkovaně přes vyhledávač, ne znak po znaku.',
+    pozna: (text) => {
+      const k = nactiTabulku(text).hlavicka.map(klic);
+      return ['time', 'type', 'asset', 'amount', 'fee'].every((s) => k.includes(s)) && (k.includes('refid') || k.includes('txid'));
+    },
+    preved: prevedKraken,
+  },
+  {
+    id: 'ibkr-activity', nazev: 'Interactive Brokers – Activity Statement (CSV)', platforma: 'Interactive Brokers', overeno: false, vzor: 'ibkr-activity.csv',
+    popis: 'Výpis „Activity Statement“ v angličtině uložený jako CSV. Čte část Trades (akcie a ETF) a Dividends.',
+    dokumentace: [
+      { nazev: 'IBKR Guides – Trades (Activity Statement)', url: 'https://www.ibkrguides.com/reportingreference/reportguide/trades_default.htm' },
+    ],
+    urovenDokladu: 'Sloupce části Trades podle oficiální příručky IBKR (čteno zprostředkovaně přes vyhledávač). Rozložení CSV na části s řádky Header a Data oficiálně popsané není, vychází z veřejně dostupných ukázek.',
+    pozna: (text) => /^Trades,Header,/m.test(text) || /^Statement,Header,/m.test(text),
+    preved: prevedIbkr,
+  },
+]);
+
+export const najdiFormat = (id) => FORMATY.find((f) => f.id === id) || null;
+
+/** Najde přednastavený formát, který soubor pozná, nebo null (pak je potřeba mapování sloupců). */
+export function poznejFormat(text) {
+  for (const f of FORMATY) {
+    try { if (f.pozna(text)) return f; } catch { /* formát soubor nepoznal */ }
+  }
+  return null;
+}
+
+/**
+ * Načte jeden soubor.
+ * @param {{ nazev: string, text: string }} soubor
+ * @param {{ format?: string, mapovani?: object, platforma?: string }} [volby]
+ *   format – id přednastaveného formátu (jinak se pozná sám); mapovani – potvrzené mapování sloupců
+ * @returns {{ stav: 'hotovo', format, transakce, nerozpoznane, vynechane, radku }
+ *          | { stav: 'mapovani', tabulka, navrh } } – 'mapovani' = formát jsme nepoznali, uživatel musí určit sloupce
+ */
+export function nactiSoubor(soubor, { format, mapovani, platforma } = {}) {
+  const text = soubor.text;
+  let vysledek; let pouzity;
+  if (mapovani) {
+    const tabulka = nactiTabulku(text, { oddelovac: mapovani.oddelovac, hlavicka: mapovani.hlavickaRadek ?? 0 });
+    vysledek = prevedMapovanim(tabulka, mapovani);
+    pouzity = { id: 'mapovani', nazev: 'Vlastní mapování sloupců', overeno: true };
+  } else {
+    pouzity = format ? najdiFormat(format) : poznejFormat(text);
+    if (!pouzity) {
+      const tabulka = nactiTabulku(text);
+      return { stav: 'mapovani', tabulka, navrh: { ...navrhniMapovani(tabulka.hlavicka, tabulka.radky), oddelovac: tabulka.oddelovac, hlavickaRadek: 0 } };
+    }
+    vysledek = pouzity.preved(text);
+  }
+  const transakce = []; const nerozpoznane = [...vysledek.nerozpoznane]; const vynechane = [...vysledek.vynechane];
+  for (const s of vysledek.surove) {
+    const v = novaTransakce({ ...s, id: `${soubor.nazev}#${s.radek}`, soubor: soubor.nazev, platforma: s.platforma || platforma || pouzity.platforma || soubor.nazev.replace(/\.[^.]+$/, '') });
+    if (v.ok) transakce.push({ ...v.tx, radky: s.radky ?? [s.radek] });
+    else for (const radek of s.radky ?? [s.radek]) nerozpoznane.push({ radek, text: popisSuroveho(s), duvod: v.duvod });
+  }
+  const serad = (a, b) => (a.radek ?? 1e12) - (b.radek ?? 1e12);
+  nerozpoznane.sort(serad); vynechane.sort(serad);
+  return {
+    stav: 'hotovo', format: { id: pouzity.id, nazev: pouzity.nazev, overeno: pouzity.overeno !== false }, transakce, nerozpoznane, vynechane,
+    radku: transakce.reduce((s, t) => s + t.radky.length, 0) + nerozpoznane.length + vynechane.reduce((s, v) => s + (v.pocet ?? 1), 0),
+  };
+}
+
+function popisSuroveho(s) {
+  return [s.datum, s.typ, s.aktivum, s.mnozstvi, s.protihodnota, s.mena].filter((x) => x != null && x !== '').join(' | ');
+}
+
+/** Oddělovač souboru (pro průvodce mapováním). */
+export { detekujOddelovac };

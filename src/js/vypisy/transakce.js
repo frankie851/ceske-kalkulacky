@@ -1,0 +1,129 @@
+// Jednotný záznam transakce pro DAC8 zrcadlo a Hlídač časového testu (čistý ES modul bez DOM).
+// Každý formát výpisu (obecná šablona i přednastavené burzy) se převádí do tohoto tvaru.
+//
+// Záznam:
+//   id            jedinečný řetězec (soubor a řádek, u ručně přidaného nákupu „rucne-N“)
+//   platforma     název burzy nebo brokera (zdroj)
+//   soubor, radek odkud záznam pochází (číslo řádku v souboru)
+//   datum, cas    RRRR-MM-DD a RRRR-MM-DDTHH:MM:SS v českém čase
+//   typ           nakup | prodej | smena | vklad | vyber | prevod-ven | poplatek | dividenda | odmena
+//   druh          kryptoaktivum | cenny-papir
+//   aktivum       kód aktiva, kterého se řádek týká (BTC, VWCE…); u směny to, co odchází
+//   mnozstvi      počet jednotek aktiva (kladné číslo)
+//   protihodnota  kolik se za to zaplatilo / dostalo; u směny počet jednotek získaného aktiva
+//   mena          měna protihodnoty (CZK, USD…); u směny kód získaného aktiva
+//   hodnota, menaHodnoty  u směny krypto za krypto hodnota obchodu v běžné měně, pokud ji výpis uvádí
+//   poplatek, menaPoplatku
+//   poznamka      volný text z výpisu
+//   rucni         true u nákupu doplněného ručně
+
+/** Typy transakcí. `smer`: +1 aktivum přibývá, −1 ubývá, 0 jinak. */
+export const TYPY = Object.freeze({
+  nakup: { nazev: 'Nákup', smer: 1 },
+  prodej: { nazev: 'Prodej', smer: -1 },
+  smena: { nazev: 'Směna krypto za krypto', smer: -1 },
+  vklad: { nazev: 'Vklad', smer: 1 },
+  vyber: { nazev: 'Výběr', smer: -1 },
+  'prevod-ven': { nazev: 'Převod ven', smer: -1 },
+  poplatek: { nazev: 'Poplatek', smer: -1 },
+  dividenda: { nazev: 'Dividenda', smer: 0 },
+  odmena: { nazev: 'Odměna', smer: 1 },
+});
+
+export const DRUHY = Object.freeze({
+  kryptoaktivum: { nazev: 'Kryptoaktiva' },
+  'cenny-papir': { nazev: 'Cenné papíry' },
+});
+
+/** Běžné (státní) měny. Všechno ostatní ve výpisu z kryptoburzy je kryptoaktivum. */
+const FIAT = new Set([
+  'CZK', 'USD', 'EUR', 'GBP', 'CHF', 'PLN', 'CAD', 'AUD', 'JPY', 'SEK', 'NOK', 'DKK', 'HUF', 'RON', 'BGN', 'TRY',
+  'NZD', 'SGD', 'HKD', 'CNY', 'BRL', 'MXN', 'ZAR', 'ILS', 'INR', 'KRW', 'ISK', 'UAH', 'AED', 'THB', 'PHP', 'IDR', 'MYR',
+]);
+
+export const jeFiat = (kod) => FIAT.has(String(kod ?? '').toUpperCase());
+
+/** Jiné zápisy téhož aktiva. Kódy s předponou X/Z používá Kraken ve starších výpisech. */
+const ALIASY = {
+  XBT: 'BTC', XXBT: 'BTC', XETH: 'ETH', XLTC: 'LTC', XXRP: 'XRP', XXLM: 'XLM', XXMR: 'XMR', XZEC: 'ZEC', XETC: 'ETC',
+  XXDG: 'DOGE', XDG: 'DOGE', XREP: 'REP', XMLN: 'MLN',
+  ZEUR: 'EUR', ZUSD: 'USD', ZGBP: 'GBP', ZCAD: 'CAD', ZJPY: 'JPY', ZCHF: 'CHF', ZAUD: 'AUD',
+  'KČ': 'CZK', KC: 'CZK', '€': 'EUR', $: 'USD', '£': 'GBP',
+};
+
+/** Kód aktiva nebo měny velkými písmeny, bez mezer, s převedenými aliasy. */
+export function normalizujKod(kod) {
+  const k = String(kod ?? '').trim().toUpperCase().replace(/\s+/g, '');
+  return ALIASY[k] ?? k;
+}
+
+const jeCislo = (n) => typeof n === 'number' && Number.isFinite(n);
+const DATUM = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Zkontroluje a doplní záznam. Vrací { ok: true, tx } nebo { ok: false, duvod } (řádek pak patří
+ * mezi nerozpoznané – nikdy nesmí tiše zmizet).
+ */
+export function novaTransakce(s) {
+  const typ = s?.typ;
+  if (!TYPY[typ]) return { ok: false, duvod: 'Neznámý typ transakce.' };
+  if (!DATUM.test(s.datum ?? '')) return { ok: false, duvod: 'Datum se nepodařilo přečíst.' };
+  const aktivum = normalizujKod(s.aktivum);
+  if (!aktivum) return { ok: false, duvod: 'Chybí aktivum (kód kryptoměny nebo cenného papíru).' };
+  const tx = {
+    id: String(s.id ?? ''),
+    platforma: String(s.platforma ?? '').trim() || 'Neuvedeno',
+    soubor: s.soubor ?? null,
+    radek: s.radek ?? null,
+    datum: s.datum,
+    cas: s.cas ?? `${s.datum}T00:00:00`,
+    typ,
+    druh: DRUHY[s.druh] ? s.druh : 'kryptoaktivum',
+    aktivum,
+    mnozstvi: s.mnozstvi ?? null,
+    protihodnota: s.protihodnota ?? null,
+    mena: s.mena ? normalizujKod(s.mena) : null,
+    hodnota: s.hodnota ?? null,
+    menaHodnoty: s.menaHodnoty ? normalizujKod(s.menaHodnoty) : null,
+    poplatek: s.poplatek ?? null,
+    menaPoplatku: s.menaPoplatku ? normalizujKod(s.menaPoplatku) : null,
+    nazev: s.nazev ?? null,
+    poznamka: s.poznamka ?? null,
+    rucni: Boolean(s.rucni),
+  };
+  for (const pole of ['mnozstvi', 'protihodnota', 'hodnota', 'poplatek']) {
+    if (tx[pole] != null && (!jeCislo(tx[pole]) || tx[pole] < 0)) return { ok: false, duvod: `Pole „${pole}“ není kladné číslo.` };
+  }
+  if (typ === 'dividenda') {
+    if (tx.mnozstvi == null) tx.mnozstvi = 0;
+    return { ok: true, tx };
+  }
+  if (!jeCislo(tx.mnozstvi) || tx.mnozstvi <= 0) return { ok: false, duvod: 'Chybí množství nebo není kladné.' };
+  if (typ === 'smena') {
+    if (!jeCislo(tx.protihodnota) || tx.protihodnota <= 0 || !tx.mena) return { ok: false, duvod: 'U směny chybí, kolik čeho přišlo.' };
+    if (tx.mena === aktivum) return { ok: false, duvod: 'Směna aktiva za totéž aktivum nedává smysl.' };
+  }
+  if (tx.protihodnota != null && !tx.mena) return { ok: false, duvod: 'U protihodnoty chybí měna.' };
+  if (tx.poplatek === 0) tx.poplatek = null;
+  if (tx.poplatek != null && !tx.menaPoplatku) tx.menaPoplatku = tx.mena && jeFiat(tx.mena) ? tx.mena : null;
+  if (tx.poplatek != null && !tx.menaPoplatku) return { ok: false, duvod: 'U poplatku chybí měna.' };
+  // Nákup nebo prodej „za kryptoměnu“ je ve skutečnosti směna krypto za krypto.
+  if ((typ === 'nakup' || typ === 'prodej') && tx.mena && !jeFiat(tx.mena) && tx.druh === 'kryptoaktivum' && jeCislo(tx.protihodnota) && tx.protihodnota > 0) {
+    if (tx.mena === aktivum) return { ok: false, duvod: 'Protihodnota je ve stejném aktivu jako obchod.' };
+    if (typ === 'prodej') tx.typ = 'smena';
+    else Object.assign(tx, { typ: 'smena', aktivum: tx.mena, mnozstvi: tx.protihodnota, mena: aktivum, protihodnota: tx.mnozstvi });
+  }
+  return { ok: true, tx };
+}
+
+/** Řazení podle času; při stejném čase nejdřív to, co přibývá (nákup před prodejem), pak původní pořadí. */
+export function seradTransakce(transakce) {
+  const poradi = (t) => (TYPY[t.typ].smer > 0 ? 0 : 1);
+  return transakce
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => (a.t.cas < b.t.cas ? -1 : a.t.cas > b.t.cas ? 1 : poradi(a.t) - poradi(b.t) || a.i - b.i))
+    .map((x) => x.t);
+}
+
+/** Je řádek pohybem kryptoaktiva (ne běžné měny)? */
+export const jeKryptoPohyb = (t) => t.druh === 'kryptoaktivum' && !jeFiat(t.aktivum);
