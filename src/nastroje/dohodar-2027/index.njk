@@ -18,7 +18,7 @@ styly: ['/nastroje/dohodar-2027/dohodar-2027.css']
   <section class="calc-side" aria-labelledby="dohodar-udaje">
     <h2 id="dohodar-udaje">Tvoje dohoda</h2>
     <p class="muted small">Cokoli změň a výsledek se hned přepočítá. Údaje zůstávají v prohlížeči, nikam se neposílají.</p>
-    <form id="dohodar-formular" action="#vysledek" method="get" novalidate>
+    <form id="dohodar-formular" class="card" action="#vysledek" method="get" novalidate>
       {{ segmenty({ id: 'typ', legenda: 'Jakou máš dohodu?', moznosti: [
         { hodnota: 'dpp', text: 'DPP', vybrano: v.typ == 'dpp' },
         { hodnota: 'dpc', text: 'DPČ', vybrano: v.typ == 'dpc' }
@@ -34,12 +34,12 @@ styly: ['/nastroje/dohodar-2027/dohodar-2027.css']
       ], napoveda: 'Střední, vyšší odborná nebo vysoká škola. V prezenčním doktorském studiu platí hranice 28 let. Počítáme se studiem po celý rok.' }) }}
       <div data-pojisteni>
         {{ pole({ id: 'pojisteni', label: 'Kdo za tebe jinak platí zdravotní pojištění?', moznosti: [
-          { hodnota: 'jinde', text: 'Jiná práce nebo podnikání', vybrano: v.pojisteni == 'jinde' },
+          { hodnota: 'jinde', text: 'Jiná práce, podnikání', vybrano: v.pojisteni == 'jinde' },
           { hodnota: 'nikdo', text: 'Nikdo, mám jen dohodu', vybrano: v.pojisteni == 'nikdo' },
-          { hodnota: 'stat', text: 'Stát (rodičovská, úřad práce…)', vybrano: v.pojisteni == 'stat' },
-          { hodnota: 'duchodce', text: 'Stát, řádný starobní důchod', vybrano: v.pojisteni == 'duchodce' },
-          { hodnota: 'jiny-duchod', text: 'Stát, předčasný či jiný důchod', vybrano: v.pojisteni == 'jiny-duchod' }
-        ], napoveda: 'Každý musí mít zdravotní pojištění zaplacené aspoň z minimální mzdy. Jiná práce se počítá, když minimální mzdy dosáhne. Řádný starobní důchod vyber, když máš důchodový věk a důchod ti chodí v plné výši. Jen tehdy ti patří sleva na pojistném pro pracující důchodce. Předčasný důchod před důchodovým věkem, invalidní a vdovský důchod slevu nemají.' }) }}
+          { hodnota: 'stat', text: 'Stát (rodičovská…)', vybrano: v.pojisteni == 'stat' },
+          { hodnota: 'duchodce', text: 'Řádný starobní důchod', vybrano: v.pojisteni == 'duchodce' },
+          { hodnota: 'jiny-duchod', text: 'Předčasný či jiný důchod', vybrano: v.pojisteni == 'jiny-duchod' }
+        ], napoveda: 'Každý musí mít zdravotní pojištění zaplacené aspoň z minimální mzdy. Stát ho platí třeba za lidi na rodičovské, v evidenci úřadu práce a za důchodce. Jiná práce se počítá, když minimální mzdy dosáhne. Řádný starobní důchod vyber, když máš důchodový věk a důchod ti chodí v plné výši. Jen tehdy ti patří sleva na pojistném pro pracující důchodce. Předčasný důchod před důchodovým věkem, invalidní a vdovský důchod slevu nemají.' }) }}
       </div>
       {{ pole({ id: 'mesice', label: 'Kolik měsíců v roce tuhle odměnu dostaneš?', moznosti: d.mesice }) }}
       <div data-jine>
@@ -52,7 +52,9 @@ styly: ['/nastroje/dohodar-2027/dohodar-2027.css']
     </form>
   </section>
 
-  <div class="calc-main" id="dohodar-vysledek">{{ d.vysledek(sprite) | safe }}</div>
-  <p class="sr-only" aria-live="polite" data-oznameni></p>
+  <div class="calc-main">
+    <div id="dohodar-vysledek" class="dohodar-vysledek">{{ d.vysledek(sprite) | safe }}</div>
+    <p class="sr-only" aria-live="polite" data-oznameni></p>
+  </div>
 </div>
 {{ lepiva_lista({ cislo: d.cista, popis: 'Čistá odměna za měsíc', cil: '#vysledek' }) }}

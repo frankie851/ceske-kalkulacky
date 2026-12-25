@@ -10,6 +10,7 @@
   "stitky": ["změny 2027", "novinky", "zákony", "termíny"],
   "termin": null,
   "novinka2027": true,
+  "ilustrace": "nastroj-obecny",
   "cta": "Zjistit změny",
   "souvisi": ["dohodar-2027", "slevy-2027", "mam-eet"]
 }

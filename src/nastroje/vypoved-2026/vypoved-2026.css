@@ -3,7 +3,7 @@
 @layer stranky {
   .vypoved [hidden] { display: none !important; }
   /* Formulář je delší než okno – na širokých obrazovkách proto nelepí */
-  @media (min-width: 920px) { .vypoved .calc-side { position: static; } }
+  @media (min-width: 1040px) { .vypoved .calc-side { position: static; } }
   .vypoved .calc-side .card > h2 { font-size: var(--fs-xl); }
   .vypoved .input input[type="date"] { min-width: 0; }
   .vypoved .seg label { padding: 0 var(--sp-3); }
@@ -13,7 +13,7 @@
   .vypoved .result .big-num-label::first-letter { text-transform: uppercase; }
   .vypoved .card > h2, .vypoved .card-head h2 { font-size: var(--fs-xl); margin: 0; }
   .vypoved .card > h2 { margin-bottom: var(--sp-3); }
-  .vyp-castka { font-weight: 800; letter-spacing: -0.02em; font-size: var(--fs-2xl); color: var(--c-primary); margin: 0 0 var(--sp-2); white-space: nowrap; }
+  .vyp-castka { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-2xl); color: var(--c-primary); margin: 0 0 var(--sp-2); white-space: nowrap; }
 
   .vypoved .table-wrap { position: relative; }
   .vyp-podpora td { white-space: nowrap; }

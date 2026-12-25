@@ -126,53 +126,6 @@ export function skladanyPruh({ titulek, popis, polozky = [], limit, format = kc,
 }
 
 /**
- * Prstenec „využití limitu“: kruh 190 px (poloměr 80, tloušťka 24), uprostřed součet a „z limitu“,
- * vedle legenda s částkami zarovnanými vpravo; poslední řádek (kolik zbývá) je oddělený linkou.
- * @param {object} o
- * @param {string} o.titulek  – název grafu (<title>)
- * @param {string} [o.popis]  – slovní popis (<desc>); jinak se složí z položek
- * @param {{nazev:string, hodnota:number, trida?:string}[]} o.polozky  – nulové položky zůstanou v legendě
- * @param {number} o.limit    – celkový limit (plný kruh)
- * @param {string} [o.zbyvaNazev='Volné místo v limitu']
- * @param {(n:number)=>string} [o.format=kc]
- * @param {string} [o.id]
- * @returns {string} HTML <figure class="graf graf-prstenec"> se SVG, středem a legendou
- */
-export function prstenec({ titulek, popis, polozky = [], limit, zbyvaNazev = 'Volné místo v limitu', format = kc, id } = {}) {
-  const gid = noveId(id, titulek);
-  const casti = polozky.map((p, i) => ({ ...p, hodnota: Math.max(0, Number(p.hodnota) || 0), trida: tridaRady(p.trida, i) }));
-  const soucet = casti.reduce((s, p) => s + p.hodnota, 0);
-  const maLimit = Number.isFinite(Number(limit)) && Number(limit) > 0;
-  const celkem = Math.max(maLimit ? Number(limit) : soucet, soucet) || 1;
-  const zbyva = maLimit ? Math.max(0, Number(limit) - soucet) : 0;
-
-  // Obvod kruhu je přes pathLength přepočítaný na 100 dílků, takže délka dílu = procenta.
-  const kruh = 'cx="95" cy="95" r="80" stroke-width="24" pathLength="100"';
-  let od = 0;
-  let dily = '';
-  for (const p of casti) {
-    if (p.hodnota <= 0) continue;
-    const delka = (p.hodnota / celkem) * 100;
-    dily += `<g class="${p.trida}"><circle class="graf-prstenec-dil" ${kruh} stroke-dasharray="${r1(delka)} ${r1(100 - delka)}" stroke-dashoffset="${r1(-od)}" transform="rotate(-90 95 95)"/></g>`;
-    od += delka;
-  }
-  const autoPopis = [
-    ...casti.map((p) => `${p.nazev} ${format(p.hodnota)}`),
-    ...(maLimit ? [`${zbyvaNazev.toLowerCase()} ${format(zbyva)}`] : []),
-  ].join(', ') + (maLimit ? `. Limit ${format(Number(limit))}.` : '.');
-
-  const svg = `<svg class="graf-svg" role="img" aria-labelledby="${gid}-t ${gid}-d" viewBox="0 0 190 190" width="190" height="190">`
-    + `<title id="${gid}-t">${esc(titulek)}</title><desc id="${gid}-d">${esc(popis || autoPopis)}</desc>`
-    + `<circle class="graf-prstenec-stopa" ${kruh}/>${dily}</svg>`;
-  const stred = `<div class="graf-prstenec-stred" aria-hidden="true"><strong>${esc(format(soucet))}</strong>`
-    + (maLimit ? `<span>z ${esc(format(Number(limit)))}</span>` : '') + '</div>';
-  const radky = casti.map((p) =>
-    `<li><span class="graf-vzorek ${p.trida}" aria-hidden="true"></span><span>${esc(p.nazev)}</span> <b>${esc(format(p.hodnota))}</b></li>`).join('')
-    + (maLimit ? `<li class="graf-legenda-zbyva"><span class="graf-vzorek graf-vzorek-volno" aria-hidden="true"></span><span>${esc(zbyvaNazev)}</span> <b>${esc(format(zbyva))}</b></li>` : '');
-  return `<figure class="graf graf-prstenec"><div class="graf-prstenec-kruh">${svg}${stred}</div><figcaption><ul class="graf-legenda">${radky}</ul></figcaption></figure>`;
-}
-
-/**
  * Čárový graf (jedna nebo více řad) s hezkým dělením osy Y, mřížkou, popisky os a legendou.
  * @param {object} o
  * @param {string} o.titulek

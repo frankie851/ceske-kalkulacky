@@ -44,20 +44,20 @@ Obsah průvodce se mění v `src/nastroje/co-se-mi-meni-2027/rules.json`. Vysvě
 
 - Dohodář počítá jednu dohodu u jednoho zaměstnavatele, celé měsíce a stejnou odměnu každý měsíc. Studium bere jako celoroční.
 - Přidaná otázka: kdo za člověka jinak platí zdravotní pojištění. Bez ní by čistá odměna mohla vyjít až o 3 362 Kč měsíčně jinak. Studentům se neukazuje, za ně platí stát.
-- Kdo zvolí „jiná práce nebo podnikání“, má podle kalkulačky i jiné příjmy. Přeplatek se mu proto nepočítá, jen se vysvětlí pravidlo.
+- Kdo zvolí „jiná práce, podnikání“, má podle kalkulačky i jiné příjmy. Přeplatek se mu proto nepočítá, jen se vysvětlí pravidlo.
 - Upozornění na hranici porovnává peníze, které zbudou po zaplacení vlastního zdravotního pojištění. Někomu tak vyjde, že nižší odměna by se nevyplatila.
 - Pořadí změn: dopad 1 až 3 (nastavený v datech), při shodě dřívější termín.
 - Štítek „Pravidla ověřena k…“ slouží jako datum poslední aktualizace stránky.
 
 ## Definice hotovo
 
-- [x] **Navigace a vzhled:** oba nástroje jsou v kategoriích, v hledání, v situacích na úvodní stránce a na stránce „Co se mění v roce 2027“, na kterou vede patička. Používají stejné komponenty jako ostatní, včetně nového vzhledu „Přehled“.
+- [x] **Navigace a vzhled:** oba nástroje jsou v kategoriích, v hledání, v situacích na úvodní stránce a na stránce „Co se mění v roce 2027“, která je v hlavním menu. Používají stejné komponenty jako ostatní.
 - [x] **Průvodce:** nejvýš 4 obrazovky, 26 změn, každá má odkaz na úřední zdroj a štítek. 24 je vyhlášených, 2 jsou v legislativním procesu.
 - [x] **Zdroje:** `docs/zdroje/01-zdroje.md` obsahuje parametry, pravidla výpočtu i všechny změny.
 - [x] **Testy Dohodáře:** 21 ručně rozepsaných příkladů pro rok 2027 a 9 pro rok 2026, pod hranicí, na ní i nad ní, s prohlášením i bez.
 - [x] **Testy výběru změn:** 10 profilů včetně tří ze zadání.
-- [x] **Všechny testy a sestavení:** `npm test` 920 testů, testy v prohlížeči 226 (spuštěné po částech), `npm run build` bez chyby.
-- [x] **375 px a klávesnice:** ověřeno snímky a testy v prohlížeči, `npm run kontrola` bez chyb. Lighthouse na mobilu: obě stránky mají výkon i přístupnost 100.
+- [x] **Všechny testy a sestavení:** `npm test` 914 testů, testy v prohlížeči 215 (spuštěné po částech), `npm run build` bez chyby.
+- [x] **375 px a klávesnice:** ověřeno snímky a testy v prohlížeči, `npm run kontrola` bez chyb. Lighthouse na mobilu: výkon 99 a 100, přístupnost 100.
 - [x] **Žádná cizí volání:** výpočet běží v prohlížeči, `npm run kontrola` nezachytila žádný cizí požadavek.
 
 ## Změny mimo nové nástroje
@@ -65,14 +65,14 @@ Obsah průvodce se mění v `src/nastroje/co-se-mi-meni-2027/rules.json`. Vysvě
 - Odkazy: kategorie, situace na úvodní stránce, hledání (synonyma pro dohody) a stránka `/co-se-meni-2027/`.
 - `src/_lib/nastroje.js`: nástroj si může vyžádat společné parametry. Starší nástroje se nemění.
 - `test/e2e/pomocnik.mjs`: testy v prohlížeči běží bez animací. Jeden starší test Slev 2027 (SLV-02) občas selhal, protože se klikalo během plynulého rolování. Na původní verzi webu selhal v 1 z 8 běhů.
-- Během práce přibyl do hlavní větve nový vzhled webu „Přehled“. Je začleněný do této větve a oba nástroje jsou mu přizpůsobené. V `test/e2e/prehled.test.js` se změnil očekávaný počet nástrojů z 16 na 18.
+- Během práce přibyl do hlavní větve nový vzhled webu „Přehled“ a pak byl vrácen zpět (pull request 49). Tahle větev má aktuální hlavní větev, tedy původní vzhled, a oba nástroje mu odpovídají.
 - `tools/kontroly/lighthouse.mjs`: přidané obě nové stránky.
 
 Výpočty, data ani stránky stávajících kalkulaček jsem neměnil.
 
 ## Čeho jsem si všiml u stávajících nástrojů
 
-- **Cestovní příkaz 2027** nemá sazby pro rok 2027. Vyhláška č. 301/2026 Sb. už vyšla: stravné 162, 245 a 385 Kč, auto 6 Kč/km. Do doplnění výpočet pro rok 2027 odmítne, proto na něj průvodce zatím neodkazuje. Nástroj jsem podle zadání neupravoval.
+- **Cestovní příkaz 2027** nemá sazby pro rok 2027. Vyhláška č. 301/2026 Sb. už vyšla: stravné 162, 245 a 385 Kč, auto 6 Kč/km. Doplňuje je samostatný pull request 50. Průvodce už na nástroj odkazuje, proto je lepší sloučit 50 dřív než tuhle větev.
 - **Stránka `/co-se-meni-2027/`** odkazuje u některých změn na zpravodajské weby místo zákonů.
 
 ## Opravy po revizi, kolo 1
@@ -101,6 +101,6 @@ Projít obě stránky na mobilu a nechat udělat nezávislou revizi čísel podl
 2. **Společné parametry a Dohodář** – hotovo, včetně testů výpočtu a testů v prohlížeči.
 3. **Průvodce** – hotovo, včetně testů výběru, štítků a tisku.
 4. **Navigace, dokumentace, celková kontrola** – hotovo.
-5. **Začlenění hlavní větve s novým vzhledem** – hotovo, všechny kontroly zopakované.
+5. **Začlenění hlavní větve** – hotovo, naposledy po vrácení původního vzhledu. Všechny kontroly zopakované.
 6. **Opravy po revizi, kolo 1** – hotovo kromě R1-08, který jde udělat až po Novém roce.
 7. **Kde navázat:** ověřit stav sněmovních tisků 300 (odměňování) a 98 (DAC8) a případně upravit dvě položky v `rules.json` průvodce.

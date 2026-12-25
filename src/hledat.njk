@@ -4,26 +4,33 @@ title: Hledat
 description: Hledání v kalkulačkách a průvodcích. Bez JavaScriptu ukáže všechny nástroje podle témat.
 skripty: ['/js/hledani.js']
 ---
-{%- from "komponenty/rozvrzeni.njk" import hlavicka_stranky -%}
+{%- from "komponenty/rozvrzeni.njk" import drobecky -%}
 {%- from "komponenty/obsah.njk" import pomoc_dluhy -%}
-{% call hlavicka_stranky({ nad: 'Hledání', nadpis: 'Co hledáš?' }) %}
-    <form class="hledani-pole mt-5" role="search" aria-label="Hledat nástroje" action="{{ '/hledat/' | url }}" method="get">
-      <label for="hledat-dotaz">Hledat nástroje</label>
-      <div class="hledani-radek">
-        <input type="search" id="hledat-dotaz" name="q" placeholder="Např. penzijko, EET, výpověď" autocomplete="off" enterkeyhint="search">
-        <button class="btn btn-primary" type="submit">Hledat</button>
-      </div>
-    </form>
-    <p class="hledani-pozn">Hledáme jen v tvém prohlížeči. Dotaz se nikam neposílá.</p>
-{% endcall %}
-<div class="wrap obsah">
+{%- from "komponenty/ikona.njk" import ikona -%}
+<div class="wrap">
+  {{ drobecky([{ nazev: 'Úvod', url: '/' }, { nazev: 'Hledat' }]) }}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Hledání</p>
+      <h1>Co hledáš?</h1>
+      <form class="search search-big" role="search" aria-label="Hledat nástroje" action="{{ '/hledat/' | url }}" method="get">
+        <label class="sr-only" for="hledat-dotaz">Hledat nástroje</label>
+        <div class="search-field">
+          {{ ikona('ikona-lupa') }}
+          <input type="search" id="hledat-dotaz" name="q" placeholder="Např. penzijko, EET, výpověď" autocomplete="off">
+          <button type="submit">Hledat</button>
+        </div>
+      </form>
+      <p class="small muted mt-4">Hledáme jen v tvém prohlížeči. Dotaz se nikam neposílá.</p>
+    </div>
+  </div>
+
   {{ pomoc_dluhy({ pomoc: pomoc, varianta: 'kompaktni', id: 'hledani-pomoc', skryty: true }) }}
 
-  <section id="hledani-vysledky" class="mt-5" aria-labelledby="vysledky-nadpis" aria-live="polite" hidden></section>
+  <section id="hledani-vysledky" class="section-tight" aria-labelledby="vysledky-nadpis" aria-live="polite" hidden></section>
 
   <section class="section-tight" aria-labelledby="vse-nadpis">
     <h2 id="vse-nadpis">Všechny nástroje podle témat</h2>
-    <div class="skupiny">
     {%- for k in kategorie %}
     <div class="search-group">
       <h3 id="tema-{{ k.slug }}"><a href="{{ ('/' + k.slug + '/') | url }}">{{ k.nazev }}</a></h3>
@@ -45,12 +52,10 @@ skripty: ['/js/hledani.js']
         {%- endfor %}
       </ul>
     </div>
-    </div>
   </section>
 
   <section class="section-tight" aria-labelledby="situace-nadpis">
     <h2 id="situace-nadpis">Podle situace</h2>
-    <div class="skupiny">
     {%- for s in situace %}
     <div class="search-group">
       <h3 id="situace-{{ s.slug }}">{{ s.nazev }}</h3>
@@ -67,7 +72,6 @@ skripty: ['/js/hledani.js']
       </ul>
     </div>
     {%- endfor %}
-    </div>
   </section>
 </div>
 <script type="application/json" id="hledani-index">{{ hledaniIndex | sPrefixem | json | safe }}</script>

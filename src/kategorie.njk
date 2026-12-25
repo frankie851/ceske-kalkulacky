@@ -8,19 +8,24 @@ eleventyComputed:
   title: "{{ k.nazev }}"
   description: "{{ k.popis }}"
 ---
-{%- from "komponenty/rozvrzeni.njk" import hlavicka_stranky -%}
+{%- from "komponenty/rozvrzeni.njk" import drobecky, hlavicka_stranky -%}
 {%- from "komponenty/karty.njk" import karta_nastroje -%}
 {%- from "komponenty/obsah.njk" import upozorneni, pomoc_dluhy -%}
 {%- from "komponenty/ikona.njk" import ikona -%}
 {%- set vKat = nastroje | vKategorii(k.slug) -%}
 {%- set overeno = vKat | posledniOvereni -%}
+<div class="wrap">
+  {{ drobecky([{ nazev: 'Úvod', url: '/' }, { nazev: k.nazev }]) }}
+
 {%- if k.citlive %}
-{#- Sekce Dluhy: vyká, pomoc hned nahoře v petrolovém pásu, bez propagace jiných nástrojů -#}
-{% call pomoc_dluhy({ pomoc: pomoc, pas: true, uroven: 1, eyebrow: 'Dluhy', nadpis: 'Nejste v tom sami', tlacitkoNahore: true, id: 'pomoc' }) %}
-    {% if pomoc.overeno %}<p class="small">Odkazy na bezplatnou pomoc jsme naposledy zkontrolovali {{ pomoc.overeno | datum }}.</p>{% endif %}
-{% endcall %}
-<div class="wrap obsah">
-  <section aria-labelledby="kroky-nadpis">
+  {#- Sekce Dluhy: vyká, pomoc hned nahoře, bez propagace jiných nástrojů -#}
+  <div class="section-tight">
+    {% call pomoc_dluhy({ pomoc: pomoc, uroven: 1, eyebrow: 'Dluhy', nadpis: 'Nejste v tom sami', tlacitkoNahore: true, ilustrace: true, id: 'pomoc' }) %}
+    {% if pomoc.overeno %}<p class="small muted">Odkazy na bezplatnou pomoc jsme naposledy zkontrolovali {{ pomoc.overeno | datum }}.</p>{% endif %}
+    {% endcall %}
+  </div>
+
+  <section class="section-tight" aria-labelledby="kroky-nadpis">
     <div class="section-head">
       <h2 id="kroky-nadpis">Co můžete udělat hned teď</h2>
       <p class="lead">Krátce a v klidu. Nic z toho nemusíte zvládnout naráz.</p>
@@ -39,15 +44,15 @@ eleventyComputed:
       <h2 id="nastroje-nadpis">{{ 'Spočítejte si to v klidu' if dluhyAktivni else 'Průvodce, který připravujeme' }}</h2>
       <p class="muted">{{ 'Kolik vám zůstane z výplaty, jak dlouho byste spláceli v exekuci a jak by vypadalo oddlužení. Orientačně, nic neukládáme.' if dluhyAktivni else 'Klidný výpočet, kolik vám zůstane z výplaty a jak by vypadalo oddlužení. Zatím na něm pracujeme.' }}</p>
     </div>
-    <ul class="nastroje-mrizka">
-      {%- for n in vKat | kartyNastroju %}
-      <li>{{ karta_nastroje(n, { kategorie: kategorie, podle: 'typ' }) }}</li>
+    <ul class="tool-grid">
+      {%- for n in vKat %}
+      <li>{{ karta_nastroje(n) }}</li>
       {%- endfor %}
     </ul>
   </section>
 
   <section class="section-tight" aria-labelledby="pravidla-nadpis">
-    <h2 id="pravidla-nadpis">Pravidla této sekce</h2>
+    <h2 id="pravidla-nadpis" class="h-xl">Pravidla této sekce</h2>
     <ul class="debt-rules debt-rules-page">
       <li>{{ ikona('ikona-overeno') }}Žádné reklamy ani affiliate odkazy</li>
       <li>{{ ikona('ikona-overeno') }}Žádné nabídky půjček ani placení zprostředkovatelé</li>
@@ -56,25 +61,16 @@ eleventyComputed:
     </ul>
   </section>
 
-  <div class="mt-6">{{ upozorneni({ typ: 'info', titulek: 'Orientační informace', text: 'Nejde o právní poradenství. Vaši situaci závazně posoudí poradna, exekutor nebo insolvenční soud.' }) }}</div>
-</div>
+  {{ upozorneni({ typ: 'info', titulek: 'Orientační informace', text: 'Nejde o právní poradenství. Vaši situaci závazně posoudí poradna, exekutor nebo insolvenční soud.' }) }}
 {%- else %}
-{%- set kartyKat = vKat | kartyNastroju %}
-{% call hlavicka_stranky({
-  nadpis: k.nazev,
-  lead: k.uvod,
-  stitky: ([{ typ: 'overeno', datum: overeno }] if overeno else []).concat([{ typ: 'plain', text: kartyKat.length | mnozne('nástroj', 'nástroje', 'nástrojů') }])
-}) %}
-    <nav class="filtry" aria-label="Témata">
-      <ul>
-        <li><a class="ch" href="{{ '/' | url }}">Vše</a></li>
-        {%- for kk in kategorie %}
-        <li><a class="ch" href="{{ ('/' + kk.slug + '/') | url }}"{% if kk.slug == k.slug %} aria-current="page"{% endif %}>{{ kk.nazev }}</a></li>
-        {%- endfor %}
-      </ul>
-    </nav>
-{% endcall %}
-<div class="wrap obsah">
+  {{ hlavicka_stranky({
+    eyebrow: 'Kategorie',
+    nadpis: k.nazev,
+    lead: k.uvod,
+    stitky: ([{ typ: 'overeno', datum: overeno }] if overeno else []).concat([{ typ: 'plain', text: vKat.length | mnozne('nástroj', 'nástroje', 'nástrojů') }]),
+    ilustrace: k.ilustrace,
+    ilustraceViewBox: '0 0 64 64'
+  }) }}
 
   {%- set volby = [] %}
   {%- for v in k.pomocnik %}
@@ -83,6 +79,14 @@ eleventyComputed:
   {%- endfor %}
   {%- if volby.length %}
   <section class="helper" aria-labelledby="pomocnik-nadpis">
+    <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <circle cx="60" cy="60" r="58" class="il-paper"/>
+      <circle cx="60" cy="60" r="40" class="st-sage" stroke-width="6"/>
+      <path d="M60 26v8M60 86v8M26 60h8M86 60h8" class="st-ink" stroke-width="4"/>
+      <path d="M60 36l11 24H49z" class="il-terra"/>
+      <path d="M60 84L49 60h22z" class="il-sage-d"/>
+      <circle cx="60" cy="60" r="5" class="il-ink"/>
+    </svg>
     <div>
       <h2 id="pomocnik-nadpis">Nevíš, co vybrat? Řekni, co tě trápí.</h2>
       <p class="muted">Klikni na větu, která sedí nejvíc. Ostatní dořešíme po cestě.</p>
@@ -95,18 +99,18 @@ eleventyComputed:
   </section>
   {%- endif %}
 
-  <section class="{{ 'section-tight' if volby.length else '' }}" aria-labelledby="nastroje-nadpis">
+  <section class="section" aria-labelledby="nastroje-nadpis">
     <div class="section-head">
       <h2 id="nastroje-nadpis">Všechny nástroje v téhle kategorii</h2>
       {% if not (vKat | aktivni).length %}<p class="muted">Nástroje z tohoto tématu sem právě přenášíme. Brzy tu budou.</p>{% endif %}
     </div>
-    <ul class="nastroje-mrizka">
-      {%- for n in kartyKat %}
-      <li>{{ karta_nastroje(n, { kategorie: kategorie, podle: 'typ' }) }}</li>
+    <ul class="tool-grid">
+      {%- for n in vKat %}
+      <li>{{ karta_nastroje(n, { stitky: true }) }}</li>
       {%- endfor %}
     </ul>
   </section>
 
-  <div class="mt-6">{{ upozorneni() }}</div>
-</div>
+  {{ upozorneni() }}
 {%- endif %}
+</div>

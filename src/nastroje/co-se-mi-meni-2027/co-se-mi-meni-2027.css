@@ -9,7 +9,6 @@
   .zmeny h2:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 4px; }
   .zmeny .quiz-actions .btn-primary { margin-left: auto; }
   .zmeny .big-num { white-space: normal; }
-  .zmeny .result .scenario { margin-top: var(--sp-3); }
 
   .zmeny-seznam { list-style: none; padding: 0; display: grid; gap: var(--sp-5); grid-template-columns: minmax(0, 1fr); }
   .zmena-hlava { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--sp-2) var(--sp-4); }
@@ -19,7 +18,7 @@
   @media (min-width: 760px) { .zmena-udaje { grid-template-columns: 1fr 1fr; } }
   .zmena-udaje > div { background: var(--c-surface-2); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); }
   .zmena-udaje > .zmena-nove { background: var(--c-accent-soft); }
-  .zmena-udaje dt { font-size: var(--fs-sm); font-weight: 700; }
+  .zmena-udaje dt { font-size: var(--fs-sm); font-weight: 800; }
   .zmena-udaje dd { margin: 2px 0 0; }
   .zmena .note { margin: var(--sp-4) 0 0; }
   .zmena-odkazy { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: var(--sp-4) 0 0; font-size: var(--fs-sm); }

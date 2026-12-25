@@ -5,6 +5,7 @@
     "popis": "Penzijko, DIP, daňový odpočet 48 000 Kč, zdanění investic a inflace.",
     "kratce": "Penzijko, DIP, odpočet 48 000 Kč, inflace",
     "uvod": "Penzijko, DIP, daňový odpočet 48 000 Kč, zdanění investic a inflace. Vyber si nástroj a projdeme to spolu krok za krokem.",
+    "ilustrace": "kategorie-penize",
     "pomocnik": [
       { "text": "Chci ušetřit na daních do konce roku", "nastroj": "plan48" },
       { "text": "Vybírám penzijní fond", "nastroj": "penzijko-kompas" },
@@ -18,6 +19,7 @@
     "popis": "EET 2.0, paušální daň, slevy na dani a cestovní náhrady.",
     "kratce": "EET 2.0, paušální daň, slevy na dani",
     "uvod": "EET 2.0, paušální daň, slevy na dani a cestovní náhrady. Nástroje s pevnými termíny, ať ti nic neuteče.",
+    "ilustrace": "kategorie-dane",
     "pomocnik": [
       { "text": "Co se mi od roku 2027 mění?", "nastroj": "co-se-mi-meni-2027" },
       { "text": "Týká se mě nové EET?", "nastroj": "mam-eet" },
@@ -32,6 +34,7 @@
     "popis": "Refixace hypotéky, nájem vs. koupě a tarify elektřiny.",
     "kratce": "Refixace hypotéky, nájem, elektřina",
     "uvod": "Refixace hypotéky, nájem, nebo koupě a tarify elektřiny. Kolik tě bydlení opravdu stojí.",
+    "ilustrace": "kategorie-bydleni",
     "pomocnik": [
       { "text": "Končí mi fixace hypotéky", "nastroj": "bydlometr" },
       { "text": "Spot, nebo fixní cena elektřiny?", "nastroj": "spot-nebo-fix" }
@@ -43,6 +46,7 @@
     "popis": "Konec práce, rodičovská, přijímačky na střední školu a plánování volna.",
     "kratce": "Výpověď, rodičovská, přijímačky, volno",
     "uvod": "Konec práce, rodičovská, přijímačky na střední školu a plánování volna. Životní události v klidu a s čísly.",
+    "ilustrace": "kategorie-prace",
     "pomocnik": [
       { "text": "Pracuji na DPP nebo DPČ", "nastroj": "dohodar-2027" },
       { "text": "Dostávám výpověď", "nastroj": "vypoved-2026" },
@@ -57,6 +61,7 @@
     "popis": "Klidný průvodce exekucí a oddlužením. Bez reklam, bez nabídek půjček.",
     "kratce": "Exekuce a oddlužení. Bez reklam, bez půjček.",
     "uvod": "Klidný průvodce exekucí a oddlužením. Bez reklam, bez nabídek půjček a bez sbírání kontaktů.",
+    "ilustrace": "kategorie-dluhy",
     "citlive": true,
     "pomocnik": []
   }
