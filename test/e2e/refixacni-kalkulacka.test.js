@@ -27,7 +27,7 @@ test('výsledek z buildu, navigace z kategorie i pomocníka, bez chyb v konzoli'
   assert.equal(await page.$$eval('[data-tabulka-scenaru] tbody tr', (r) => r.length), 3);
   assert.equal(await page.$$eval('[data-fixace]', (r) => r.length), 5);
   assert.equal(await page.$$eval('[data-tabulka-mimoradna] tbody tr', (r) => r.length), 3);
-  assert.equal(await page.$$eval('[data-termin]', (r) => r.length), 3);
+  assert.equal(await page.$$eval('[data-termin]', (r) => r.length), 4);
   assert.equal(await page.$$eval('[data-blok-nabidky]', (r) => r.length), 0, 'blok pro nabídky je vypnutý');
   assert.doesNotMatch(await page.$eval('body', (el) => el.innerText), /Chci porovnat nabídky/);
   assert.match(await text(page, 'main'), /Orientační výpočet, ne finanční poradenství/);
@@ -154,13 +154,14 @@ test('termíny a stažení .ics: soubor odpovídá stránce', async () => {
   assert.match(await page.evaluate(() => window.__blob.type), /^text\/calendar/);
   const vSouboru = [...ics.matchAll(/^DTSTART;VALUE=DATE:(\d{8})\r$/gm)].map((m) => m[1]);
   const naStrance = await page.$$eval('[data-termin] time', (t) => t.map((x) => x.dateTime.replaceAll('-', '')));
-  assert.deepEqual(vSouboru, [`${ROK}0715`, `${ROK}0715`, `${ROK}1015`]);
-  assert.deepEqual(vSouboru, naStrance);
+  assert.deepEqual(vSouboru, [`${ROK}0715`, `${ROK}1015`], 'termíny na stejný den jsou jedna událost');
+  assert.deepEqual(naStrance, [`${ROK}0715`, `${ROK}0715`, `${ROK}1015`, `${ROK}1015`]);
   assert.match(await text(page, '[data-ics-stav]'), /je stažený/);
 
   await vypln(page, '#rk-sdeleno', `${ROK}-06-01`);
   assert.equal(await page.$eval('[data-termin="do"] time', (t) => t.dateTime), `${ROK}-09-01`);
-  assert.match(await text(page, '[data-terminy-poznamky]'), /před koncem fixace/);
+  assert.match(await text(page, '[data-terminy-poznamky]'), /před koncem fixace.*znovu bez poplatku/);
+  assert.equal(await page.$eval('[data-termin="konec"] time', (t) => t.dateTime), `${ROK}-10-15`);
   await vypln(page, '#rk-konec', '');
   assert.ok(await skryte(page, '[data-ics]'));
   await page.close();
@@ -212,7 +213,7 @@ test('bez JavaScriptu je vidět ukázkový výsledek a termíny', async () => {
   const { page } = await otevri(CESTA, { js: false });
   const html = await page.content();
   assert.match(await text(page, '[data-vysledek-cislo]'), /^\d{1,3}( \d{3})* Kč$/);
-  assert.equal(await page.$$eval('[data-termin]', (t) => t.length), 3);
+  assert.equal(await page.$$eval('[data-termin]', (t) => t.length), 4);
   assert.match(html, /potřebuje zapnutý JavaScript/);
   assert.match(html, /data-ics(="")? hidden/);
   await page.close();

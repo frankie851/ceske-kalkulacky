@@ -13,6 +13,11 @@
         "poznamka": "Stejné pravidlo bylo i ve znění do 31. 8. 2024, podle kterého se dál posuzují fixace začaté před 1. 9. 2024."
       },
       {
+        "nazev": "Zákon č. 257/2016 Sb., § 117 odst. 5 – poplatek nejvýš ve výši úroku do konce fixace, v den konce fixace tedy nulový",
+        "url": "https://www.zakonyprolidi.cz/cs/2016-257#p117-5",
+        "poznamka": "Stejný strop byl i ve znění do 31. 8. 2024, platí proto i pro fixace začaté před 1. 9. 2024."
+      },
+      {
         "nazev": "Zákon č. 257/2016 Sb., § 117 odst. 4 a 5 a § 117a – strop náhrady mimo bezplatné období",
         "url": "https://www.zakonyprolidi.cz/cs/2016-257#p117-4"
       },
@@ -41,6 +46,7 @@
       "Lhůty platí pro fixaci na 1 rok a delší, po které přijde další fixace aspoň na 1 rok. U kratších fixací a pohyblivé sazby platí jiná pravidla.",
       "Fixace, která začala před 1. 12. 2016, se až do svého konce řídí starší smlouvou a zákonem. Pravidlo o splacení bez poplatku se na ni nevztahuje.",
       "Termíny neposouváme kvůli víkendům a svátkům. Jak se posouvá lhůta počítaná zpětně, zákon výslovně neříká. Poslední den bez poplatku proto může ve skutečnosti vyjít o pár dní později, ne dřív.",
+      "U hypoték sjednaných od 1. 2. 2027 platí navíc: když banka sazbu do konce fixace nesdělí, jde splatit bez poplatku už ode dne po konci fixace. Tenhle případ v termínech nepočítáme.",
       "Výši poplatku mimo bezplatné období tady nepočítáme, uvádíme jen zákonné stropy."
     ]
   },
@@ -60,6 +66,11 @@
       "mesicuOdSdeleni": 3,
       "ustanoveni": "§ 117 odst. 3 písm. d) zákona č. 257/2016 Sb.",
       "url": "https://www.zakonyprolidi.cz/cs/2016-257#p117-3-d",
+      "stav": "plati"
+    },
+    "konecFixace": {
+      "ustanoveni": "§ 117 odst. 5 zákona č. 257/2016 Sb.",
+      "url": "https://www.zakonyprolidi.cz/cs/2016-257#p117-5",
       "stav": "plati"
     },
     "opozdeneSdeleni": {

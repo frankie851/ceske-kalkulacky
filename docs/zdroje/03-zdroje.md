@@ -15,7 +15,8 @@ Hodnoty jsou v `src/nastroje/refixacni-kalkulacka/rules.json` (pravidla a lhůty
 | Když banka sdělí sazbu pozdě | Nová sazba platí až po 3 měsících od sdělení. Od konce fixace do té doby se úročí repo sazbou ČNB. Účinné od 1. 2. 2027. | [§ 102 odst. 3 ve znění od 1. 2. 2027](https://www.zakonyprolidi.cz/cs/2016-257/zneni-20270201#p102-3) | 25. 12. 2026 |
 | Koho se nové pravidlo netýká | Fixací, které skončí do 3 měsíců od účinnosti novely, tedy do 1. 5. 2027 | [čl. II bod 3 zákona č. 217/2026 Sb.](https://www.zakonyprolidi.cz/cs/2026-217), [Sbírka v PDF](https://www.epravo.cz/_dataPublic/sbirky/2026/Sb_2026_217_PZZ.pdf) | 25. 12. 2026 |
 | Strop poplatku mimo bezplatné období, účelová hypotéka | 0,25 % ze splacené částky za každý započatý rok do konce fixace, nejvýš 1 % | [§ 117 odst. 4](https://www.zakonyprolidi.cz/cs/2016-257#p117-4) | 25. 12. 2026 |
-| Další strop poplatku | Nejvýš úrok do konce fixace. Náklady banky se počítají podle § 117a. | [§ 117 odst. 5 a § 117a](https://www.zakonyprolidi.cz/cs/2016-257#p117-4) | 25. 12. 2026 |
+| Splacení ke dni konce fixace | Poplatek nesmí přesáhnout úrok od splacení do konce fixace. Ke dni konce fixace je takový úrok nulový, splacení je tedy bez poplatku. Závěr plyne z textu zákona, samostatný výklad ČNB jsme nenašli. | [§ 117 odst. 5](https://www.zakonyprolidi.cz/cs/2016-257#p117-5), stejně [znění k 1. 5. 2024](https://www.zakonyprolidi.cz/cs/2016-257/zneni-20240501#p117-5), takže platí i pro fixace začaté před 1. 9. 2024 | 25. 12. 2026 |
+| Další strop poplatku | Nejvýš úrok do konce fixace. Náklady banky se počítají podle § 117a. | [§ 117 odst. 5 a § 117a](https://www.zakonyprolidi.cz/cs/2016-257#p117-5) | 25. 12. 2026 |
 | Od kdy stropy platí | Od 1. 9. 2024. U starších smluv až pro fixaci, která začala po tomto dni. | zákon č. 462/2023 Sb., čl. XV bod 2 | 25. 12. 2026 |
 | Fixace začaté před 1. 12. 2016 | Pravidla o předčasném splacení se do konce té fixace nepoužijí | [§ 167](https://www.zakonyprolidi.cz/cs/2016-257#p167) | 25. 12. 2026 |
 | Počítání lhůt na měsíce | Lhůta končí dnem se stejným číslem. Když v měsíci není, končí posledním dnem měsíce. | [§ 605 odst. 2 občanského zákoníku](https://www.zakonyprolidi.cz/cs/2012-89#p605-2) | 25. 12. 2026 |
@@ -27,7 +28,7 @@ Porovnali jsme § 102, § 117 a § 117a ve znění z prosince 2026, od 1. 1. 202
 
 - Od 1. 1. 2027 se nemění nic, co kalkulačka používá ([zákon č. 159/2026 Sb.](https://www.zakonyprolidi.cz/cs/2026-159) mění jen § 94 odst. 6).
 - Od 1. 2. 2027 přibývá následek pozdního sdělení (viz tabulka). Lhůty 3 měsíce a strop poplatku zůstávají.
-- Pro úvěry sjednané od 1. 2. 2027 navíc platí bezplatné splacení i tehdy, když banka sazbu do konce fixace nesdělí (§ 117 odst. 3 písm. d) bod 2). Na stránce to není, protože se to dnešních hypoték netýká.
+- Pro úvěry sjednané od 1. 2. 2027 navíc platí bezplatné splacení i tehdy, když banka sazbu do konce fixace nesdělí (§ 117 odst. 3 písm. d) bod 2). Dnešních hypoték se to netýká, stránka to uvádí v části „Co kalkulačka nepočítá“.
 - Důvodová zpráva: [sněmovní tisk 145/0](https://www.psp.cz/sqw/text/orig2.sqw?idd=268811).
 
 ## Předvyplněné sazby
@@ -68,4 +69,4 @@ nemovitostí, klouzavý průměr za tři měsíce. **Údaj za říjen 2026 (srpe
 - **Způsob úročení u bank.** Viz tabulka výše. Stránka proto uvádí dvanáctinu jako náš způsob výpočtu a upozorňuje, že banka může počítat podle dnů.
 - **Závazné znění v e-Sbírce.** Web e-sbirka.cz neodpovídal. Zákon jsme četli na zakonyprolidi.cz a novelu i v PDF Sbírky zákonů.
 - **Jiné průměry sazeb.** ČBA Hypomonitor a Swiss Life Hypoindex nebyly dostupné, proto je kalkulačka nepoužívá.
-- **Posun lhůty počítané zpětně.** Zákon výslovně neříká, jak se posouvá lhůta „3 měsíce před koncem fixace“, když vyjde na víkend. Kalkulačka ukazuje kalendářní den.
+- **Posun lhůty počítané zpětně.** Zákon výslovně neříká, jak se posouvá lhůta „3 měsíce před koncem fixace“, když vyjde na víkend. Kalkulačka ukazuje kalendářní den. U konce měsíce může sdělení přijít den nebo dva po něm, a přitom být přesně 3 měsíce před koncem fixace. Takový případ stránka označí jako nejednoznačný, ne jako pozdní.

@@ -129,12 +129,14 @@ export function spocitej(v, pravidla) {
  * Termíny odvozené od konce fixace. `sdeleno` = den, kdy banka novou sazbu sdělila (null = zatím nevíme,
  * bere se poslední den, kdy to podle zákona musí udělat).
  * Bezplatné období běží od skutečného sdělení, takže při dřívějším sdělení skončí před koncem fixace.
+ * Za pozdní bereme sdělení až tehdy, když lhůta počítaná od něj skončí po konci fixace. Jak lhůtu počítat zpětně,
+ * zákon neříká: u konce měsíce může sdělení přijít po `sdeleniDo`, a přitom být přesně na čas (`sporne`).
  */
 export function terminy(konecFixace, sdeleno, pravidla) {
   const t = pravidla.terminy;
   const sdeleniDo = posunMesice(konecFixace, -t.sdeleniSazby.mesicuPredKoncem);
   const od = sdeleno || sdeleniDo;
-  const pozde = Boolean(sdeleno) && sdeleno > sdeleniDo;
+  const pozde = Boolean(sdeleno) && posunMesice(sdeleno, t.sdeleniSazby.mesicuPredKoncem) > konecFixace;
   const novePravidlo = konecFixace > t.opozdeneSdeleni.konecFixacePo;
   return {
     konecFixace,
@@ -143,6 +145,7 @@ export function terminy(konecFixace, sdeleno, pravidla) {
     bezPoplatkuDo: posunMesice(od, t.bezPoplatku.mesicuOdSdeleni),
     znameSdeleni: Boolean(sdeleno),
     pozde,
+    sporne: Boolean(sdeleno) && !pozde && sdeleno > sdeleniDo,
     novePravidlo,
     // Novela č. 217/2026 Sb.: při pozdním sdělení platí nová sazba až 3 měsíce po něm
     novaSazbaOd: pozde && novePravidlo ? posunMesice(sdeleno, t.opozdeneSdeleni.mesicuOdSdeleni) : null,

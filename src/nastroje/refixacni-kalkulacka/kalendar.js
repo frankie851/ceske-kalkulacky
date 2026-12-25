@@ -14,7 +14,7 @@ const vDen = (hodina) => `PT${hodina}H`;
 const predem = (dni, hodina) => `-P${dni - 1}DT${24 - hodina}H`;
 
 /**
- * @param {{ id: string, nazev: string, datum: string, popis: string, url: string }[]} udalosti
+ * @param {{ id: string, nazev: string, datum: string, popis: string, urls: string[] }[]} udalosti
  * @param {{ pripomenoutDniPredem: number, hodina: number }} nastaveni
  */
 export function vytvorIcs(udalosti, nastaveni, { ted = new Date() } = {}) {
@@ -30,8 +30,8 @@ export function vytvorIcs(udalosti, nastaveni, { ted = new Date() } = {}) {
       `DTSTART;VALUE=DATE:${ymd(u.datum)}`,
       `DTEND;VALUE=DATE:${ymd(dalsiDen(u.datum))}`,
       `SUMMARY:${escapeText(u.nazev)}`,
-      `DESCRIPTION:${escapeText(`${u.popis}\nZdroj: ${u.url}`)}`,
-      `URL:${u.url}`,
+      `DESCRIPTION:${escapeText(`${[u.popis, ...u.urls.map((x) => `Zdroj: ${x}`)].join('\n')}`)}`,
+      `URL:${u.urls[0]}`,
       'TRANSP:TRANSPARENT',
     );
     for (const spoustec of [predem(nastaveni.pripomenoutDniPredem, nastaveni.hodina), vDen(nastaveni.hodina)]) {

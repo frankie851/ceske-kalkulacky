@@ -21,6 +21,8 @@ export const rozdil = (n) => (n === 0 ? kc(0) : `${n > 0 ? '+' : MINUS}${kc(Math
 const sklonuj = (n, jeden, dva, pet) => `${cislo(n)}${NBSP}${n === 1 ? jeden : n >= 2 && n <= 4 ? dva : pet}`;
 export const roky = (n) => sklonuj(n, 'rok', 'roky', 'let');
 export const mesice = (n) => sklonuj(n, 'měsíc', 'měsíce', 'měsíců');
+/** Druhý pád: „po uplynutí 3 měsíců“ */
+export const mesicu = (n) => `${cislo(n)}${NBSP}${n === 1 ? 'měsíce' : 'měsíců'}`;
 /** 253 → „21 let a 1 měsíc“ */
 export function doba(n) {
   const r = Math.floor(n / 12);
@@ -173,6 +175,7 @@ export function popisTerminu(konecFixace, sdeleno, pravidla, dnes) {
   const p = pravidla.terminy;
   const banka = { ustanoveni: p.sdeleniSazby.ustanoveni, url: p.sdeleniSazby.url };
   const splaceni = { ustanoveni: p.bezPoplatku.ustanoveni, url: p.bezPoplatku.url };
+  const keDniKonce = { ustanoveni: p.konecFixace.ustanoveni, url: p.konecFixace.url };
   const lhuta = mesice(p.bezPoplatku.mesicuOdSdeleni);
   const polozky = [
     {
@@ -189,21 +192,29 @@ export function popisTerminu(konecFixace, sdeleno, pravidla, dnes) {
     },
     {
       id: 'do', datum: t.bezPoplatkuDo, ...splaceni,
-      nazev: t.znameSdeleni ? 'Poslední den pro splacení bez poplatku' : 'Nejzazší konec období pro splacení bez poplatku',
+      nazev: t.znameSdeleni ? 'Konec tříměsíčního období bez poplatku' : 'Nejzazší konec tříměsíčního období bez poplatku',
       popis: t.znameSdeleni
-        ? `Uplynou ${lhuta} od sdělení nové sazby. Do tohoto dne musí být splacení provedené.`
+        ? `Uplynou ${lhuta} od sdělení nové sazby.`
         : `Období trvá ${lhuta} od sdělení. Když banka sazbu sdělí dřív, skončí taky dřív, i před koncem fixace.`,
     },
-  ].map((x) => ({ ...x, datumText: datum(x.datum), probehlo: x.datum < dnes }));
+    {
+      id: 'konec', datum: konecFixace, ...keDniKonce,
+      nazev: 'Konec fixace, splacení k tomuto dni je bez poplatku',
+      popis: 'Poplatek nesmí být vyšší než úrok od splacení do konce fixace. Ke dni konce fixace je takový úrok nulový. Platí to, i když tříměsíční období už skončilo.',
+    },
+  ].map((x) => ({ ...x, datumText: datum(x.datum), probehlo: x.datum < dnes })).sort((a, b) => a.datum.localeCompare(b.datum));
 
   const poznamky = [];
   if (!t.pozde && t.bezPoplatkuDo < konecFixace) {
-    poznamky.push(`Bezplatné období skončí ${datum(t.bezPoplatkuDo)}, tedy před koncem fixace ${datum(konecFixace)}.`);
+    poznamky.push(`Tříměsíční období skončí ${datum(t.bezPoplatkuDo)}, tedy před koncem fixace ${datum(konecFixace)}. Mezi těmito dny smí banka chtít poplatek, nejvýš ve výši úroku do konce fixace. Ke dni konce fixace jde splatit znovu bez poplatku.`);
+  }
+  if (t.sporne) {
+    poznamky.push(`Není jednoznačné, jestli banka stihla zákonnou lhůtu. Sazbu sdělila po ${datum(t.sdeleniDo)}, ale ${lhuta} od sdělení končí přesně v den konce fixace. Zákon neříká, jak se lhůta počítá zpětně.`);
   }
   if (t.pozde) {
     poznamky.push(`Banka sazbu sdělila po zákonné lhůtě (${datum(t.sdeleniDo)}).`);
     poznamky.push(t.novaSazbaOd
-      ? `Podle pravidla účinného od ${datum(p.opozdeneSdeleni.ucinnostOd)} začne nová sazba platit až po uplynutí ${mesice(p.opozdeneSdeleni.mesicuOdSdeleni)} od sdělení, tedy po ${datum(t.novaSazbaOd)}. Od konce fixace do té doby se úvěr úročí repo sazbou ČNB (§ 102 odst. 3 ve znění zákona č. 217/2026 Sb.).`
+      ? `Podle pravidla účinného od ${datum(p.opozdeneSdeleni.ucinnostOd)} začne nová sazba platit až po uplynutí ${mesicu(p.opozdeneSdeleni.mesicuOdSdeleni)} od sdělení, tedy po ${datum(t.novaSazbaOd)}. Od konce fixace do té doby se úvěr úročí repo sazbou ČNB (§ 102 odst. 3 ve znění zákona č. 217/2026 Sb.).`
       : `Nové pravidlo o odkladu sazby se týká až fixací, které končí po ${datum(p.opozdeneSdeleni.konecFixacePo)}.`);
   }
   return { ...t, polozky, poznamky };
@@ -219,8 +230,21 @@ export function zkontrolujSdeleni(text, konecFixace, pravidla) {
   return { hodnota: text };
 }
 
-/** Události do kalendáře: jen termíny, které ještě neproběhly. */
-export const udalosti = (t) => t.polozky.filter((x) => !x.probehlo).map(({ id, nazev, datum: d, popis, url }) => ({ id, nazev: `Hypotéka: ${nazev.charAt(0).toLowerCase()}${nazev.slice(1)}`, datum: d, popis, url }));
+/**
+ * Události do kalendáře: jen termíny, které ještě neproběhly, bez lhůty banky, když už sazbu sdělila. Termíny na stejný den spojíme do jedné události,
+ * aby nepřišlo víc připomenutí naráz.
+ */
+export function udalosti(t) {
+  const dny = new Map();
+  for (const x of t.polozky.filter((p) => !p.probehlo && !(t.znameSdeleni && p.id === 'sdeleni'))) dny.set(x.datum, [...(dny.get(x.datum) || []), x]);
+  return [...dny].map(([den, polozky]) => ({
+    id: polozky.map((x) => x.id).join('-'),
+    nazev: `Hypotéka: ${polozky.map((x) => `${x.nazev.charAt(0).toLowerCase()}${x.nazev.slice(1)}`).join('; ')}`,
+    datum: den,
+    popis: polozky.map((x) => x.popis).join('\n'),
+    urls: [...new Set(polozky.map((x) => x.url))],
+  }));
+}
 
 const spriteIkona = (sprite, id) => (sprite ? `<svg class="ikona" aria-hidden="true" focusable="false"><use href="${sprite}#${id}"/></svg>` : '');
 export function terminyHtml(t, sprite = '') {
