@@ -10,6 +10,7 @@
   "stitky": ["dovolená", "svátky", "prodloužené víkendy", "zavřené obchody"],
   "termin": null,
   "novinka2027": true,
+  "ilustrace": "nastroj-obecny",
   "cta": "Naplánovat volno",
   "souvisi": ["rodicovska", "vypoved-2026", "slevy-2027"]
 }

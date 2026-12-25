@@ -1,29 +1,24 @@
 {#
-  Karty a dlaždice ve vzhledu Přehled.
+  Karty a dlaždice.
 
-  karta_nastroje(n, { uroven = 3, kategorie, podle = 'kategorie' })
-    n         – objekt nástroje z dat `nastroje` (nebo záložka z filtrů kartyNastroju / najdiNastroj)
-                stav 'aktivni' = celá karta je jeden odkaz; stav 'pripravujeme' = bez odkazu, čárkovaný okraj
-    uroven    – úroveň nadpisu (2–4)
-    kategorie – data kategorie.json (kvůli názvu kategorie dole na kartě)
-    podle     – 'kategorie' (výchozí): dole název kategorie; 'typ': dole typ nástroje (stránka kategorie)
-    Karta: ikona kategorie ve čtverci, název, otázka (bez otázky perex), dole název kategorie.
-    Atributy data-karta, data-id a data-kategorie používá filtr na úvodu (js/prehled.js).
+  karta_nastroje(n, { uroven = 3, stitky = false })
+    n       – objekt nástroje z dat `nastroje` (nebo záložka z filtru najdiNastroj)
+              stav 'aktivni' = celá karta je odkaz (h3 a::after); stav 'pripravujeme' = bez odkazu,
+              štítek „Připravujeme“, čárkovaný okraj
+    uroven  – úroveň nadpisu (2–4)
+    stitky  – true: vypíše i tematické štítky (n.stitky)
 
-  situace(s)
-    s – položka ze situace.json { slug, nazev, popis, url?, citlive? }
+  situace(s, nastroje)
+    s – položka ze situace.json { slug, nazev, popis, ikona, url?, citlive? }
         bez url vede na /hledat/#situace-<slug> (seznam nástrojů pro situaci funguje bez JS)
 
-  kategorie_dlazdice({ nazev, popis, url })
-
-  termin(t, nastroje)
-    t – položka z terminy.json { do (ISO), datum, text, nastroj }; světle jantarová karta s odkazem na nástroj
+  kategorie_dlazdice({ nazev, popis, url, ikona })
 
   zmena_2027(z, nastroje, { uroven = 3 })
     z – položka ze zmeny2027.json { id, titulek, datum, text, nastroj, akce, stav (slovník src/js/stav-pravidel.js),
         druh: 'kalendar' (nejde o změnu pravidel, jen o kalendář; bez stavu), zdroj }
 
-  souvisi(idcka, nastroje, { nadpis, uroven = 2, kategorie })
+  souvisi(idcka, nastroje, { nadpis, uroven = 2 })
     idcka – pole id nástrojů (nastroj.souvisi); záložky (např. osvc-2027) se dohledají také
 #}
 {% from "komponenty/ikona.njk" import ikona %}
@@ -32,48 +27,49 @@
 {% macro karta_nastroje(n, p = {}) %}
 {%- set uroven = p.uroven or 3 -%}
 {%- set aktivni = n.stav == 'aktivni' -%}
-{%- set kat = (p.kategorie | najdiKategorii(n.kategorie)) if p.kategorie else null -%}
-{%- set dole = (n.typ | capitalize) if (p.podle == 'typ' or not kat) else kat.nazev -%}
-{%- if aktivni %}
-<a class="kar" href="{{ n.url | url }}" data-karta data-id="{{ n.id }}" data-kategorie="{{ n.kategorie }}">
-{%- else %}
-<div class="kar kar-soon" data-karta data-id="{{ n.id }}" data-kategorie="{{ n.kategorie }}">
-{%- endif %}
-  <span class="kar-ikona">{{ ikona('kategorie-' + ({ 'penize': 'penize', 'dane-podnikani': 'dane', 'bydleni-energie': 'bydleni', 'prace-rodina': 'prace', 'dluhy': 'dluhy' }[n.kategorie] or 'penize')) }}</span>
-  <h{{ uroven }} class="kar-nazev">{{ n.nazev }}</h{{ uroven }}>
-  <span class="kar-otazka">{{ n.otazka or n.perex }}</span>
-  <span class="kar-kat">{{ dole }}{% if not aktivni %} · připravujeme{% endif %}</span>
-{%- if aktivni %}
-</a>
-{%- else %}
-</div>
-{%- endif %}
+<article class="tool-card{% if not aktivni %} tool-card-soon{% endif %}">
+  <svg class="tool-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><use href="{{ ('/img/sprite.svg#' + (n.ilustrace or 'nastroj-obecny')) | url }}"/></svg>
+  <div>
+    <h{{ uroven }}>{% if aktivni %}<a href="{{ n.url | url }}">{{ n.nazev }}</a>{% else %}{{ n.nazev }}{% endif %}</h{{ uroven }}>
+    <div class="tool-meta">
+      <span class="tag">{{ n.typ }}</span>
+      {% if not aktivni %}{{ stitek({ typ: 'pripravujeme' }) }}{% endif %}
+      {% if n.novinka2027 %}{{ stitek({ typ: 'nove' }) }}{% endif %}
+    </div>
+    <p>{{ n.perex }}</p>
+    {% if p.stitky and n.stitky and n.stitky.length %}
+    <ul class="tool-tags" aria-label="Štítky">{% for t in n.stitky %}<li class="tag">{{ t }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if n.termin %}<p class="tool-when">{{ ikona('ikona-kalendar') }}{{ n.termin }}</p>{% endif %}
+    {% if aktivni %}
+    <span class="tool-cta" aria-hidden="true">{{ n.cta or ('Projít otázky' if n.typ == 'průvodce' else 'Spočítat') }} {{ ikona('ikona-sipka') }}</span>
+    {% else %}
+    <p class="small muted mb-0">Na nástroji pracujeme. Zatím nikam nevede.</p>
+    {% endif %}
+  </div>
+</article>
 {% endmacro %}
 
 {% macro situace(s) %}
-<a class="situ" href="{{ (s.url or ('/hledat/#situace-' + s.slug)) | url }}">
-  <span class="situ-name">{{ s.nazev }}</span><span class="situ-sub">{{ s.popis }}</span>
+<a class="situ{% if s.citlive %} situ-debt{% endif %}" href="{{ (s.url or ('/hledat/#situace-' + s.slug)) | url }}">
+  {{ ikona(s.ikona, 'situ-ico') }}
+  <span><span class="situ-name">{{ s.nazev }}</span><span class="situ-sub">{{ s.popis }}</span></span>
+  <span class="situ-go">{{ ikona('ikona-sipka') }}</span>
 </a>
 {% endmacro %}
 
 {% macro kategorie_dlazdice(p) %}
-<a class="cat" href="{{ p.url | url }}"><strong>{{ p.nazev }}</strong><span>{{ p.popis }}</span></a>
-{% endmacro %}
-
-{% macro termin(t, nastroje) %}
-{%- set n = nastroje | najdiNastroj(t.nastroj) -%}
-<li class="termin na-svetlem-jantaru" data-termin="{{ t.do }}">
-  <strong class="termin-datum">{{ t.datum }}</strong>
-  <p>{{ t.text }}</p>
-  {% if n and n.stav == 'aktivni' %}<a href="{{ n.url | url }}">{{ n.nazev }}</a>{% endif %}
-</li>
+<a class="cat" href="{{ p.url | url }}">
+  {{ ikona(p.ikona) }}
+  <span><strong>{{ p.nazev }}</strong><span>{{ p.popis }}</span></span>
+</a>
 {% endmacro %}
 
 {% macro zmena_2027(z, nastroje, p = {}) %}
 {%- set uroven = p.uroven or 3 -%}
 {%- set n = nastroje | najdiNastroj(z.nastroj) -%}
 <li class="change" id="{{ z.id }}">
-  <p class="change-date">{{ z.datum }}</p>
+  <p class="change-date">{{ ikona('ikona-kalendar') }}{{ z.datum }}</p>
   <h{{ uroven }}>{{ z.titulek }}</h{{ uroven }}>
   <p>{{ z.text }}</p>
   <div class="change-foot">
@@ -97,12 +93,12 @@
 {%- set uroven = p.uroven or 2 -%}
 {%- if idcka and idcka.length %}
 <section class="section-tight" aria-labelledby="souvisi-nadpis">
-  <h{{ uroven }} id="souvisi-nadpis">{{ p.nadpis or ('Co dál? Mohlo by se vám hodit' if p.vykani else 'Co dál? Mohlo by se ti hodit') }}</h{{ uroven }}>
-  <ul class="nastroje-mrizka">
+  <h{{ uroven }} id="souvisi-nadpis" class="h-xl">{{ p.nadpis or ('Co dál? Mohlo by se vám hodit' if p.vykani else 'Co dál? Mohlo by se ti hodit') }}</h{{ uroven }}>
+  <ul class="tool-grid">
     {%- for id in idcka %}
     {%- set n = nastroje | najdiNastroj(id) %}
     {%- if n %}
-    <li>{{ karta_nastroje(n, { uroven: uroven + 1, kategorie: p.kategorie }) }}</li>
+    <li>{{ karta_nastroje(n, { uroven: uroven + 1 }) }}</li>
     {%- endif %}
     {%- endfor %}
   </ul>

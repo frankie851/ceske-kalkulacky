@@ -37,16 +37,15 @@ aktivní verze) – záznam tam můžeš smazat.
   "url": "/penize/plan48/", "poradi": 1,
   "perex": "…tykání, rodově neutrálně…", "otazka": "Otázka v bublině nahoře",
   "stitky": ["penzijko", "DIP"], "termin": "Vklady do 31. 12. 2026" | null,
-  "novinka2027": true, "cta": "Pojďme na to",
+  "novinka2027": true, "ilustrace": "nastroj-plan48", "cta": "Pojďme na to",
   "souvisi": ["penzijko-kompas", "zdanim-to"],
   "zalozky": [{ "id": "osvc-2027", "nazev": "OSVČ 2027", "url": "/dane-podnikani/mam-eet/osvc-2027/",
                 "perex": "…", "stitky": ["…"], "typ": "kalkulačka" }]
 }
 ```
 
-Karta nástroje i stránka nástroje ukazují ikonu kategorie (`kategorie-penize`, `kategorie-dane`,
-`kategorie-bydleni`, `kategorie-prace`, `kategorie-dluhy` ve `src/img/sprite.svg`). Nástroj vlastní
-ilustraci nemá, vzhled „Přehled“ ilustrace nepoužívá.
+`ilustrace` je id symbolu ve `src/img/sprite.svg` (`nastroj-plan48`, `nastroj-mam-eet`,
+`nastroj-penzijko-kompas`, `nastroj-zdanim-to`, `nastroj-inflace`, `nastroj-obecny`).
 
 **Nezveřejněný nástroj.** `"skryty": true` v `nastroj.json` znamená, že běžný build stránky
 nástroje nevytvoří a nástroj se chová jako „Připravujeme“. Teď žádný skrytý nástroj není.
@@ -165,25 +164,23 @@ popsané v komentáři na začátku každého souboru. Přehled:
 | --- | --- | --- |
 | ikona.njk | `ikona(id, trida, titulek)` | id symbolu ve spritu |
 | stitky.njk | `stitek({ typ, text, datum, li })` | typ: overeno, nove, kalendar, pripravujeme, plain a stavy pravidel plati, schvaleno, navrh, predbezne, odvozeno, nejasne, neovereno (filtr `stavStitek`) |
-| rozvrzeni.njk | `hlavicka_stranky({ cesta, nad, nadpis, otazka, lead, stitky, trida })` + `{% call %}`, `zalozky({ polozky, url })`, `hlavicka`, `paticka` | petrolový pás stránky se volá mimo `.wrap`, obsah pak jde do `<div class="wrap obsah">`; layout nástroje to dělá sám |
-| karty.njk | `karta_nastroje(n, { uroven, kategorie, podle })`, `situace(s)`, `kategorie_dlazdice({…})`, `termin(t, nastroje)`, `zmena_2027(z, nastroje)`, `souvisi(idcka, nastroje, { nadpis, kategorie })` | karta nástroje je celá jeden odkaz |
-| formular.njk | `pole({ id, label, hodnota, jednotka, napoveda, chyba, chybaMisto, moznosti, typ, inputmode, posuvnik: { min, max, krok }, siroke })` | chyba → `.is-error`, `aria-invalid`, `.error-msg` s `role="alert"` (id `<id>-chyba`); nápověda id `<id>-napoveda`; posuvník potřebuje skript `/js/posuvnik.js` |
+| rozvrzeni.njk | `drobecky(polozky)`, `hlavicka_stranky({…})`, `zalozky({ polozky, url })`, `hlavicka`, `paticka` | layouty je volají samy |
+| karty.njk | `karta_nastroje(n, { uroven, stitky })`, `situace(s)`, `kategorie_dlazdice({…})`, `zmena_2027(z, nastroje)`, `souvisi(idcka, nastroje, { nadpis })` | |
+| formular.njk | `pole({ id, label, hodnota, jednotka, napoveda, chyba, chybaMisto, moznosti, typ, inputmode })` | chyba → `.is-error`, `aria-invalid`, `.error-msg` (id `<id>-chyba`); nápověda id `<id>-napoveda` |
 | | `segmenty({ id, nazev, legenda, moznosti: [{ hodnota, text, vybrano }], napoveda })` | rádia jako pilulky; id rádia `<id>-<hodnota>` |
 | | `volby({ id, nazev, legenda, typ: 'checkbox'\|'radio', moznosti, napoveda, otazka })` | velké dlaždice `.options` |
 | | `krokovac({ kroky, aktualni, varianta: 'bubliny'\|'pruh' })` | `aria-current="step"` |
 | | `krok({ cislo, titulek, shrnuti, otevreny, hotovo })` + `{% call %}` | `details.step` |
-| vysledky.njk | `vysledek({ id, kicker, nadpis, verdikt, cislo, dlouhe, popis, vysvetleni, ukazka })` + `{% call %}` | JS mění `[data-vysledek-cislo]`, `[data-vysledek-popis]`, `[data-vysledek-vysvetleni]` |
+| vysledky.njk | `vysledek({ id, kicker, nadpis, verdikt, cislo, popis, vysvetleni, ilustrace, ilustraceSvg, ukazka })` + `{% call %}` | JS mění `[data-vysledek-cislo]`, `[data-vysledek-popis]`, `[data-vysledek-vysvetleni]` |
 | | `statistiky([{ hodnota, popis, zvyraznit }])` | |
 | | `tabulka({ caption, popisek, sloupce, radky, vpravo, stack, zvyraznit, poznamka })` | první buňka řádku = `th scope="row"` |
 | | `kontrolni_seznam({ id, polozky: [{ ukol, termin, typ: 'hard'\|'doporuceny', zdroj }] })` | |
 | | `lepiva_lista({ cislo, popis, cil, text })` | viz níže |
 | obsah.njk | `zdroje({ zdroje, nadpis, overeno })`, `upozorneni({ typ, titulek, text })` + `{% call %}`, `pomoc_dluhy({ pomoc, varianta, … })` | typy upozornění: poradenstvi, info, navrh, varovani |
 
-Hotové třídy, které můžeš použít přímo: `.calc-layout` (`.calc-side` = bílá karta formuláře,
-`.calc-main` = panel výsledku `.result`, pod ním doporučení `.todo` a další karty; od 920 px dva stejné
-sloupce, karta s viditelnou tabulkou jde přes celou šířku), `.info-karty` (řada karet pod tím,
-`.karta-siroka` zabere dva sloupce), `.card`, `.card-draft`, `.card-head`, `.quiz`, `.quiz-actions`, `.form-actions`, `.btn .btn-primary
-.btn-ghost .btn-big`, `.todo` (jantarové doporučení), `.reasons`, `.watch`, `.split`, `.scenario`,
+Hotové třídy z prototypu B, které můžeš použít přímo: `.calc-layout` (`.calc-side` + `.calc-main`),
+`.card`, `.card-draft`, `.card-head`, `.quiz`, `.quiz-actions`, `.form-actions`, `.btn .btn-primary
+.btn-ghost .btn-big`, `.todo` (krok do konce roku), `.reasons`, `.watch`, `.split`, `.scenario`,
 `.done-steps`, `.note`, `.table-note`, `.verdict`, `.sr-only`, `.num` (nezalomit částku).
 
 ## 5. Lepivá lišta s výsledkem (mobil)
@@ -238,12 +235,8 @@ Pro stovky bodů (Spot, nebo fix?) body předem zjednoduš, `graf-bod` se kresl�
   **Sekce Dluhy vyká.**
 - Bez reklam a affiliate odkazů. Nic neukládej do `localStorage` (kromě volby režimu, kterou
   řeší `tema.js`); u Dluhů ani do URL.
-- Barvy jen z tokenů (`var(--c-…)`), styly patří do `src/css/main.css` do
-  příslušné vrstvy (`komponenty` nebo `stranky`). Zlomy: 560, 640, 760, 920 px.
-- Plochy s vlastní barvou (`.pas`, `.result`, `.lepiva-lista`, `.todo`, `.termin`, nebo třída
-  `.na-petrolu`, `.na-jantaru`, `.na-svetlem-jantaru`) si tokeny přepisují samy. Styl nástroje proto
-  nepíše barvy „pro tmavý panel“, jen dál používá `var(--c-text)`, `var(--c-surface-2)` atd.
-- Žádné ilustrace, žádné stíny (kromě karty nástroje pod myší), tloušťka písma nejvýš 800 u nadpisů a čísel.
+- Barvy jen z tokenů (`var(--c-…)`, `var(--il-…)`), styly patří do `src/css/main.css` do
+  příslušné vrstvy (`komponenty` nebo `stranky`). Zlomy: 560, 760, 1040 px.
 - Cílové plochy ≥ 24 px (tlačítka 48 px), viditelný fokus, `label` u každého pole.
 - Kontrola: `npm run build`, `npm test`, a Puppeteer + axe: 0 serious/critical ve světlém
   i tmavém režimu, nic nepřetéká na 360 px, žádné chyby v konzoli (CSP).

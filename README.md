@@ -1,8 +1,7 @@
 # Spočítáno
 
 Kalkulačky a průvodci podle českých pravidel (pracovní název **Spočítáno**). Statický web
-v [Eleventy 3](https://www.11ty.dev/), vzhled „Přehled“ (petrolový pás, karty nástrojů, písmo Manrope;
-viz [rozhodnutí](docs/rozhodnuti.md)). Výpočty běží
+v [Eleventy 3](https://www.11ty.dev/), design varianty B „Přátelský průvodce“. Výpočty běží
 jen v prohlížeči. Web nic neukládá ani neodesílá (kromě volby světlého/tmavého režimu
 v `localStorage`). Písma jsou hostovaná přímo na webu a web nevolá žádné cizí domény.
 
@@ -79,7 +78,7 @@ PATH_PREFIX=/ceske-kalkulacky/ npm run kontrola
 | --- | --- |
 | `src/` | zdroj webu: stránky (`*.njk`), data (`_data/`), layouty a makra (`_includes/`), CSS, JS, obrázky |
 | `src/nastroje/<id>/` | jeden nástroj: `nastroj.json`, `rules.json`, výpočetní moduly, testy (`test/`), stránky a klientský JS |
-| `src/js/` | sdílené moduly: `format.js`, `graf.js` (SVG grafy), `hledani.js`, `prehled.js` (hledání a filtr na úvodu), `posuvnik.js`, `tema.js` |
+| `src/js/` | sdílené moduly: `format.js`, `graf.js` (SVG grafy), `hledani.js`, `tema.js` |
 | `test/sdilene/`, `test/e2e/` | testy sdílených modulů, konzistence mezi nástroji a e2e testy |
 | `tools/kontroly/` | kontroly webu a návrhů, Lighthouse, statický server |
 | `docs/` | zadání, informační architektura, rozhodnutí, návod [jak přidat nástroj](docs/jak-pridat-nastroj.md) |

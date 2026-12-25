@@ -3,18 +3,22 @@ permalink: /co-se-meni-2027/
 title: Co se mění v roce 2027
 description: EET 2.0, Lepší penzijko, paušální daň, sleva na studenta a školkovné, svátky. U každé změny zdroj a stav.
 ---
-{%- from "komponenty/rozvrzeni.njk" import hlavicka_stranky -%}
+{%- from "komponenty/rozvrzeni.njk" import drobecky, hlavicka_stranky -%}
 {%- from "komponenty/karty.njk" import zmena_2027 -%}
 {%- from "komponenty/stitky.njk" import stitek -%}
 {%- from "komponenty/obsah.njk" import upozorneni -%}
-{{ hlavicka_stranky({
-  nad: 'Ať tě nic nepřekvapí',
-  nadpis: 'Co se mění v roce 2027',
-  lead: 'Pět změn, o kterých je dobré vědět. U každé najdeš zdroj, odkaz do nástroje a jestli už platí, nebo je to zatím jen návrh.'
-}) }}
-<div class="wrap obsah">
+<div class="wrap">
+  {{ drobecky([{ nazev: 'Úvod', url: '/' }, { nazev: 'Co se mění v roce 2027' }]) }}
+  {{ hlavicka_stranky({
+    eyebrow: 'Ať tě nic nepřekvapí',
+    nadpis: 'Co se mění v roce 2027',
+    lead: 'Pět změn, o kterých je dobré vědět. U každé najdeš zdroj, odkaz do nástroje a jestli už platí, nebo je to zatím jen návrh.',
+    ilustrace: 'kategorie-2027',
+    ilustraceViewBox: '0 0 64 64'
+  }) }}
+
   <section class="card" aria-labelledby="stavy-nadpis">
-    <h2 id="stavy-nadpis">Jak číst štítky</h2>
+    <h2 id="stavy-nadpis" class="h-lg">Jak číst štítky</h2>
     <ul class="legenda">
       <li>{{ stitek('schvaleno' | stavStitek) }}<span>Změna je ve schváleném zákoně nebo vyhlášce.</span></li>
       <li>{{ stitek('navrh' | stavStitek) }}<span>Zatím jen návrh. Může se ještě změnit nebo vůbec neprojít.</span></li>
@@ -22,7 +26,7 @@ description: EET 2.0, Lepší penzijko, paušální daň, sleva na studenta a š
     </ul>
   </section>
 
-  <section class="mt-5" aria-labelledby="zmeny-nadpis">
+  <section class="section" aria-labelledby="zmeny-nadpis">
     <h2 id="zmeny-nadpis" class="sr-only">Seznam změn</h2>
     <ul class="changes">
       {%- for z in zmeny2027 %}
@@ -31,5 +35,5 @@ description: EET 2.0, Lepší penzijko, paušální daň, sleva na studenta a š
     </ul>
   </section>
 
-  <div class="mt-5">{{ upozorneni() }}</div>
+  {{ upozorneni() }}
 </div>

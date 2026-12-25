@@ -94,8 +94,6 @@ test('předvolba „Dům s tepelným čerpadlem“ načte jinou třídu TDD jen 
   const pozadavky = [];
   page.on('request', (r) => pozadavky.push(r.url()));
   const tc = pravidla.predvolby.find((p) => p.id === 'tc');
-  // Na mobilu může volbu u spodního okraje překrýt lepivá lišta s výsledkem, proto ji nejdřív posuneme doprostřed.
-  await page.$eval('label[for="predvolba-3"]', (el) => el.scrollIntoView({ block: 'center' }));
   await page.click('label[for="predvolba-3"]');
   await spocitano(page);
   const o = ocekavej({ sazba: tc.sazba, mwh: tc.mwh, jistic: tc.jistic });

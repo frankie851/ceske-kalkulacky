@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { skladanyPruh, prstenec, caroveGrafy, sloupcovyGraf, tabulkaDat, hezkeDeleni, esc } from '../../src/js/graf.js';
+import { skladanyPruh, caroveGrafy, sloupcovyGraf, tabulkaDat, hezkeDeleni, esc } from '../../src/js/graf.js';
 import { kc, NBSP } from '../../src/js/format.js';
 
 const bezBarev = (svg) => {
@@ -120,45 +120,4 @@ test('tabulkaDat: caption, záhlaví a formát čísel', () => {
 test('esc', () => {
   assert.equal(esc(`<a href="x">'&'</a>`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');
   assert.equal(esc(null), '');
-});
-
-test('prstenec: díly podle podílu na limitu, součet uprostřed, legenda se zbytkem', () => {
-  const html = prstenec({
-    titulek: 'Jak máš využitý limit 48 000 Kč',
-    polozky: [
-      { nazev: 'Penzijko (DPS)', hodnota: 15600, trida: 'graf-rada-1' },
-      { nazev: 'DIP', hodnota: 0, trida: 'graf-rada-2' },
-      { nazev: 'Životní pojištění', hodnota: 30000, trida: 'graf-rada-3' },
-    ],
-    limit: 48000,
-    id: 'limit',
-  });
-  assert.match(html, /^<figure class="graf graf-prstenec">/);
-  assert.match(html, /role="img"/);
-  assert.match(html, /aria-labelledby="limit-t limit-d"/);
-  assert.match(html, /viewBox="0 0 190 190"/);
-  // průměr 190: poloměr středu čáry 80 + polovina tloušťky 24 = 92, do 95 zbývá okraj
-  assert.match(html, /<circle class="graf-prstenec-stopa" cx="95" cy="95" r="80" stroke-width="24" pathLength="100"\/>/);
-  // nulová položka nemá díl, ale v legendě zůstává
-  assert.equal((html.match(/class="graf-prstenec-dil"/g) || []).length, 2);
-  assert.match(html, /stroke-dasharray="32\.5 67\.5" stroke-dashoffset="0"/);
-  assert.match(html, /stroke-dasharray="62\.5 37\.5" stroke-dashoffset="-32\.5"/);
-  assert.ok(html.includes(`<strong>${kc(45600)}</strong><span>z ${kc(48000)}</span>`));
-  assert.match(html, /graf-prstenec-stred" aria-hidden="true"/);
-  assert.equal((html.match(/<li/g) || []).length, 4);
-  assert.ok(html.includes(`<span>DIP</span> <b>${kc(0)}</b>`));
-  assert.ok(html.includes(`<span>Volné místo v limitu</span> <b>${kc(2400)}</b>`));
-  assert.ok(html.includes(`volné místo v limitu ${kc(2400)}. Limit ${kc(48000)}.`));
-  bezBarev(html);
-});
-
-test('prstenec: překročený limit nepřeteče přes celý kruh, bez limitu chybí řádek zbytku', () => {
-  const pres = prstenec({ titulek: 'T', polozky: [{ nazev: 'A', hodnota: 40000 }, { nazev: 'B', hodnota: 40000 }], limit: 48000 });
-  assert.match(pres, /stroke-dasharray="50 50" stroke-dashoffset="0"/);
-  assert.match(pres, /stroke-dasharray="50 50" stroke-dashoffset="-50"/);
-  assert.ok(pres.includes(`<b>${kc(0)}</b></li></ul>`));
-  const bez = prstenec({ titulek: 'T', polozky: [{ nazev: 'A', hodnota: 10, trida: 'evil" onload="x' }] });
-  assert.ok(!bez.includes('onload'));
-  assert.ok(!bez.includes('graf-legenda-zbyva'));
-  assert.ok(!bez.includes('<span>z '));
 });
