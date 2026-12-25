@@ -1,7 +1,7 @@
 {
-  "datum": "2026-11-07T21:22:50.054Z",
+  "datum": "2026-12-25T04:46:07.191Z",
   "prefix": "/ceske-kalkulacky/",
-  "stranek": 29,
+  "stranek": 31,
   "chyb": 0,
   "stranky": [
     {
@@ -70,6 +70,14 @@
     },
     {
       "stranka": "/penize/",
+      "chyby": []
+    },
+    {
+      "stranka": "/penize/dac8-zrcadlo/",
+      "chyby": []
+    },
+    {
+      "stranka": "/penize/hlidac-casoveho-testu/",
       "chyby": []
     },
     {

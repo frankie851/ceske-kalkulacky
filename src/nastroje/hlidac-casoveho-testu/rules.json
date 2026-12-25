@@ -36,6 +36,7 @@
   "prodejNaHrane": {
     "stav": "odvozeno",
     "poznamka": "Naše doporučení z toho, že u cenných papírů rozhoduje den vypořádání. Počet dní rezervy je ve společných pravidlech se Zdaním to?.",
-    "text": "Datum osvobození bereme podle dne obchodu z výpisu. U akcií a ETF ale rozhoduje den připsání na účet, který bývá o den až dva později u nákupu i u prodeje. Těsně po datu osvobození proto pár dní počkej."
+    "text": "Datum osvobození bereme podle dne obchodu z výpisu. U akcií a ETF ale rozhoduje den připsání na účet, který bývá o den až dva později u nákupu i u prodeje. Těsně po datu osvobození proto pár dní počkej.",
+    "textKrypto": "Datum osvobození bereme podle dne z výpisu. Burzy často uvádějí čas ve světovém čase (UTC) a úřad neříká, podle kterého pásma se den určuje. Den nákupu se tak může o den lišit. Těsně po datu osvobození proto pár dní počkej."
   }
 }

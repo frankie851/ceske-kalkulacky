@@ -12,7 +12,7 @@ const cti = (cesta) => fs.readFileSync(new URL(cesta, import.meta.url), 'utf8');
 
 export const UKAZKA_NAZEV = 'ukazka.csv';
 
-export function pripravUkazku({ zdanimTo = '/penize/zdanim-to/' } = {}) {
+export function pripravUkazku({ zdanimTo = '../zdanim-to/' } = {}) {
   const dane = JSON.parse(cti('../../src/nastroje/zdanim-to/rules.json'));
   const vypisy = JSON.parse(cti('../../src/js/vypisy/pravidla.json'));
   const zmeny = JSON.parse(cti('../../src/_data/zmeny2027.json'));

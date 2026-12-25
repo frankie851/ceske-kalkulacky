@@ -129,8 +129,41 @@ export function navrhniMapovani(hlavicka, radky = []) {
 }
 
 /** Co v mapování ještě chybí, aby šel soubor převést (texty pro uživatele). */
-export function chybyMapovani(mapovani) {
+const CISELNA_POLE = ['mnozstvi', 'protihodnota', 'cenaZaKus', 'poplatek', 'hodnota'];
+// Jeden oddělovač a za ním přesně tři číslice: „45,000“ je čtyřicet pět, nebo čtyřicet pět tisíc?
+// (Číslo začínající nulou, např. 0,001, je vždy desetinné.)
+const DVOJZNACNE = /^[^\d]*[1-9]\d{0,2}[.,]\d{3}\D*$/;
+
+/**
+ * Čísla ve sloupcích s čísly, která jdou číst dvěma způsoby, když není jasná desetinná značka.
+ * Špatný odhad by znamenal tisíckrát jinou částku, proto se na ně průvodce zeptá.
+ * @returns {string[]} až tři příklady; prázdné pole = není co řešit
+ */
+export function nejednoznacnaCisla(tabulka, mapovani) {
+  if (mapovani.desetinna === ',' || mapovani.desetinna === '.') return [];
+  const nalezena = new Set();
+  for (const pole of CISELNA_POLE) {
+    const i = tabulka.hlavicka.indexOf(mapovani.sloupce[pole]);
+    if (i < 0) continue;
+    for (const r of tabulka.radky) {
+      const h = String(r.bunky[i] ?? '').trim();
+      if (DVOJZNACNE.test(h)) nalezena.add(h);
+      if (nalezena.size >= 3) return [...nalezena];
+    }
+  }
+  return [...nalezena];
+}
+
+/**
+ * @param {object} mapovani
+ * @param {object} [tabulka] – když je, zkontrolují se i čísla, která jdou číst dvěma způsoby
+ */
+export function chybyMapovani(mapovani, tabulka = null) {
   const chyby = [];
+  const dvojznacna = tabulka ? nejednoznacnaCisla(tabulka, mapovani) : [];
+  if (dvojznacna.length) {
+    chyby.push(`Čísla jako ${dvojznacna.map((h) => `„${h}“`).join(', ')} jdou přečíst dvěma způsoby (s desetinnou čárkou, nebo s oddělovačem tisíců). Vyber dole desetinnou značku.`);
+  }
   for (const [pole, def] of Object.entries(POLE)) if (def.povinne && !mapovani.sloupce[pole]) chyby.push(`Vyber sloupec pro: ${def.nazev}.`);
   if (!mapovani.sloupce.mena && !mapovani.pevne.mena && (mapovani.sloupce.protihodnota || mapovani.sloupce.cenaZaKus)) {
     chyby.push('Vyber sloupec s měnou protihodnoty, nebo napiš jednu měnu pro celý soubor.');
@@ -410,6 +443,12 @@ export function nactiSoubor(soubor, { format, mapovani, platforma } = {}) {
     if (!pouzity) {
       const tabulka = nactiTabulku(text);
       return { stav: 'mapovani', tabulka, navrh: { ...navrhniMapovani(tabulka.hlavicka, tabulka.radky), oddelovac: tabulka.oddelovac, hlavickaRadek: 0 } };
+    }
+    if (pouzity.id === 'sablona') {
+      // Šablona s čísly, která jdou číst dvěma způsoby (100.000): neodhadujeme, zeptáme se v průvodci.
+      const tabulka = nactiTabulku(text);
+      const navrh = { ...mapovaniSablony(tabulka.hlavicka, tabulka.radky), oddelovac: tabulka.oddelovac, hlavickaRadek: 0 };
+      if (nejednoznacnaCisla(tabulka, navrh).length) return { stav: 'mapovani', tabulka, navrh };
     }
     vysledek = pouzity.preved(text);
   }

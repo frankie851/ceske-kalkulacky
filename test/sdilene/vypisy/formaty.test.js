@@ -185,3 +185,44 @@ test('každý přednastavený formát má vzorový soubor, popis a u formátů p
     }
   }
 });
+
+/* ---------- Čísla, která jdou číst dvěma způsoby ---------- */
+
+test('číslo „45,000“ bez dalšího vodítka: průvodce neodhaduje a chce desetinnou značku', async () => {
+  const { nejednoznacnaCisla, chybyMapovani, navrhniMapovani } = await import('../../../src/js/vypisy/formaty.js');
+  const { nactiTabulku } = await import('../../../src/js/vypisy/csv.js');
+  const t = nactiTabulku('Date,Type,Asset,Amount,Total,Currency\n2026-01-05,BUY,XYZ,"1,234","45,000",USD\n');
+  const navrh = navrhniMapovani(t.hlavicka, t.radky);
+  navrh.sloupce = { ...navrh.sloupce, datum: 'Date', typ: 'Type', aktivum: 'Asset', mnozstvi: 'Amount', protihodnota: 'Total', mena: 'Currency' };
+  navrh.typy = { BUY: 'nakup' };
+  assert.equal(navrh.desetinna, 'auto');
+  assert.deepEqual(nejednoznacnaCisla(t, navrh), ['1,234', '45,000']);
+  assert.match(chybyMapovani(navrh, t).join(' '), /„1,234“, „45,000“ jdou přečíst dvěma způsoby/);
+  // Po výběru desetinné značky chyba zmizí a čísla se čtou podle ní
+  assert.deepEqual(chybyMapovani({ ...navrh, desetinna: '.' }, t), []);
+  const us = nactiSoubor({ nazev: 'us.csv', text: 'Date,Type,Asset,Amount,Total,Currency\n2026-01-05,BUY,XYZ,"1,234","45,000",USD\n' }, { mapovani: { ...navrh, desetinna: '.' } });
+  assert.deepEqual([us.transakce[0].mnozstvi, us.transakce[0].protihodnota], [1234, 45000]);
+  const cz = nactiSoubor({ nazev: 'cz.csv', text: 'Date,Type,Asset,Amount,Total,Currency\n2026-01-05,BUY,XYZ,"1,234","45,000",USD\n' }, { mapovani: { ...navrh, desetinna: ',' } });
+  assert.deepEqual([cz.transakce[0].mnozstvi, cz.transakce[0].protihodnota], [1.234, 45]);
+});
+
+test('číslo začínající nulou (0,001) a číslo s jasnou desetinnou částí dvojznačné nejsou', async () => {
+  const { nejednoznacnaCisla, navrhniMapovani } = await import('../../../src/js/vypisy/formaty.js');
+  const { nactiTabulku } = await import('../../../src/js/vypisy/csv.js');
+  const t = nactiTabulku('datum;typ;aktivum;mnozstvi;protihodnota;mena\n2026-01-05;nakup;BTC;0,001;2500;CZK\n2026-01-06;nakup;BTC;0,015;37500,50;CZK\n');
+  const navrh = navrhniMapovani(t.hlavicka, t.radky);
+  assert.equal(navrh.desetinna, ',');
+  assert.deepEqual(nejednoznacnaCisla(t, navrh), []);
+  assert.deepEqual(nejednoznacnaCisla(t, { ...navrh, desetinna: 'auto' }), []);
+});
+
+test('šablona s částkou „100.000“ se nenačte naslepo: vrátí se do průvodce', () => {
+  const text = 'datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;poplatek;mena_poplatku;hodnota;mena_hodnoty;platforma;poznamka\n'
+    + '2026-03-01;nakup;krypto;BTC;1;100.000;CZK;;;;;X;\n';
+  const v = nactiSoubor({ nazev: 's.csv', text });
+  assert.equal(v.stav, 'mapovani');
+  assert.equal(v.navrh.jeSablona, true);
+  // Uživatel řekne, že desetinná je čárka → tečka je oddělovač tisíců → 100 000 Kč
+  const hotovo = nactiSoubor({ nazev: 's.csv', text }, { mapovani: { ...v.navrh, desetinna: ',' } });
+  assert.equal(hotovo.transakce[0].protihodnota, 100000);
+});

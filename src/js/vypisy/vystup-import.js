@@ -24,7 +24,7 @@ export function souboryHtml(v, { ukazka = false } = {}) {
   const radky = v.soubory.map((s, i) => {
     const odebrat = `<button type="button" class="btn btn-ghost vy-male" data-akce="odebrat-soubor" data-i="${i}">Odebrat<span class="sr-only"> soubor ${esc(s.nazev)}</span></button>`;
     if (s.cekaNaMapovani) {
-      return `<li class="vy-soubor vy-soubor-ceka"><span><strong>${esc(s.nazev)}</strong><span class="vy-soubor-info">Formát jsme nepoznali. Níže urči, co je který sloupec.</span></span>${odebrat}</li>`;
+      return `<li class="vy-soubor vy-soubor-ceka"><span><strong>${esc(s.nazev)}</strong><span class="vy-soubor-info">Ještě není načtený. Níže potvrď, co je který sloupec.</span></span>${odebrat}</li>`;
     }
     const casti = [pocet(s.transakci, 'transakce', 'transakce', 'transakcí')];
     if (s.nerozpoznano) casti.push(`<strong class="vy-pozor">${pocet(s.nerozpoznano, 'nerozpoznaný řádek', 'nerozpoznané řádky', 'nerozpoznaných řádků')}</strong>`);
@@ -57,7 +57,7 @@ function radkySouboru(polozky) {
  * @param {object} stav – stav stránky (kvůli rozhodnutím, povahám a doplněným hodnotám)
  * @param {{ vypisy: object, zdanimTo: string }} kontext – pravidla.json, adresa kalkulačky Zdaním to?
  */
-export function kontrolaHtml(v, stav, { vypisy, zdanimTo = '/penize/zdanim-to/' }) {
+export function kontrolaHtml(v, stav, { vypisy, zdanimTo = '../zdanim-to/' }) {
   if (v.prazdne && !v.nerozpoznane.length && !v.vynechane.length) {
     return '<p class="muted vy-prazdne">Až nahraješ výpis, ukáže se tu, co se nepodařilo přečíst a co je potřeba doplnit.</p>';
   }
@@ -69,6 +69,16 @@ export function kontrolaHtml(v, stav, { vypisy, zdanimTo = '/penize/zdanim-to/' 
       id: 'nerozpoznane', nadpis: 'Nerozpoznané řádky', n: v.nerozpoznane.length, otevreno: true, ton: 'pozor',
       obsah: '<p>Těmhle řádkům nástroj nerozumí, proto je <strong>nepočítá</strong>. Když je mezi nimi nákup nebo prodej, výsledek nesedí. Oprav je ve výpisu, nebo je zadej přes vzorovou šablonu.</p>'
         + radkySouboru(v.nerozpoznane),
+    }));
+  }
+
+  if (p.duplicity.length) {
+    const soubory = [...new Set(p.duplicity.flatMap((d) => d.soubory))];
+    bloky.push(blok({
+      id: 'duplicity', nadpis: 'Stejné transakce ve víc souborech', n: p.duplicity.length, otevreno: true, ton: 'pozor',
+      obsah: `<p>${pocet(p.duplicity.length, 'transakce je', 'transakce jsou', 'transakcí je')} úplně stejných ve víc souborech (${soubory.map(esc).join(', ')}). Vypadá to na tentýž výpis nahraný dvakrát nebo na výpisy, které se překrývají. <strong>Počítáme je tolikrát, kolikrát jsou nahrané</strong>, výsledek proto nejspíš nesedí. Odeber jeden ze souborů, nebo překrývající se řádky z jednoho smaž.</p>`
+        + seznam(p.duplicity.slice(0, 20).map((d) => `${popisTransakce(d.transakce)}<span class="vy-radek-duvod">${d.pocet}× v souborech: ${d.soubory.map(esc).join(', ')}</span>`), 'vy-seznam')
+        + (p.duplicity.length > 20 ? `<p class="small muted">A dalších ${cislo(p.duplicity.length - 20)}.</p>` : ''),
     }));
   }
 
@@ -264,10 +274,12 @@ export function mapovaniHtml(soubor, i) {
     + `<span class="input input-select"><select id="${id(`typ-${j}`)}" data-map-typ="${esc(hodnota)}">${moznost('', 'Vyber', !typ)}`
     + `${Object.entries(TYPY).map(([k, d]) => moznost(k, d.nazev, typ === k)).join('')}${moznost('preskocit', 'Přeskočit (na daň nemá vliv)', typ === 'preskocit')}</select></span></div>`);
   const nahled = t.radky.slice(0, 3).map((r) => `<tr>${t.hlavicka.map((_, k) => `<td>${esc(r.bunky[k] ?? '')}</td>`).join('')}</tr>`).join('');
-  const chyby = chybyMapovani(n);
+  const chyby = chybyMapovani(n, t);
   return `<section class="vy-mapovani" aria-labelledby="${id('nadpis')}" data-map="${i}">`
     + `<h3 id="${id('nadpis')}">Urči sloupce: ${esc(soubor.nazev)}</h3>`
-    + '<p class="small">Formát souboru jsme nepoznali. Sloupce jsme zkusili odhadnout podle názvů. Zkontroluj je, oprav a potvrď.</p>'
+    + (n.jeSablona
+      ? '<p class="small">Šablonu jsme poznali, ale některá čísla jdou přečíst dvěma způsoby. Vyber dole desetinnou značku a potvrď.</p>'
+      : '<p class="small">Formát souboru jsme nepoznali. Sloupce jsme zkusili odhadnout podle názvů. Zkontroluj je, oprav a potvrď.</p>')
     + `<div class="table-wrap vy-nahled" role="region" aria-label="Náhled souboru ${esc(soubor.nazev)}" tabindex="0"><table><caption>Prvních ${Math.min(3, t.radky.length)} řádků souboru</caption>`
     + `<thead><tr>${t.hlavicka.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${nahled}</tbody></table></div>`
     + `<div class="vy-map-mrizka">${pole.join('')}</div>`

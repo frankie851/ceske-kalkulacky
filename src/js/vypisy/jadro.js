@@ -100,6 +100,19 @@ export function spocitej(stav, { kurzy, vypisy }) {
     vyberyBezParu: ocenene.filter((t) => (t.typ === 'vyber' || t.typ === 'prevod-ven') && krypto(t) && !vParu.has(t.id)),
     vkladyBezParu: ocenene.filter((t) => t.typ === 'vklad' && krypto(t) && !vParu.has(t.id)),
   };
+  // Stejná transakce ve víc souborech: nejspíš tentýž výpis dvakrát nebo překrývající se výpisy.
+  // Nic se nemaže (dva stejné obchody ve stejnou vteřinu existovat mohou), jen se na to upozorní.
+  const podleKlice = new Map();
+  for (const t of serazene) {
+    if (t.rucni) continue;
+    const klic = [t.cas, t.typ, t.aktivum, t.mnozstvi, t.protihodnota ?? '', t.mena ?? ''].join('|');
+    if (!podleKlice.has(klic)) podleKlice.set(klic, []);
+    podleKlice.get(klic).push(t);
+  }
+  problemy.duplicity = [...podleKlice.values()]
+    .map((skupina) => ({ transakce: skupina[0], pocet: skupina.length, soubory: [...new Set(skupina.map((t) => String(t.id).split('#')[0]))] }))
+    .filter((d) => d.soubory.length > 1);
+
   // Kolik řádků bez ocenění by šlo ocenit přes stablecoin 1 : 1 (nabídka pro uživatele)
   problemy.lzeStablecoinem = n.stablecoinyParita ? 0 : problemy.chybiOceneni.filter(stablecoinVeHre).length;
 

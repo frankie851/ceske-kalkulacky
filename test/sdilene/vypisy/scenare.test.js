@@ -322,3 +322,20 @@ test('26. dva soubory z různých burz se spojí do jedné zásoby (nákup na je
   assert.deepEqual(zavery(r), ['osvobozeno-cas']);
   assert.equal(v.problemy.chybiNakup.length, 0);
 });
+
+// 27. Tentýž výpis nahraný dvakrát (nebo překrývající se výpisy)
+// Soubor A: nákup 1 BTC za 100 000 Kč, prodej 1 BTC za 150 000 Kč. Soubor B je jeho kopie.
+// Nástroj nic nemaže (počítá 4 transakce), ale obě dvojice ohlásí jako stejné transakce ve víc souborech.
+test('27. dvakrát nahraný výpis: nástroj na stejné transakce ve dvou souborech upozorní', () => {
+  const radky = ['2025-03-01 10:00;nakup;krypto;BTC;1;100000;CZK;;;;;X;', '2026-03-01 10:00;prodej;krypto;BTC;1;150000;CZK;;;;;X;'];
+  const stav = stavZ(radky);
+  stav.soubory.push(soubor(radky, 'kopie.csv'));
+  const v = spocitej(stav, { kurzy, vypisy: VYPISY });
+  assert.equal(v.transakce.length, 4);
+  assert.equal(v.problemy.duplicity.length, 2);
+  assert.deepEqual(v.problemy.duplicity.map((d) => d.pocet), [2, 2]);
+  assert.equal(v.problemy.duplicity[0].soubory.length, 2);
+  // Jeden soubor sám žádnou duplicitu nehlásí, ani když obsahuje dva stejné obchody
+  const jeden = spocitej(stavZ([radky[0], radky[0]]), { kurzy, vypisy: VYPISY });
+  assert.equal(jeden.problemy.duplicity.length, 0);
+});

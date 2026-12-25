@@ -206,9 +206,10 @@ export function simulaceHtml(vstup, ctx) {
 
   // Prodej těsně po datu osvobození u cenných papírů: rozhoduje den vypořádání
   const rezerva = dane.prodeje.casovyTest.denNabyti.rezervaDni;
-  const naHrane = druh === 'cenny-papir' && s.kusy.some((k) => k.osvobozenoOd && k.osvobozenoOd <= s.datum && dniMezi(k.osvobozenoOd, s.datum) <= rezerva);
+  const naHrane = s.kusy.some((k) => k.osvobozenoOd && k.osvobozenoOd <= s.datum && dniMezi(k.osvobozenoOd, s.datum) <= rezerva);
   if (naHrane) {
-    casti.push(`<p class="vy-varovani">${stitek(pravidla.prodejNaHrane.stav)} <strong>Prodáváš jen pár dní po datu osvobození.</strong> ${esc(pravidla.prodejNaHrane.text)}</p>`);
+    const hrana = pravidla.prodejNaHrane;
+    casti.push(`<p class="vy-varovani">${stitek(hrana.stav)} <strong>Prodáváš jen pár dní po datu osvobození.</strong> ${esc(druh === 'cenny-papir' ? hrana.text : hrana.textKrypto)}</p>`);
   }
 
   // Když počkáš

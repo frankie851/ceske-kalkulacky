@@ -19,6 +19,13 @@ export function nastavText(el, text) { if (el && el.textContent !== text) el.tex
 export function nastavHtml(el, html) { if (el && el.innerHTML !== html) el.innerHTML = html; }
 
 const ctiJson = (id) => JSON.parse(document.getElementById(id).textContent);
+
+/** Otisk obsahu souboru (délka a jednoduchý součet), aby šel poznat tentýž soubor nahraný podruhé. */
+function otisk(text) {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = (h * 33 + text.charCodeAt(i)) >>> 0;
+  return `${text.length}:${h}`;
+}
 const MAX_VELIKOST = 30 * 1024 * 1024;
 
 /** Selektor, kterým jde po překreslení najít stejný ovládací prvek (kvůli fokusu). */
@@ -148,11 +155,13 @@ export function spustVypisy({ priZmene }) {
     if (nove.length) {
       if (ukazka) { stav = { ...vychoziStav(), nastaveni: stav.nastaveni, rucni: stav.rucni }; ukazka = false; }
       for (const n of nove) {
+        const stejny = stav.soubory.find((x) => x.otisk === otisk(n.text));
+        if (stejny) { zpravy.push(`${n.nazev}: tenhle soubor už je nahraný jako ${stejny.nazev}, podruhé jsme ho nenačetli.`); continue; }
         const nazev = jedinecnyNazev(n.nazev);
         let vysledek;
         try { vysledek = nactiSoubor({ nazev, text: n.text }); } catch { zpravy.push(`${n.nazev}: soubor se nepodařilo přečíst jako CSV.`); continue; }
         // Text si necháváme jen u souboru, který čeká na určení sloupců (jinak už není potřeba).
-        stav.soubory.push(vysledek.stav === 'mapovani' ? { nazev, vysledek, text: n.text } : { nazev, vysledek });
+        stav.soubory.push(vysledek.stav === 'mapovani' ? { nazev, vysledek, otisk: otisk(n.text), text: n.text } : { nazev, vysledek, otisk: otisk(n.text) });
       }
       await zajistiKurzy();
       prepocitej();
@@ -203,7 +212,7 @@ export function spustVypisy({ priZmene }) {
         zmen(() => {
           try {
             const hotovo = nactiSoubor({ nazev: s.nazev, text: s.text }, { mapovani: s.vysledek.navrh });
-            stav.soubory[Number(d.i)] = { nazev: s.nazev, vysledek: hotovo };
+            stav.soubory[Number(d.i)] = { nazev: s.nazev, vysledek: hotovo, otisk: s.otisk };
             oznam(`Soubor ${s.nazev} je načtený.`);
           } catch { oznam(`Soubor ${s.nazev} se s tímhle mapováním nepodařilo přečíst.`); }
         });

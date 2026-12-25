@@ -20,11 +20,24 @@ async function pripravit() {
 }
 
 // Otevře stránku (cesta relativní k prefixu) a vrátí page + seznam chyb z konzole.
-export async function otevri(cesta, { sirka = 390, vyska = 844, js = true } = {}) {
+// cas: ISO čas, na který se v prohlížeči posunou hodiny (new Date() a Date.now()), aby testy závislé
+// na dnešním datu dávaly stále stejný výsledek.
+export async function otevri(cesta, { sirka = 390, vyska = 844, js = true, cas = null } = {}) {
   const { srv, browser } = await pripravit();
   const page = await browser.newPage();
   await page.setJavaScriptEnabled(js);
   await page.setViewport({ width: sirka, height: vyska });
+  if (cas) {
+    await page.evaluateOnNewDocument((cil) => {
+      const Puvodni = Date;
+      const posun = cil - Puvodni.now();
+      // eslint-disable-next-line no-global-assign
+      Date = class extends Puvodni {
+        constructor(...a) { if (a.length) super(...a); else super(Puvodni.now() + posun); }
+        static now() { return Puvodni.now() + posun; }
+      };
+    }, Date.parse(cas));
+  }
   const chyby = [];
   page.on('pageerror', (e) => chyby.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') chyby.push(m.text()); });

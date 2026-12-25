@@ -1,0 +1,392 @@
+// E2E: DAC8 zrcadlo a Hlídač časového testu ve skutečném prohlížeči.
+// Spuštění: npx eleventy && node --test test/e2e/vypisy.test.js
+// Soubory jsou vymyšlené (src/js/vypisy/vzory nebo napsané tady), žádné skutečné výpisy.
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { otevri as otevriStranku, vypln, zavri } from './pomocnik.mjs';
+import { KOREN } from '../../tools/kontroly/server.mjs';
+
+after(zavri);
+
+// Hlídač i simulace počítají s dnešním datem, proto mají testy hodiny zastavené na 25. 12. 2026.
+const DNES = '2026-12-25T12:00:00+01:00';
+const otevri = (cesta, volby = {}) => otevriStranku(cesta, { cas: DNES, ...volby });
+
+/** Viditelný text prvku (jako ho čte člověk: mezi bloky je mezera), pevné mezery → běžné. */
+async function text(page, selektor) {
+  const t = await page.$eval(selektor, (el) => el.innerText);
+  return t.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+const HLIDAC = 'penize/hlidac-casoveho-testu/';
+const ZRCADLO = 'penize/dac8-zrcadlo/';
+const VZORY = path.join(KOREN, 'src/js/vypisy/vzory');
+const vzor = (nazev) => path.join(VZORY, nazev);
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vypisy-e2e-'));
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+/** Zapíše vymyšlený soubor a vrátí cestu. */
+function soubor(nazev, obsah) {
+  const cesta = path.join(tmp, nazev);
+  fs.writeFileSync(cesta, obsah);
+  return cesta;
+}
+
+/** Nahraje soubory přes pole pro výběr a počká na přepočet. */
+async function nahraj(page, ...cesty) {
+  const vstup = await page.$('#vy-soubor');
+  await vstup.uploadFile(...cesty);
+  await page.waitForFunction(() => /Načteno|sešit Excelu|prázdný|nepodařilo/.test(document.querySelector('[data-vy-oznameni]').textContent), { timeout: 10000 });
+}
+
+const pretek = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const H = 'datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;poplatek;mena_poplatku;hodnota;mena_hodnoty;platforma;poznamka\n';
+
+/* ---------- Načtení a ukázka ---------- */
+
+test('hlídač: po načtení ukáže ukázku z vymyšlených dat a řekne to', async () => {
+  const { page, chyby } = await otevri(HLIDAC);
+  assert.match(await text(page, '#vysledek-nadpis'), /Po časovém testu jsou 2 z 7 držených nákupů/);
+  assert.match(await text(page, '[data-vy-soubory]'), /vymyšlená ukázková data/);
+  assert.match(await text(page, '.vy-soukromi'), /nikam se neposílají a neukládají se/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('bez JavaScriptu obě stránky ukážou spočítanou ukázku', async () => {
+  for (const cesta of [HLIDAC, ZRCADLO]) {
+    const { page } = await otevri(cesta, { js: false });
+    assert.ok(await page.$('#vysledek[data-ukazka]'), `${cesta}: ukázkový výsledek`);
+    assert.notEqual(await text(page, '[data-vysledek-cislo]'), '');
+    await page.close();
+  }
+  const { page } = await otevri(ZRCADLO, { js: false });
+  assert.match(await text(page, '[data-dz-a]'), /Burza B/);
+  assert.match(await text(page, '[data-dz-b]'), /Vejdeš se do ročního limitu 100 000 Kč/);
+  await page.close();
+});
+
+test('zrcadlo: nahoře je pruh se stavem zákona a datem ověření', async () => {
+  const { page, chyby } = await otevri(ZRCADLO);
+  const pruh = await text(page, '#stav-zakona-pruh');
+  assert.match(pruh, /zatím neplatí/);
+  assert.match(pruh, /ověřeno k 25\. 12\. 2026/);
+  assert.match(pruh, /Senát/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('vnitřní odkazy na obou stránkách vedou na existující stránky (i když web běží v podadresáři)', async () => {
+  for (const cesta of [HLIDAC, ZRCADLO]) {
+    const { page, url } = await otevri(cesta);
+    for (const d of await page.$$('details')) await d.evaluate((e) => { e.open = true; });
+    const puvod = new URL(url).origin;
+    const odkazy = await page.$$eval('main a[href]', (a) => [...new Set(a.map((x) => x.href.split('#')[0]))]);
+    const vnitrni = odkazy.filter((o) => o.startsWith(puvod));
+    assert.ok(vnitrni.some((o) => o.endsWith('/penize/zdanim-to/')), `${cesta}: odkaz do Zdaním to?`);
+    for (const o of vnitrni) {
+      const r = await fetch(o);
+      assert.equal(r.status, 200, `${cesta}: odkaz ${o} vrací ${r.status}`);
+    }
+    await page.close();
+  }
+});
+
+/* ---------- Nahrání souborů ---------- */
+
+test('víc souborů najednou se spojí do jedné historie; cizí měna se přepočte přiloženým kurzem ČNB', async () => {
+  const { page, chyby } = await otevri(HLIDAC);
+  await nahraj(page, vzor('sablona.csv'), vzor('kraken-ledger.csv'));
+  const soubory = await text(page, '[data-vy-soubory]');
+  assert.match(soubory, /sablona\.csv/);
+  assert.match(soubory, /kraken-ledger\.csv/);
+  assert.match(soubory, /Kraken – Ledger/);
+  assert.match(soubory, /Neověřeno na skutečném exportu/);
+  assert.doesNotMatch(soubory, /vymyšlená ukázková data/);
+  // Volba kurzu se ukáže jen s cizí měnou; kurzy jsou soubor tohoto webu
+  assert.equal(await page.$eval('[data-vy-volba="zpusobKurzu"]', (e) => e.hidden), false);
+  assert.match(await text(page, '[data-vy-kurzy-info]'), /Kurzy ČNB přiložené k webu sahají od 1\. 1\. 2013/);
+  assert.doesNotMatch(await text(page, '[data-vy-kontrola]'), /Chybí kurz/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('nerozpoznané řádky nikdy nezmizí: počet i seznam s číslem řádku', async () => {
+  const { page } = await otevri(ZRCADLO);
+  await nahraj(page, soubor('s-chybou.csv', `${H}`
+    + '2026-01-10;nakup;krypto;BTC;0,01;20000;CZK;;;;;Burza X;\n'
+    + '2026-02-01;margin call;krypto;BTC;1;5;CZK;;;;;Burza X;\n'
+    + 'tohle není datum;prodej;krypto;BTC;0,01;25000;CZK;;;;;Burza X;\n'));
+  assert.match(await text(page, '[data-vy-soubory]'), /2 nerozpoznané řádky/);
+  const blok = await page.$('#vy-blok-nerozpoznane');
+  assert.equal(await blok.evaluate((e) => e.open), true, 'blok je rozbalený');
+  assert.equal(await text(page, '#vy-blok-nerozpoznane .vy-pocet'), '2');
+  const obsah = await text(page, '#vy-blok-nerozpoznane');
+  assert.match(obsah, /řádek 3/);
+  assert.match(obsah, /margin call/);
+  assert.match(obsah, /řádek 4/);
+  assert.match(obsah, /tohle není datum/);
+  await page.close();
+});
+
+test('sešit Excelu se nenačte a nástroj řekne, jak ho uložit jako CSV', async () => {
+  const { page } = await otevri(HLIDAC);
+  await nahraj(page, soubor('vypis.xlsx', Buffer.from([0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0])));
+  assert.match(await text(page, '[data-vy-oznameni]'), /sešit Excelu\. Ulož ho jako CSV/);
+  assert.match(await text(page, '[data-vy-soubory]'), /vymyšlená ukázková data/, 'ukázka zůstala');
+  await page.close();
+});
+
+test('průvodce mapováním: neznámý formát se zeptá na sloupce a po potvrzení se načte', async () => {
+  const { page, chyby } = await otevri(HLIDAC);
+  await nahraj(page, soubor('moje-burza.csv', 'Kdy,Akce,Coin,Kolik,Zaplaceno\n'
+    + '2023-01-05,BUY,BTC,0.5,200000\n'
+    + '2026-03-01,SELL,BTC,0.1,90000\n'
+    + '2026-03-02,XQZ,BTC,0.001,0\n'));
+  assert.match(await text(page, '[data-vy-soubory]'), /Ještě není načtený/);
+  const pruvodce = '[data-vy-mapovani] [data-map="0"]';
+  assert.ok(await page.$(pruvodce), 'průvodce je vidět');
+  // Tlačítko je zamčené, dokud chybí povinné sloupce
+  assert.equal(await page.$eval(`${pruvodce} [data-akce="pouzit-mapovani"]`, (e) => e.disabled), true);
+  await page.select(`${pruvodce} [data-map-sloupec="datum"]`, 'Kdy');
+  await page.select(`${pruvodce} [data-map-sloupec="typ"]`, 'Akce');
+  await page.select(`${pruvodce} [data-map-sloupec="aktivum"]`, 'Coin');
+  await page.select(`${pruvodce} [data-map-sloupec="mnozstvi"]`, 'Kolik');
+  await page.select(`${pruvodce} [data-map-sloupec="protihodnota"]`, 'Zaplaceno');
+  await vypln(page, `${pruvodce} [data-map-pevne="mena"]`, 'CZK');
+  // BUY a SELL pozná sám, XQZ je potřeba určit
+  assert.match(await text(page, `${pruvodce} .vy-map-chyby`), /XQZ/);
+  await page.select(`${pruvodce} [data-map-typ="XQZ"]`, 'odmena');
+  assert.equal(await page.$eval(`${pruvodce} [data-akce="pouzit-mapovani"]`, (e) => e.disabled), false);
+  await page.click(`${pruvodce} [data-akce="pouzit-mapovani"]`);
+  await page.waitForFunction(() => /Vlastní mapování sloupců/.test(document.querySelector('[data-vy-soubory]').textContent));
+  assert.match(await text(page, '[data-vy-soubory]'), /3 řádky: 3 transakce/);
+  // 0,5 − 0,1 = 0,4 BTC z nákupu 5. 1. 2023 (po časovém testu od 6. 1. 2026) + odměna 0,001
+  assert.match(await text(page, '[data-hc-detail]'), /6\. 1\. 2026/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('číslo „45,000“ jde číst dvěma způsoby: průvodce neodhaduje a chce desetinnou značku', async () => {
+  const { page } = await otevri(ZRCADLO);
+  await nahraj(page, soubor('tisice.csv', `${H}`
+    + '2025-01-10;nakup;krypto;BTC;1;100.000;CZK;;;;;Burza X;\n'
+    + '2026-02-01;prodej;krypto;BTC;1;150.000;CZK;;;;;Burza X;\n'));
+  const pruvodce = '[data-vy-mapovani] [data-map="0"]';
+  assert.match(await text(page, pruvodce), /Šablonu jsme poznali, ale některá čísla jdou přečíst dvěma způsoby/);
+  assert.match(await text(page, `${pruvodce} .vy-map-chyby`), /„100\.000“, „150\.000“ jdou přečíst dvěma způsoby/);
+  assert.equal(await page.$eval(`${pruvodce} [data-akce="pouzit-mapovani"]`, (e) => e.disabled), true);
+  // Dokud to uživatel neurčí, soubor se do výsledků nepočítá
+  assert.equal(await text(page, '[data-vysledek-cislo]'), '–');
+  await page.select(`${pruvodce} [data-map-volba="desetinna"]`, ',');
+  await page.click(`${pruvodce} [data-akce="pouzit-mapovani"]`);
+  await page.waitForFunction(() => document.querySelector('[data-vysledek-cislo]').textContent.replace(/\s/g, ' ') === '150 000 Kč');
+  await page.close();
+});
+
+test('tentýž soubor podruhé se nenačte; stejné transakce ve dvou různých souborech nástroj ohlásí', async () => {
+  const { page } = await otevri(HLIDAC);
+  const radky = '2025-01-10 10:00;nakup;krypto;BTC;1;100000;CZK;;;;;Burza X;\n2026-02-01 10:00;prodej;krypto;BTC;0,5;90000;CZK;;;;;Burza X;\n';
+  const a = soubor('rok.csv', `${H}${radky}`);
+  await nahraj(page, a);
+  await nahraj(page, a);
+  assert.match(await text(page, '[data-vy-oznameni]'), /tenhle soubor už je nahraný jako rok\.csv, podruhé jsme ho nenačetli/);
+  assert.equal((await page.$$('[data-vy-soubory] [data-akce="odebrat-soubor"]')).length, 1);
+  // Překrývající se výpis (jiný soubor se stejnými řádky a jedním navíc)
+  await nahraj(page, soubor('rok-a-neco.csv', `${H}${radky}2026-03-01 10:00;nakup;krypto;ETH;1;50000;CZK;;;;;Burza X;\n`));
+  assert.equal(await text(page, '#vy-blok-duplicity .vy-pocet'), '2');
+  assert.match(await text(page, '#vy-blok-duplicity'), /Počítáme je tolikrát, kolikrát jsou nahrané/);
+  await page.close();
+});
+
+/* ---------- Doplnění ---------- */
+
+test('prodej bez nákupu: „chybí nákup“, daň se neurčí; ruční nákup to opraví', async () => {
+  const { page } = await otevri(ZRCADLO);
+  await nahraj(page, soubor('jen-prodej.csv', `${H}2026-04-01;prodej;krypto;BTC;0,1;250000;CZK;;;;;Burza X;\n`));
+  assert.match(await text(page, '#vy-blok-nakup'), /nepočítáme jako osvobozené ani s nulovou cenou/);
+  const b1 = await text(page, '[data-dz-b]');
+  assert.match(b1, /Výsledek není úplný/);
+  assert.match(b1, /u prodejů za 250 000 Kč chybí nákup/);
+  assert.match(b1, /orientační daň nejméně 0 Kč/);
+  // Ručně doplněný nákup: 0,1 BTC 1. 2. 2025 za 150 000 Kč → zisk 100 000 Kč, daň 15 000 Kč
+  await page.$eval('[data-vy-rucni]', (d) => { d.open = true; });
+  await vypln(page, '#vy-rucni-aktivum', 'btc');
+  await vypln(page, '#vy-rucni-datum', '2025-02-01');
+  await vypln(page, '#vy-rucni-mnozstvi', '0,1');
+  await vypln(page, '#vy-rucni-cena', '150 000');
+  await page.click('[data-vy-rucni-form] button[type="submit"]');
+  await page.waitForFunction(() => !document.querySelector('#vy-blok-nakup'));
+  const b2 = await text(page, '[data-dz-b]');
+  assert.doesNotMatch(b2, /Výsledek není úplný/);
+  assert.match(b2, /zisk z nich 100 000 Kč a orientační daň 15 000 Kč/);
+  assert.match(await text(page, '#vy-blok-rucni'), /nákup 0,1 BTC za 150 000 Kč/);
+  await page.close();
+});
+
+test('ruční nákup bez údajů se nepřidá a řekne proč', async () => {
+  const { page } = await otevri(HLIDAC);
+  await page.$eval('[data-vy-rucni]', (d) => { d.open = true; });
+  await page.click('[data-vy-rucni-form] button[type="submit"]');
+  const chyby = await text(page, '[data-vy-rucni-chyby]');
+  assert.match(chyby, /Doplň datum nákupu/);
+  assert.match(chyby, /Množství musí být kladné číslo/);
+  assert.equal(await page.$('#vy-blok-rucni'), null);
+  await page.close();
+});
+
+test('převod mezi vlastními účty není prodej; po zrušení dvojice se z vkladu stane „nevíme odkud“', async () => {
+  const { page } = await otevri(HLIDAC);
+  // Ukázka: výběr 0,0302 BTC z Burzy A a vklad 0,03 BTC na Burzu B o 40 minut později
+  assert.match(await text(page, '#vy-blok-prevody'), /Čeká na tvoje potvrzení\. Zatím počítáme jako převod\./);
+  assert.match(await text(page, '[data-hc-detail]'), /10\. 3\. 2023/);
+  await page.click('#vy-blok-prevody [data-hodnota="potvrzeno"]');
+  assert.match(await text(page, '#vy-blok-prevody'), /Potvrzeno: převod mezi tvými účty/);
+  await page.click('#vy-blok-prevody [data-hodnota="zruseno"]');
+  assert.match(await text(page, '#vy-blok-prevody'), /Zrušeno/);
+  assert.ok(await page.$('#vy-blok-vybery'), 'výběr čeká na určení povahy');
+  assert.ok(await page.$('#vy-blok-vklady'), 'vklad bez původu');
+  await page.close();
+});
+
+test('směna bez hodnoty je „chybí ocenění“ mimo součty, dokud ji uživatel nedoplní', async () => {
+  const { page } = await otevri(ZRCADLO);
+  await nahraj(page, soubor('smena.csv', `${H}`
+    + '2025-03-01;nakup;krypto;ETH;2;100000;CZK;;;;;Burza X;\n'
+    + '2026-05-01;smena;krypto;ETH;1;0,03;BTC;;;;;Burza X;\n'));
+  assert.equal(await text(page, '#vy-blok-oceneni .vy-pocet'), '1');
+  assert.equal(await text(page, '[data-vysledek-cislo]'), '0 Kč');
+  assert.match(await text(page, '[data-dz-a]'), /1 transakce bez hodnoty ve výpisu/);
+  await vypln(page, '#vy-oceneni-0', '80 000');
+  await page.waitForFunction(() => document.querySelector('[data-vysledek-cislo]').textContent.replace(/\s/g, ' ') === '80 000 Kč');
+  assert.equal(await text(page, '#vy-blok-oceneni .vy-pocet'), '0');
+  await page.close();
+});
+
+/* ---------- Výsledky ---------- */
+
+test('zrcadlo: součty za rok se rovnají součtu nahraných transakcí', async () => {
+  const { page } = await otevri(ZRCADLO);
+  await nahraj(page, soubor('soucty.csv', `${H}`
+    + '2025-01-10;nakup;krypto;BTC;0,5;500000;CZK;;;;;Burza X;\n'
+    + '2026-02-01;prodej;krypto;BTC;0,1;120000;CZK;;;;;Burza X;\n'
+    + '2026-03-01;prodej;krypto;BTC;0,05;70000;CZK;;;;;Burza X;\n'
+    + '2026-04-01;nakup;krypto;BTC;0,02;30000;CZK;;;;;Burza X;\n'
+    + '2026-05-01;vyber;krypto;BTC;0,1;;;;;;;Burza X;\n'));
+  // prodeje 120 000 + 70 000 = 190 000 Kč, 0,15 BTC, 2 transakce; nákup 30 000 Kč; 1 převod ven 0,1 BTC
+  assert.equal(await text(page, '[data-vysledek-cislo]'), '190 000 Kč');
+  const a = await text(page, '[data-dz-a]');
+  assert.match(a, /190 000 Kč prodeje za běžnou měnu \(2 prodeje\)/);
+  assert.match(a, /30 000 Kč nákupy za běžnou měnu \(1 nákup\)/);
+  assert.match(a, /1 převod z burzy ven/);
+  assert.match(a, /Prodeje za běžnou měnu bod 3 190 000 Kč 0,15 BTC 2/);
+  assert.match(a, /Převody z účtu bod 8 tržní hodnotu určí burza 0,1 BTC 1/);
+  assert.match(a, /roky 2025\. Za ně se podle návrhu nehlásí/);
+  // nad limitem 100 000 Kč, držba pod 3 roky: zisk 190 000 − 150 000 = 40 000 Kč, daň 6 000 Kč
+  assert.match(await text(page, '[data-dz-b]'), /Jsi nad ročním limitem 100 000 Kč/);
+  assert.match(await text(page, '[data-dz-b]'), /zisk z nich 40 000 Kč a orientační daň 6 000 Kč/);
+  await page.close();
+});
+
+test('hlídač: simulace prodeje reaguje na zadání a ukáže úsporu počkáním i větu o vyšší sazbě', async () => {
+  const { page } = await otevri(HLIDAC);
+  await nahraj(page, soubor('sim.csv', `${H}`
+    + '2022-01-10;nakup;cenný papír;VWCE;10;20000;CZK;;;;;Broker;\n'
+    + '2026-06-01;nakup;cenný papír;VWCE;10;30000;CZK;;;;;Broker;\n'));
+  await page.select('#hc-sim-aktivum', 'VWCE');
+  await vypln(page, '#hc-sim-mnozstvi', '20');
+  await vypln(page, '#hc-sim-cena', '10 000');
+  // příjem 200 000 Kč nad limitem; první nákup je po časovém testu, druhý ne: zisk 100 000 − 30 000 = 70 000 Kč, daň 10 500 Kč
+  const s = await text(page, '[data-hc-sim]');
+  assert.match(s, /10 500 Kč orientační daň z tohoto prodeje/);
+  assert.match(s, /Osvobozeno časovým testem/);
+  assert.match(s, /osvobozeno až od 2\. 6\. 2029/);
+  assert.match(s, /Kolik ušetříš, když počkáš/);
+  assert.match(s, /Vyšší sazba 23 % platí pro část ročního základu daně nad 1 762 812 Kč/);
+  // jen 10 kusů: použije se nejstarší nákup, vše osvobozeno
+  await vypln(page, '#hc-sim-mnozstvi', '10');
+  assert.match(await text(page, '[data-hc-sim]'), /^0 Kč orientační daň z tohoto prodeje/);
+  await page.close();
+});
+
+test('volba způsobu přiřazení nákupů ukáže, jak se výsledek liší', async () => {
+  const { page } = await otevri(ZRCADLO);
+  await nahraj(page, soubor('metoda.csv', `${H}`
+    + '2025-01-10;nakup;krypto;BTC;1;1000000;CZK;;;;;Burza X;\n'
+    + '2025-06-10;nakup;krypto;BTC;1;2000000;CZK;;;;;Burza X;\n'
+    + '2026-02-01;prodej;krypto;BTC;1;2200000;CZK;;;;;Burza X;\n'));
+  // od nejstaršího: zisk 1 200 000 → daň 180 000; průměr 1 500 000: zisk 700 000 → daň 105 000
+  assert.match(await text(page, '[data-vy-rozdil="metoda"]'), /Průměrná cena\) by orientační daň z prodejů za rok 2026 vyšla 105 000 Kč místo 180 000 Kč/);
+  await page.click('label[for="vy-metoda-prumer"]');
+  assert.match(await text(page, '[data-dz-b]'), /orientační daň 105 000 Kč/);
+  assert.match(await text(page, '[data-vy-rozdil="metoda"]'), /vyšla 180 000 Kč místo 105 000 Kč/);
+  await page.close();
+});
+
+/* ---------- Soukromí ---------- */
+
+test('soukromí: po nahrání souboru neodejde žádný požadavek s daty a nic se neuloží bez kliknutí', async () => {
+  for (const cesta of [HLIDAC, ZRCADLO]) {
+    const { page, url } = await otevri(cesta);
+    const puvod = new URL(url).origin;
+    const pozadavky = [];
+    page.on('request', (r) => pozadavky.push({ url: r.url(), metoda: r.method(), telo: r.postData() ?? null }));
+    const tajne = 'TAJNYCOIN';
+    await nahraj(page, soubor(`soukrome-${cesta.split('/')[1]}.csv`, `${H}`
+      + `2025-01-10;nakup;krypto;${tajne};3;123457;EUR;;;;;Moje Tajna Burza;\n`
+      + `2026-02-01;prodej;krypto;${tajne};1;98765;EUR;;;;;Moje Tajna Burza;\n`), vzor('ibkr-activity.csv'));
+    await page.$eval('[data-vy-rucni]', (d) => { d.open = true; });
+    await vypln(page, '#vy-rucni-aktivum', tajne);
+    await vypln(page, '#vy-rucni-datum', '2024-05-05');
+    await vypln(page, '#vy-rucni-mnozstvi', '2');
+    await vypln(page, '#vy-rucni-cena', '54321');
+    await page.click('[data-vy-rucni-form] button[type="submit"]');
+    await new Promise((r) => setTimeout(r, 500));
+    for (const p of pozadavky) {
+      assert.equal(new URL(p.url).origin, puvod, `cizí adresa: ${p.url}`);
+      assert.equal(p.metoda, 'GET', `jiná metoda než GET: ${p.metoda} ${p.url}`);
+      assert.equal(p.telo, null, `požadavek s tělem: ${p.url}`);
+      for (const kousek of [tajne, 'Tajna', '123457', '98765', '54321', 'soukrome']) {
+        assert.ok(!decodeURIComponent(p.url).includes(kousek), `data v adrese: ${p.url}`);
+      }
+    }
+    // Jediné, co se po nahrání smí stáhnout, jsou soubory tohoto webu (kurzy ČNB)
+    assert.deepEqual(pozadavky.map((p) => new URL(p.url).pathname).filter((x) => !x.endsWith('/js/vypisy/kurzy-data.js')), []);
+    const uloziste = await page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage }, cookie: document.cookie }));
+    assert.deepEqual(uloziste, { local: {}, session: {}, cookie: '' }, 'nic se neuložilo samo');
+    await page.close();
+  }
+});
+
+test('uložení jen na kliknutí: uloží se v prohlížeči, druhý nástroj si data načte, smazání je smaže', async () => {
+  const { page } = await otevri(HLIDAC);
+  await nahraj(page, soubor('ulozit.csv', `${H}2024-01-10;nakup;krypto;SOL;7;14000;CZK;;;;;Burza X;\n`));
+  await page.click('[data-ulozeni="vypisy"] [data-ulozeni-ulozit]');
+  const klice = await page.evaluate(() => Object.keys(localStorage));
+  assert.deepEqual(klice, ['spocitano-vypisy']);
+  // DAC8 zrcadlo ve stejném prohlížeči: nenačte nic samo, až po kliknutí
+  await page.goto(page.url().replace(HLIDAC, ZRCADLO), { waitUntil: 'networkidle0' });
+  assert.match(await text(page, '[data-vy-soubory]'), /vymyšlená ukázková data/);
+  await page.click('[data-ulozeni="vypisy"] [data-ulozeni-nacist]');
+  await page.waitForFunction(() => /ulozit\.csv/.test(document.querySelector('[data-vy-soubory]').textContent));
+  await page.click('[data-ulozeni="vypisy"] [data-ulozeni-smazat]');
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), []);
+  await page.close();
+});
+
+/* ---------- Mobil ---------- */
+
+test('375 px: stránky nepřetékají ani s nahranými daty, průvodcem mapováním a tabulkami', async () => {
+  for (const cesta of [HLIDAC, ZRCADLO]) {
+    const { page } = await otevri(cesta, { sirka: 375, vyska: 800 });
+    assert.equal(await pretek(page), 0, `${cesta}: ukázka`);
+    await nahraj(page, vzor('sablona.csv'), vzor('kraken-ledger.csv'), vzor('ibkr-activity.csv'),
+      soubor(`dlouhy-nazev-souboru-ktery-se-musi-zalomit-${cesta.split('/')[1]}.csv`, 'Sloupec s velmi dlouhým názvem,Akce,Coin,Kolik,Zaplaceno\n2023-01-05,BUY,BTC,0.5,200000\n'));
+    for (const d of await page.$$('.vy-stranka details')) await d.evaluate((e) => { e.open = true; });
+    assert.equal(await pretek(page), 0, `${cesta}: s daty a rozbaleným obsahem`);
+    await page.close();
+  }
+});
