@@ -273,3 +273,167 @@ Vyzkoušeno nanečisto: po návrhu 49 jde tato větev sloučit s hlavní větví
 Stav R-12: rozhodnuto, vyřeší se sloučením návrhu 49. Do té doby GitHub u této větve dál hlásí konflikt.
 
 **Vyřešeno 25. 12. 2026:** návrh 49 je sloučený do hlavní větve (`413e3e1`) a GitHub u této větve konflikt už nehlásí. R-12 je tím uzavřený. Neopravené zůstávají R-19 a R-20.
+
+## Kolo 2 – 2026-12-25
+Kontroloval: Claude v nové session, která opravy nedělala (přesný název modelu a effort jsou v chatu) · Větev: `claude/wonderful-faraday-a3ye68` · Commit: `41e2daf`
+
+### Verdikt
+**Pustit po opravách**
+
+Opravy z kola 1 fungují: všech pět tehdejších vstupů (A až E) teď dává správný výsledek a žádná oprava nic nerozbila. Daňová pravidla a stav zákona jsem znovu ověřil v úředních zdrojích, sedí. Zbývá jeden vysoký nález v průvodci mapováním: když je ve výpisu směr obchodu (nákup, nebo prodej) v jiném sloupci, než který průvodce sám vybere, všechny řádky se načtou jedním směrem a stránka tvrdí, že je vše v pořádku (daň 0 Kč místo 150 000 Kč). Přednastavené formáty Kraken a Interactive Brokers a vzorová šablona tímhle netrpí.
+
+### Nálezy
+
+Počty: 0 kritických, 1 vysoký, 3 střední, 4 nízké. Vstupy k zopakování jsou pod tabulkou.
+
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-25 | Vysoká | průvodce mapováním, `src/js/vypisy/formaty.js` (návrh sloupce pro typ) | **Směr obchodu v jiném sloupci se ztratí.** Některé výpisy mají sloupec „Type“ s druhem pokynu (MARKET, LIMIT) a nákup od prodeje odlišují ve sloupci „Side“. Průvodce sám vybere „Type“ a zeptá se, co znamená „MARKET“. Když člověk zvolí Nákup, načtou se jako nákup i všechny prodeje. Je to stejná chyba jako R-02, jen směr není ve znaménku, ale ve slově. | Vstup F v DAC8 zrcadle na šířce 375 px: průvodce předvolí sloupec „Type“, po volbě „MARKET = Nákup“ jde mapování potvrdit bez varování. Stránka hlásí „Všechny řádky se podařilo přečíst. Není co doplňovat.“ a „V roce 2026 jsi krypto neprodával(a)… daň nevzniká“. Správně je prodej za 2 000 000 Kč, zisk 1 000 000 Kč a daň **150 000 Kč**. Když člověk ručně přepne typ na sloupec „Side“, vyjde to správně. Proto vysoká, ne kritická: správná cesta existuje, ale průvodce vede k té špatné. | Jako sloupec typu navrhnout ten, jehož hodnoty jsou slova pro nákup a prodej (buy, sell, nákup, prodej). Když zvolený sloupec typu žádné takové slovo neobsahuje a jiný sloupec ano, upozornit na to a nenechat mapování potvrdit bez výslovné volby. Přidat test se vstupem F. |
+| R-26 | Střední | průvodce mapováním | **Výpis bez sloupce s typem nejde načíst.** U některých brokerů je nákup a prodej poznat jen podle znaménka u počtu kusů a sloupec s typem ve výpisu není. Průvodce typ vyžaduje a neporadí, co dělat. Špatný výsledek nevznikne, člověk se jen nedostane dál. | Vstup G v Hlídači: průvodce hlásí „Vyber sloupec pro: Typ transakce.“ a tlačítko zůstane zamčené. Rozložení vstupu G odpovídá tomu, jak si pamatuju export transakcí z Degira; z oficiální dokumentace ověřené ho nemám. | Nabídnout volbu „typ ve výpisu není, nákup a prodej se pozná podle znaménka“. Nebo aspoň poradit, jak si sloupec s typem do souboru doplnit. |
+| R-27 | Střední | průvodce mapováním, pole „Protihodnota celkem“ a „Poplatek“ | **Poplatek se může odečíst dvakrát a příjem vyjde nižší.** Průvodce neříká, jestli má být protihodnota před poplatkem, nebo po něm. Burzy mívají sloupec „Celkem“ už po odečtení poplatku. Když ho člověk přiřadí a zároveň přiřadí poplatek, příjem pro roční limit je o poplatek nižší a poplatek se od zisku odečte podruhé. | Vstup H: prodej za 100 400 Kč, poplatek 500 Kč, ve sloupci „Celkem“ 99 900 Kč. Nástroj: příjem 99 900 Kč, vejde se do limitu, daň **0 Kč**. Správně je hrubý příjem 100 400 Kč nad limitem, zisk 49 900 Kč a daň **7 485 Kč**. Mimo hranu limitu jde o malé rozdíly. | K poli napsat „částka před odečtením poplatku“. Když je přiřazená protihodnota i poplatek, zeptat se, jestli je poplatek v částce už započítaný. |
+| R-28 | Střední | `src/js/vypisy/formaty.js:91` (čtení druhu) | **Burzovní produkt na krypto se vezme jako krypto.** Druh „Crypto ETP“ nebo „Crypto ETN“ je cenný papír obchodovaný na burze, nástroj ho ale podle slova „crypto“ zařadí mezi kryptoaktiva. Zbytek chyby R-04. | Vstup I: produkt prodaný za 90 000 Kč a ETH prodané za 80 000 Kč. Nástroj je sečte do jednoho limitu a ukáže daň **7 500 Kč**. Každý druh má vlastní limit 100 000 Kč, správně je **0 Kč**. Produkt se navíc objeví v DAC8 zrcadle. | Slova ETP, ETN a ETC brát jako cenný papír, nebo takový druh dát mezi nerozpoznané řádky. Přidat test. |
+| R-15 | Nízká | spodní lišta na mobilu | **Slovo „(ukázka)“ je na šířce 375 px uříznuté.** Oprava z kola 1 text doplnila, ale na úzkém displeji je z něj vidět jen „(uk…“. | Snímek DAC8 zrcadla hned po otevření na šířce 375 px: „úřad uvidí za rok 2026 (uk…“ a pod tím 89 000 Kč. | Zkrátit popisek nebo dát slovo „ukázka“ na začátek. |
+| R-29 | Nízká | průvodce mapováním, pole „Jedna měna pro celý soubor“ | Pole je volný text. Kdo napíše „korun“ nebo „euro“ místo CZK a EUR, tomu nástroj měnu vezme jako neznámé krypto a z nákupu udělá směnu. Výsledek není tiše špatně, stránka ukáže „Chybí ocenění“, ale člověk nepozná proč. | Měna „korun“: nákup 1 ETH za 50 000 se načte jako „směna 50 000 KORUN za 1 ETH“. Zkratky „Kč“ a „CZK“ fungují. | Nabídnout výběr ze seznamu měn, nebo neznámou měnu odmítnout s vysvětlením. |
+| R-19 | Nízká | `test/e2e/slevy-2027.test.js` | Kolísavý test cizí kalkulačky, s tímto krokem nesouvisí. | V mém běhu prošel (225 z 225). | Řešit zvlášť. |
+| R-20 | Nízká | obě stránky na mobilu | Stránky jsou dál velmi dlouhé. Čeká na Davidovo rozhodnutí. | Výška 17 874 px (Hlídač) a 18 421 px (DAC8 zrcadlo) při šířce 375 px s nahraným souborem. | Zvážit rozdělení do kroků. |
+
+#### Vstupy k zopakování
+
+Každý blok ulož jako samostatný soubor `.csv` a nahraj ho. Data jsou vymyšlená.
+
+**F – směr obchodu ve sloupci „Side“ (R-25), DAC8 zrcadlo; v průvodci vyber druh kryptoaktiva a u „MARKET“ zvol Nákup**
+
+```
+Date,Pair,Asset,Type,Side,Quantity,Total,Currency,Status
+2025-02-01 10:00:00,BTC/CZK,BTC,MARKET,BUY,1,1000000,CZK,FILLED
+2026-02-01 10:00:00,BTC/CZK,BTC,MARKET,SELL,1,2000000,CZK,FILLED
+```
+
+**G – výpis bez sloupce s typem (R-26), Hlídač**
+
+```
+Datum,Čas,Produkt,ISIN,Reference,Venue,Počet,Cena,,Hodnota v domácí měně,,Hodnota,,Směnný kurz,Transakční a/nebo poplatky třetích stran,,Celkem,,ID objednávky
+15-01-2025,10:30,VANGUARD FTSE ALL-WORLD UCITS ETF,IE00BK5BQT80,XET,XETA,10,100.00,EUR,-25000.00,CZK,-1000.00,EUR,25.0,-50.00,CZK,-25050.00,CZK,abc
+10-06-2026,15:45,VANGUARD FTSE ALL-WORLD UCITS ETF,IE00BK5BQT80,XET,XETA,-10,600.00,EUR,150000.00,CZK,6000.00,EUR,25.0,-50.00,CZK,149950.00,CZK,def
+```
+
+**H – „Celkem“ po odečtení poplatku (R-27); v průvodci vyber druh kryptoaktiva, ostatní nech, jak je navržené**
+
+```
+Datum;Typ;Aktivum;Mnozstvi;Celkem;Mena;Poplatek
+2025-01-10;BUY;ETH;1;50000;CZK;0
+2026-03-10;SELL;ETH;1;99900;CZK;500
+```
+
+**I – druh „Crypto ETP“ (R-28), DAC8 zrcadlo nebo Hlídač**
+
+```
+datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;poplatek;mena_poplatku;hodnota;mena_hodnoty;platforma;poznamka
+2025-01-01;nakup;Crypto ETP;BTCE;10;70000;CZK;;;;;XTB;
+2026-02-01;prodej;Crypto ETP;BTCE;10;90000;CZK;;;;;XTB;
+2025-01-01;nakup;krypto;ETH;1;50000;CZK;;;;;A;
+2026-02-01;prodej;krypto;ETH;1;80000;CZK;;;;;A;
+```
+
+### Ověření oprav z kola 1
+
+„Přehráno“ znamená, že jsem vstup z kola 1 pustil nástrojem vlastním skriptem mimo repozitář a výsledek porovnal s výpočtem z kola 1. „V prohlížeči“ znamená na sestavené stránce při šířce 375 px.
+
+| ID | Stav po kole 2 | Jak ověřeno |
+|---|---|---|
+| R-01 | Opraveno, potvrzuji | Vstup A přehrán: 0,0125 BTC a 0,005 BTC, příjem 9 716 Kč, daň 0 Kč. Zkoušel jsem i čísla, ze kterých Excel udělá datum, a soubor s tečkami i čárkami: řádky jdou mezi nerozpoznané, nic se nehádá. |
+| R-02 | Opraveno, potvrzuji; příbuzná chyba je R-25 | Vstup B přehrán: s odpovědí „minus je prodej“ daň 150 000 Kč, s odpovědí „storno“ je řádek mezi nerozpoznanými. Bez odpovědi nejde mapování potvrdit. |
+| R-03 | Opraveno, potvrzuji | Vstup C přehrán: 15 730 Kč s kryptem DASH i bez něj. |
+| R-04 | Opraveno, potvrzuji; zbytek je R-28 | Vstup D přehrán: dluhopis mezi nerozpoznanými, daň 0 Kč. V průvodci není druh předvolený. |
+| R-05 | Opraveno, potvrzuji | Vstup E v prohlížeči v obou nástrojích: „Zatím nejde určit, jestli se vejdeš do ročního limitu“, „do limitu zbývá nejvýš 56 000 Kč“. |
+| R-06 | Opraveno, potvrzuji | Výhrada o nařízení MiCA je na všech třech stránkách (DAC8 zrcadlo, Hlídač, Zdaním to?). Citát jsem dohledal ve zdrojovém dokumentu finanční správy. |
+| R-07 | Opraveno, potvrzuji | V prohlížeči: „orientační daň zatím 18 000 Kč… Může vyjít víc i míň“. |
+| R-08 | Opraveno, potvrzuji | V prohlížeči: průvodce nabízí výběr řádku s názvy sloupců. |
+| R-09 | Opraveno, potvrzuji | Čteno v kódu a v testu; v prohlížeči je volba a vysvětlení u stablecoinů. |
+| R-10 | Opraveno, potvrzuji | V prohlížeči se souborem s akciemi i kryptem: zrcadlo 18 000 Kč „Počítáno jen z krypta“, Hlídač 48 000 Kč „Počítáno z krypta i cenných papírů“. Obě čísla jsem přepočítal. |
+| R-11, R-21, R-23 | Opraveno, potvrzuji | Čteno v kódu, testy procházejí. Vlastní výpis z Interactive Brokers s opcemi, směnou měn, štěpením akcií a dividendou: nic nezmizelo, vše je buď spočítané, nebo vypsané s důvodem. |
+| R-12 | Vyřešeno | Větev jde s hlavní větví sloučit bez konfliktu a výsledek se od této větve neliší. |
+| R-13 | Opraveno | 38 nových testů se vstupy z kola 1, očekávané hodnoty jsou rozepsané v komentářích. Pro R-25 až R-28 testy nejsou. |
+| R-14 | Opraveno, potvrzuji | Přečteno ve zprávě, sedí se zákonem. |
+| R-15 | Opraveno jen zčásti | Viz tabulka nálezů. |
+| R-16 | Opraveno, zbytek přijímám | Budoucí datum jde mezi nerozpoznané. Obří množství nástroj přijme; s důvodem, proč hranici nejde určit, souhlasím. |
+| R-17, R-18, R-22 | Opraveno, potvrzuji | Čteno v kódu a v textech stránek, testy procházejí. |
+| R-19, R-20 | Trvají | Viz tabulka nálezů. |
+| R-24 | Opraveno podle stavitele | Vzhled zamčeného tlačítka jsem pohledem nekontroloval. |
+
+### Ověřená fakta
+
+Zdroje jsem si otevřel sám: zákony na zakonyprolidi.cz (znění platné do 31. 12. 2026 i budoucí znění od 1. 1. 2027), pokyny na financnisprava.gov.cz, kurzy na cnb.cz, směrnici na eur-lex.europa.eu. Stránku psp.cz se mi otevřít nepodařilo přímo, četl jsem ji přes pomocný nástroj pro čtení webu.
+
+| Pravidlo nebo číslo | Hodnota v nástroji | Hodnota ve zdroji | Zdroj | Sedí |
+|---|---|---|---|---|
+| Roční limit, cenné papíry | 100 000 Kč včetně, z příjmů | „úhrn… nepřesáhne… 100000 Kč“ | [§ 4 odst. 1 písm. t) zákona o daních z příjmů](https://www.zakonyprolidi.cz/cs/1992-586#p4) | ano |
+| Roční limit, krypto | 100 000 Kč, zvlášť, bez elektronických peněžních tokenů | „kryptoaktiva s výjimkou elektronického peněžního tokenu… 100000 Kč“ | § 4 odst. 1 písm. zj) | ano |
+| Časový test | déle než 3 roky | „přesáhne-li doba… dobu 3 let“ | § 4 odst. 1 písm. u) a zk) | ano |
+| Strop 40 mil. Kč | jen u krypta | jen příjmy osvobozené podle písm. zk) | § 4 odst. 3 | ano |
+| Pravidla pro rok 2027 | stejná jako 2026 | § 4, § 10, § 16 a § 38 jsou v budoucím znění od 1. 1. 2027 slovo od slova stejné | [znění od 1. 1. 2027](https://www.zakonyprolidi.cz/cs/1992-586/zneni-20270101) | ano |
+| První osvobozený den | den po třetím výročí | konec doby připadá na den shodný číslem, doba se musí přesáhnout | [§ 605 odst. 2 občanského zákoníku](https://www.zakonyprolidi.cz/cs/2012-89#p605) | ano |
+| Zápočet ztráty | jen v rámci druhu, akcie a krypto zvlášť | „Jsou-li výdaje… vyšší než příjem, k rozdílu se nepřihlíží“; každý druh příjmu se posuzuje samostatně | § 10 odst. 4; [Pokyn GFŘ D-59](https://financnisprava.gov.cz/assets/cs/prilohy/d-sprava-dani-a-poplatku/Pokyn_GFR-D-59.pdf), k § 10 odst. 4 | ano |
+| Sazba a hranice 23 % pro 2026 | 15 %; 1 762 812 Kč | 46 278 × 1,0581 = 48 967 Kč; × 36 = 1 762 812 Kč | § 16; [nařízení vlády 365/2025 Sb.](https://www.zakonyprolidi.cz/cs/2025-365) | ano |
+| Hranice 23 % pro 2027 | 1 859 868 Kč, označeno jako dopočet | 48 900 × 1,0565 = 51 663 Kč; × 36 = 1 859 868 Kč | [nařízení vlády 177/2026 Sb.](https://www.zakonyprolidi.cz/cs/2026-177) | ano |
+| Kurz pro přepočet | denní kurz ČNB, nebo jednotný kurz, ne obojí v jednom roce | totéž | § 38 odst. 1 písm. b) a odst. 7 | ano |
+| Jednotný kurz 2025 | USD 21,84; EUR 24,66; GBP 28,80; CHF 26,33; CAD 15,61 | stejné; vlastní průměr z konců měsíců dává totéž | [Pokyn GFŘ-D-75](https://financnisprava.gov.cz/assets/cs/prilohy/d-sprava-dani-a-poplatku/Pokyn_GFR_D-75_podpis.pdf); cnb.cz | ano |
+| Denní kurzy ČNB | přiložený soubor do 23. 12. 2026 | 8 988 hodnot za roky 2024 až 2026 porovnáno, žádný rozdíl; poslední vyhlášený den je 23. 12. 2026 | [cnb.cz](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/) | ano |
+| Pro které krypto osvobození platí | výhrada „Nejasné“ na stránkách | jen kryptoaktiva odpovídající rámci MiCA, GFŘ souhlasí | [KV KDP 625, 29. 4. 2026](https://financnisprava.gov.cz/assets/cs/prilohy/d-placeni-dani/Krypto-29_4_2026.pdf) | ano |
+| Stav zákona k DAC8 | návrh, zatím neplatí; Sněmovna schválila 18. 12. 2026, čeká Senát | třetí čtení 18. 12. 2026, usnesení č. 418; u Senátu, prezidenta a Sbírky žádný záznam (stav stránky k 25. 12. 2026). Zákon č. 164/2013 Sb. má poslední znění z 27. 9. 2024 a žádné budoucí. | [sněmovní tisk 98](https://www.psp.cz/sqw/historie.sqw?o=10&t=98); [zákon 164/2013 Sb.](https://www.zakonyprolidi.cz/cs/2013-164) | ano |
+| Co burza hlásí | roční součty za každé krypto: nákupy a prodeje za měnu, směny, převody dovnitř a ven; platby a převody na adresy mimo burzy zrcadlo neukazuje a říká to | stejných osm kategorií, body ii) až ix) | [směrnice (EU) 2023/2226](https://eur-lex.europa.eu/legal-content/CS/TXT/?uri=CELEX:32023L2226), čl. 8ad odst. 3 písm. c) | ano |
+| Lhůty | burzy do 30. 4. 2027 za rok 2026; výměna mezi státy do 30. 9. 2027 | „do 30. dubna 2027 (jak je uvedeno v návrhu novely)“; „do devíti měsíců po skončení kalendářního roku“ | [finanční správa, DAC8](https://financnisprava.gov.cz/cs/mezinarodni-spoluprace/mezinarodni-zdanovani-prime-dane/dac8-carf/aktualni-informace-k-implementaci-dac8); směrnice, čl. 8ad odst. 6 | ano |
+
+Text směrnice se tentokrát otevřít podařilo, bod z „Co se nepodařilo zkontrolovat“ v kole 1 je tím uzavřený.
+
+### Kontrolní příklady
+
+Jiné než v testech stavitele a než v kole 1. Očekávání jsem počítal ručně podle zákona a kurzů z cnb.cz, potom jsem vstup pustil nástrojem.
+
+| Vstup | Můj výpočet | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| Dva prodeje krypta v roce, 60 000 + 40 000 Kč (přesně limit), nákup za 50 000 Kč | 0 Kč | 0 Kč | ano |
+| Totéž, druhý prodej 40 000,01 Kč | zisk 50 000,01 Kč, daň 7 500 Kč | 7 500 Kč | ano |
+| Kraken: nákup 0,5 BTC za 10 000 EUR 30. 6. 2023 ve 22:30 UTC (u nás už 1. 7.), prodej za 30 000 EUR 1. 7. 2026 v poledne (výroční den) | 30 000 × 24,250 − 10 000 × 23,730 = 490 200 Kč; daň 73 530 Kč | 73 530 Kč | ano |
+| Totéž, prodej 1. 7. 2026 ve 22:30 UTC (u nás už 2. 7.) | 0 Kč | 0 Kč | ano |
+| Prodej 2 ETH za 160 000 Kč, jeden kus držený přes 3 roky, druhý koupený za 50 000 Kč před 9 měsíci | úhrn 160 000 Kč je nad limitem; zisk 30 000 Kč, daň 4 500 Kč | 4 500 Kč, s poznámkou „Nejasné“ k započtení osvobozeného kusu do limitu | ano |
+| Krypto: zisk 50 000 Kč a ztráta 20 000 Kč v jednom roce | 4 500 Kč | 4 500 Kč | ano |
+| Totéž a k tomu ztráta 30 000 Kč z akcií | 4 500 Kč (ztráta z akcií zisk z krypta nesníží) | 4 500 Kč | ano |
+| Hlídač k 25. 12. 2026: BTC koupený 26. 12. 2023, simulace prodeje za 300 000 Kč, nákup za 100 000 Kč | dnes i 26. 12. daň 30 000 Kč; od 27. 12. daň 0 Kč, úspora 30 000 Kč | stejně, „zbývá 2 dny“ | ano |
+| Akcie v USD za rok 2025 jednotným kurzem 21,84: nákup 1 000 USD + 2 USD, prodej 5 500 USD − 2 USD | 120 120 − 21 883,68 − 43,68 = 98 192,64 Kč; daň 14 729 Kč | 14 729 Kč | ano |
+| Vstup F: směr obchodu ve sloupci „Side“ | 150 000 Kč | 0 Kč | **ne (R-25)** |
+| Vstup H: „Celkem“ po odečtení poplatku | 7 485 Kč | 0 Kč | **ne (R-27)** |
+| Vstup I: „Crypto ETP“ a ETH | 0 Kč | 7 500 Kč | **ne (R-28)** |
+
+### Definice hotovo
+
+| Bod ze zadání | Stav | Jak ověřeno |
+|---|---|---|
+| Oba nástroje v navigaci, vzhled jako ostatní, odkazy se Zdaním to? oběma směry | splněno | Prohlédnuto v prohlížeči, test odkazů prochází. Větev jde sloučit s hlavní větví beze změny vzhledu. |
+| `02-zdroje.md` pokrývá všechny body „Co ověřit“ | splněno | Porovnáno bod po bodu, doplněný je i závěr o nařízení MiCA. |
+| Šablona a mapování fungují; aspoň 3 formáty, jinak vypsat, kde se hledalo | splněno zčásti | Šablona funguje. Formáty jsou 2 a hledání je vypsané, což zadání připouští. Mapování dává špatný výsledek, když je směr obchodu v jiném sloupci (R-25), a neporadí si s výpisem bez sloupce typu (R-26). |
+| Aspoň 15 scénářů s ručně rozepsaným očekáváním | splněno | 27 scénářů a 38 testů k nálezům z kola 1. Výpočty v komentářích jsem namátkou přepočítal. |
+| Součty v zrcadle souhlasí se součtem transakcí | splněno | Test prochází. Na vlastním souboru: 600 000 + 40 000 + 120 000 = 760 000 Kč, zrcadlo ukazuje totéž. |
+| Nerozpoznané řádky se vždy ukážou | splněno | Neznámý typ, neznámý druh, záporný nákup, budoucí datum, nečitelné číslo i řádky nad hlavičkou jsou vidět s číslem řádku a důvodem. Zkoušeno i na výpisech Kraken a Interactive Brokers s neobvyklými řádky. |
+| Neodchází žádný síťový požadavek s daty | splněno | Zachyceno v prohlížeči: při načtení 30 požadavků, všechny na vlastní web. Po nahrání souboru v korunách žádný. U souboru s cizí měnou si stránka podle kódu stáhne jen soubor kurzů z vlastního webu, což hlídá test stavitele. Úložiště prohlížeče a cookies zůstaly prázdné. |
+| Všechny testy procházejí, web jde sestavit | splněno | `npm test` 962 z 962, `npm run build` v pořádku, testy v prohlížeči 225 z 225, `npm run kontrola` 31 stránek bez chyby. |
+| Použitelné na šířce 375 px | splněno | Stránky nepřetékají (šířka obsahu 375 px i s průvodcem a tabulkami). Jsou dlouhé (R-20) a slovo „ukázka“ v liště je uříznuté (R-15). |
+
+Zásahy mimo úkol: od kola 1 se měnily jen oba nástroje, společný základ pro výpisy, jejich testy, pravidla Zdaním to? (doplněná výhrada o MiCA) a dokumenty kroku 02. Nepřibyly žádné knihovny, hesla ani klíče. Pokus vložit do souboru škodlivý kód stránka ukázala jen jako text. Na každé stránce je „Pravidla ověřena k 25. 12. 2026“ a „Orientační výpočet, ne daňové poradenství“, u nahrávání věta, že se soubory nikam neposílají.
+
+### Co se nepodařilo zkontrolovat
+
+- Stránku psp.cz přímo. Z tohoto prostředí spojení odmítá, obsah jsem četl přes pomocný nástroj pro čtení webu. Znění návrhu zákona (§ 15zf a § 15zg) jsem proto nečetl; výčet hlášených údajů mám ze směrnice a lhůtu 30. 4. 2027 z webu finanční správy.
+- Počet hlasů 104 ze 126 při třetím čtení. Stránka tisku ho neuvádí. Na webu se toto číslo nezobrazuje, je jen v datovém souboru.
+- Stránky Senátu (senat.cz automatické čtení odmítá). Že Senát o zákonu nejednal, vím z psp.cz.
+- Skutečné výpisy z Krakenu, Interactive Brokers ani jiných platforem. Všechny vstupy jsou vymyšlené, včetně vstupů F a G. Jak přesně vypadají exporty konkrétních burz se sloupcem „Side“ nebo bez sloupce typu, jsem z jejich dokumentace neověřoval.
+- Zda Kraken ve výpisu uvádí některé výběry a vklady dvakrát (jeden řádek s prázdným `txid`). Nápověda Krakenu o tom mlčí. Nástroj by takový výběr započítal dvakrát mezi převody ven; na daň z prodeje to vliv nemá.
+
+### Co má David vyzkoušet sám
+
+Soubory nikam neposílej, stačí je nahrát ve svém prohlížeči.
+
+- Vlastní výpis z Krakenu: jestli sedí počet obchodů a jestli výběry a vklady nejsou v DAC8 zrcadle dvakrát.
+- Activity Statement z Interactive Brokers (CSV, anglicky): počet obchodů, data a zisk proti vlastnímu přehledu.
+- Výpis z jiné burzy nebo brokera přes průvodce. Po načtení zkontroluj tři věci: že prodeje jsou vedené jako prodeje, že počet držených kusů odpovídá skutečnosti a že příjem z prodeje je částka před poplatkem.
+- Projít obě stránky na vlastním mobilu a rozhodnout, jestli délka stránky vadí (R-20).
