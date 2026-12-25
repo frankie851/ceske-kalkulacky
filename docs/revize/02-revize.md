@@ -271,3 +271,5 @@ David 25. 12. 2026 rozhodl, že zůstane původní krémový vzhled. Nový vzhle
 Vyzkoušeno nanečisto: po návrhu 49 jde tato větev sloučit s hlavní větví bez konfliktu a výsledek se do posledního souboru shoduje s touto větví. Kontroly v tabulce výše proto platí i pro něj a obě stránky není potřeba převádět do jiného vzhledu.
 
 Stav R-12: rozhodnuto, vyřeší se sloučením návrhu 49. Do té doby GitHub u této větve dál hlásí konflikt.
+
+**Vyřešeno 25. 12. 2026:** návrh 49 je sloučený do hlavní větve (`413e3e1`) a GitHub u této větve konflikt už nehlásí. R-12 je tím uzavřený. Neopravené zůstávají R-19 a R-20.
