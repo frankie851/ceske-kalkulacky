@@ -16,7 +16,7 @@ const hlavicka = (o = {}) => ({
   vozidlo: { spz: '1AB 2345', druh: 'osobni', palivo: 'benzin95', spotreba: 6 }, ...o,
 });
 
-/** Pravidla s vymyšleným rokem 2027, který má jiné rozpětí i krácení než 2026 (jen pro test). */
+/** Pravidla, kde je rok 2027 přepsaný vymyšlenými sazbami s jiným rozpětím i krácením než 2026 (jen pro test). */
 function sRokem2027() {
   const r = structuredClone(rules);
   r['2027'] = structuredClone(r2026);
@@ -59,7 +59,8 @@ test('CES-11: rok pravidel hlavičky = rok rozpracované cesty, jinak poslední 
   assert.equal(v.rokHlavicky(r, '2027-01-05T08:00', []), '2027');
   assert.equal(v.rokHlavicky(r, '', [{ odjezd: '2026-11-02T07:00' }]), '2026');
   assert.equal(v.rokHlavicky(r, '', []), '2027');
-  assert.equal(v.rokHlavicky(rules, '2027-01-05T08:00', []), '2026', 'rok bez sazeb → poslední rok se sazbami');
+  assert.equal(v.rokHlavicky(rules, '2027-01-05T08:00', []), '2027');
+  assert.equal(v.rokHlavicky(rules, '2028-01-05T08:00', []), '2027', 'rok bez sazeb → poslední rok se sazbami');
 });
 
 test('CES-11: rozpětí veřejné sféry se ověřuje podle roku cesty, ne podle posledního roku', () => {
@@ -125,4 +126,53 @@ test('CES-08: výtisk odkazuje na zákoník práce a na vyhlášku i novely ze z
     assert.match(html, new RegExp(`<a href="https://www\\.zakonyprolidi\\.cz/cs/${c}">`), c);
   }
   assert.match(zdrojak('./index.njk'), /cp-tisk-poznamka[^\n]*<a href="https:\/\/www\.zakonyprolidi\.cz\/cs\/2006-262">/);
+});
+
+// --- Dva roky sazeb vedle sebe (vyhláška č. 301/2026 Sb., 25. 12. 2026) ------------------------------
+
+const stavCest = (...terminy) => ({
+  hlavicka: hlavicka(),
+  cesty: terminy.map(([odjezd, navrat], i) => ({ id: `c${i}`, odjezd, navrat, odkud: 'Praha', kam: 'Plzeň', km: 100, ucel: 'Jednání', cenaDoklad: null, jidla: {} })),
+});
+const LEDEN_2026 = ['2026-01-15T06:00', '2026-01-15T19:00'];
+const RIJEN_2026 = ['2026-10-15T06:00', '2026-10-15T19:00'];
+const LEDEN_2027 = ['2027-01-15T06:00', '2027-01-15T19:00'];
+const SILVESTR = ['2026-12-31T14:00', '2027-01-01T20:00'];
+
+/** Řádek „Sazby“ ve vyúčtování bez značek. */
+function radekSazeb(...terminy) {
+  const stav = stavCest(...terminy);
+  const html = v.vyuctovani(stav, v.vypocitej(stav, rules), rules);
+  return /<dt>Sazby<\/dt><dd>(.*?)<\/dd>/.exec(html)[1].replace(/<[^>]+>/g, '');
+}
+
+test('výtisk: každý rok má svou vyhlášku a jen svoje novely', () => {
+  assert.equal(radekSazeb(LEDEN_2027), 'vyhláška č. 301/2026 Sb.');
+  assert.equal(radekSazeb(LEDEN_2026), 'vyhláška č. 573/2025 Sb.');
+  // cesta v roce 2027 nesmí k lednové cestě 2026 přidat novely účinné až od června a října 2026
+  assert.equal(radekSazeb(LEDEN_2026, LEDEN_2027), 'vyhláška č. 573/2025 Sb.; vyhláška č. 301/2026 Sb.');
+  assert.equal(radekSazeb(RIJEN_2026, LEDEN_2027), 'vyhláška č. 573/2025 Sb. ve znění 78/2026 Sb., 175/2026 Sb.; vyhláška č. 301/2026 Sb.');
+  // cesta přes Silvestr používá sazby obou roků
+  assert.equal(radekSazeb(SILVESTR), 'vyhláška č. 573/2025 Sb. ve znění 78/2026 Sb., 175/2026 Sb.; vyhláška č. 301/2026 Sb.');
+});
+
+test('řádek nad výsledkem uvádí vyhlášky podle započtených cest', () => {
+  const popis = (...terminy) => v.popisSazeb(v.vypocitej(stavCest(...terminy), rules), rules);
+  assert.equal(popis(), 'Sazby podle vyhlášky č. 301/2026 Sb.');
+  assert.equal(popis(LEDEN_2026), 'Sazby podle vyhlášky č. 573/2025 Sb.');
+  assert.equal(popis(LEDEN_2027, LEDEN_2026), 'Sazby podle vyhlášky č. 573/2025 Sb. a č. 301/2026 Sb.');
+});
+
+test('hláška u roku bez sazeb vyjmenuje všechny roky, které spočítat jde', () => {
+  assert.equal(v.textChybySazby(rules, '2028'), 'Sazby pro rok 2028 tu nemáme. Spočítáš cesty v letech 2026 a 2027.');
+  assert.equal(v.textChybySazby({ ...rules, 2028: null }, '2028'),
+    'Sazby pro rok 2028 vyjdou ve vyhlášce obvykle koncem prosince. Zatím spočítáš cesty v letech 2026 a 2027.');
+  assert.match(v.textChybySazby({ 2026: r2026, 2027: null }, '2027'), /Zatím spočítáš cesty v roce 2026\.$/);
+});
+
+test('tabulky sazeb: každý rok odkazuje na svou vyhlášku', () => {
+  assert.deepEqual(v.sazbyRoku(rules).map((s) => [s.rok, s.vyhlaska, s.url]), [
+    ['2026', '573/2025 Sb.', 'https://www.zakonyprolidi.cz/cs/2025-573'],
+    ['2027', '301/2026 Sb.', 'https://www.zakonyprolidi.cz/cs/2026-301'],
+  ]);
 });

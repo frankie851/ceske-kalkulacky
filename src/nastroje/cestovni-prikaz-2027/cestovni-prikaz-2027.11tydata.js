@@ -1,6 +1,6 @@
 // Cestovní příkaz 2027 – ukázkový výsledek spočítaný při buildu stejným modulem jako v prohlížeči.
 // Stránka bez JavaScriptu ukáže hlavičku, dvě ukázkové cesty a k nim skutečné vyúčtování.
-// Deterministické: pevné cesty v roce 2026, žádné new Date().
+// Deterministické: pevné cesty v posledním roce se sazbami, žádné new Date().
 import fs from 'node:fs';
 import { PALIVA, DRUHY_VOZIDEL } from './cesty.js';
 import { cislo } from '../../js/format.js';
@@ -10,7 +10,7 @@ const pravidla = JSON.parse(fs.readFileSync(new URL('./rules.json', import.meta.
 const rok = v.posledniRok(pravidla);
 const r = pravidla[rok];
 
-// Dvě cesty, jejichž součet odpovídá testu „souhrn“ v cesty.test.js (1 336 Kč).
+// Dvě cesty, jejichž součet odpovídá testu „ukázkové cesty“ v cesty.test.js (1 398 Kč).
 const ukazka = {
   hlavicka: {
     firma: 'Ukázka s.r.o.',
@@ -45,8 +45,7 @@ export default {
     ukazka,
     rok,
     overeno: pravidla.meta.overeno,
-    vyhlaska: r.vyhlaska,
-    urlVyhlasky: r.zdroj?.url,
+    popisSazeb: v.popisSazeb(vysledek, pravidla),
     rokyBezSazeb: v.rokyBezSazeb(pravidla).map((x) => ({ rok: x, text: v.textChybySazby(pravidla, x) })),
     // Hodnoty polí hlavičky
     pole: {

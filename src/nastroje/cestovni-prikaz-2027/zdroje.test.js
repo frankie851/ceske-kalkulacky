@@ -39,11 +39,33 @@ test('CES-05: sazby 2026 odpovídají vyhláškám č. 573/2025, 78/2026 a 175/2
   assert.deepEqual(r2026.novely.map((n) => [n.cislo, n.ucinnost]), [['78/2026 Sb.', '2026-06-01'], ['175/2026 Sb.', '2026-10-01']]);
 });
 
+test('sazby 2027 odpovídají vyhlášce č. 301/2026 Sb. (§ 1–4, účinnost 1. 1. 2027)', () => {
+  const r = rules['2027'];
+  assert.deepEqual(r.sazbaKm, { osobni: 6, jednostope: 1.6 });
+  assert.deepEqual(r.stravne, {
+    soukroma: [162, 245, 385], verejnaMin: [162, 245, 385], verejnaMax: [192, 296, 460],
+  });
+  assert.deepEqual(r.kraceniMaxPct, [70, 35, 25]);
+  assert.deepEqual(r.phm, {
+    benzin95: [{ od: '2027-01-01', cena: 39.7 }],
+    benzin98: [{ od: '2027-01-01', cena: 43.3 }],
+    nafta: [{ od: '2027-01-01', cena: 44.9 }],
+    elektrina: [{ od: '2027-01-01', cena: 6.5 }],
+  });
+  assert.equal(r.vyhlaska, '301/2026 Sb.');
+  assert.deepEqual(r.novely, []);
+  assert.deepEqual([r.stav, r.platnostOd, r.overeno], ['schvaleno', '2027-01-01', '2026-12-25']);
+  // stejné klíče jako rok 2026, navíc jen stav a platnost
+  assert.deepEqual(Object.keys(r).filter((k) => !(k in r2026)).sort(), ['platnostOd', 'stav']);
+  assert.deepEqual(Object.keys(r2026).filter((k) => !(k in r)), []);
+});
+
 test('CES-05: zdroje vedou na zakonyprolidi.cz a nikde se netvrdí, že předpisy nebyly dostupné', () => {
   const urls = rules.meta.zdroje.map((z) => z.url);
-  for (const c of ['2025-573', '2026-78', '2026-175']) {
+  for (const c of ['2025-573', '2026-78', '2026-175', '2026-301']) {
     assert.ok(urls.includes(`https://www.zakonyprolidi.cz/cs/${c}`), `chybí zdroj ${c}`);
   }
+  assert.ok(urls.includes('https://e-sbirka.gov.cz/sb/2026/301'));
   assert.ok(urls.includes('https://www.zakonyprolidi.cz/cs/2006-262#p183'));
   assert.ok(!urls.some((u) => /praceamzda\.cz|epravo\.cz/.test(u)), 'zdroje mají být úřední texty');
   assert.doesNotMatch(JSON.stringify(rules), /nebylo z prostředí dostupné|neměli k dispozici|sekundárních zdrojů/);

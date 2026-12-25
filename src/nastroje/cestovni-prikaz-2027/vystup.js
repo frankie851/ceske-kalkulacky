@@ -21,11 +21,12 @@ export const posledniRok = (rules) => rokySeSazbami(rules).at(-1);
 
 /** Srozumitelné vysvětlení, proč pro rok nejsou sazby (místo dlouhé zprávy z cesty.js). */
 export function textChybySazby(rules, rok) {
-  const posledni = posledniRok(rules);
+  const roky = rokySeSazbami(rules);
+  const kdy = roky.length > 1 ? `v letech ${roky.slice(0, -1).join(', ')} a ${roky.at(-1)}` : `v roce ${roky[0]}`;
   if (Object.prototype.hasOwnProperty.call(rules, rok) && rules[rok] === null) {
-    return `Sazby pro rok ${rok} vyjdou ve vyhlášce obvykle koncem prosince. Zatím spočítáš cesty v roce ${posledni}.`;
+    return `Sazby pro rok ${rok} vyjdou ve vyhlášce obvykle koncem prosince. Zatím spočítáš cesty ${kdy}.`;
   }
-  return `Sazby pro rok ${rok} tu nemáme. Spočítáš cesty v roce ${posledni}.`;
+  return `Sazby pro rok ${rok} tu nemáme. Spočítáš cesty ${kdy}.`;
 }
 
 /* ---------- hlavička: sazby podle roku cesty (revize CES-11) ---------- */
@@ -162,6 +163,15 @@ export function popisVysledku(vysledek) {
   return n ? `K proplacení za ${n} ${sklonujCesty(n)}, zaokrouhleno nahoru na koruny` : 'Zatím žádná cesta k proplacení';
 }
 
+/** Roky, jejichž sazby se ve výsledku použily (cesta přes Silvestr má dva). */
+const rokyVysledku = (vysledek) => [...new Set(vysledek.ok.flatMap((p) => p.v.dny.map((d) => d.datum.slice(0, 4))))].sort();
+
+/** Řádek nad výsledkem: vyhlášky použité u započtených cest, bez cest vyhláška posledního roku. */
+export function popisSazeb(vysledek, rules) {
+  const roky = rokyVysledku(vysledek);
+  return `Sazby podle vyhlášky č. ${(roky.length ? roky : [posledniRok(rules)]).map((rok) => rules[rok].vyhlaska).join(' a č. ')}`;
+}
+
 export function statistiky(vysledek) {
   const s = vysledek.souhrn;
   const polozky = [
@@ -229,12 +239,13 @@ export function vyuctovani(stav, vysledek, rules) {
   }
   // Odkazy na texty předpisů na zakonyprolidi.cz (revize CES-08); při tisku je doplní CSS i jako adresu.
   const odkaz = (url, text) => (url ? `<a href="${esc(url)}">${esc(text)}</a>` : esc(text));
-  const roky = [...new Set(ok.map((p) => p.c.odjezd.slice(0, 4)))];
-  const vyhlasky = [...new Map(roky.map((rok) => [rules[rok].vyhlaska, rules[rok].zdroj?.url])).entries()]
-    .map(([c, url]) => odkaz(url, c));
-  const novely = [...new Map(roky.flatMap((rok) => rules[rok].novely || [])
-    .filter((n) => ok.some((p) => p.c.odjezd.slice(0, 10) >= n.ucinnost)).map((n) => [n.cislo, n.url])).entries()]
-    .map(([c, url]) => odkaz(url, c));
+  // Každý rok má svou vyhlášku a jen svoje novely (podle odjezdů v tom roce).
+  const sazby = rokyVysledku(vysledek).map((rok) => {
+    const r = rules[rok];
+    const odjezdy = ok.map((p) => p.c.odjezd.slice(0, 10)).filter((d) => d.startsWith(rok));
+    const novely = (r.novely || []).filter((n) => odjezdy.some((d) => d >= n.ucinnost)).map((n) => odkaz(n.url, n.cislo));
+    return `vyhláška č. ${odkaz(r.zdroj?.url, r.vyhlaska)}${novely.length ? ` ve znění ${novely.join(', ')}` : ''}`;
+  });
   const sjednane = h.sfera !== 'verejna' && (h.stravneSoukroma || []).some((x) => x !== null && x !== undefined)
     ? `<div><dt>Sjednané stravné (§ 163 odst. 3 zákoníku práce)</dt><dd>${PASMA.map((p, i) => `${p}: ${h.stravneSoukroma[i] !== null && h.stravneSoukroma[i] !== undefined ? kc(h.stravneSoukroma[i]) : 'zákonné minimum'}`).join(', ')}</dd></div>`
     : '';
@@ -264,7 +275,7 @@ export function vyuctovani(stav, vysledek, rules) {
       <div><dt>Vozidlo</dt><dd>${esc(h.vozidlo.spz) || 'SPZ nevyplněna'}, ${esc(DRUHY_VOZIDEL[h.vozidlo.druh] || '')}</dd></div>
       <div><dt>Palivo a spotřeba (technický průkaz)</dt><dd>${esc(palivo?.nazev || '')}, ${h.vozidlo.spotreba ? desetinne(h.vozidlo.spotreba) : '–'} ${jedn}/100 km</dd></div>
       <div><dt>Sféra</dt><dd>${sfera}</dd></div>${sjednane}
-      <div><dt>Sazby</dt><dd>vyhláška č. ${vyhlasky.join(', ')}${novely.length ? ` ve znění ${novely.join(', ')}` : ''}</dd></div>
+      <div><dt>Sazby</dt><dd>${sazby.join('; ')}</dd></div>
     </dl>
     <div class="table-wrap" role="region" aria-label="Tabulka: vyúčtování cest" tabindex="0">
       <table class="stack-table cp-tabulka">
@@ -302,6 +313,9 @@ export function sazbyRoku(rules) {
     return {
       rok,
       vyhlaska: r.vyhlaska,
+      url: r.zdroj?.url,
+      stav: r.stav,
+      platnostOd: r.platnostOd,
       novely: (r.novely || []).map((n) => `${n.cislo} (od ${datum(n.ucinnost)}: ${n.popis})`),
       km: Object.entries(r.sazbaKm).map(([k, s]) => [DRUHY_VOZIDEL[k], `${kc(s, 2)} za km`]),
       stravne: [0, 1, 2].map((i) => [
