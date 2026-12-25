@@ -185,7 +185,6 @@ export function vysledekHtml(model, pravidla, { sprite, ukazka = false }) {
       <p class="big-num" data-vysledek-cislo>${esc(kc(m.cista))}</p>
       <p class="big-num-label">z hrubé odměny ${esc(kc(m.odmena))}</p>
     </div>
-    <svg class="result-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><use href="${esc(sprite)}#nastroj-obecny"/></svg>
   </div>
   <p class="result-expl">${esc(vysvetleni(model))}</p>
   <ul class="stats">${statistiky.map(([h, p]) => `<li class="stat"><b>${esc(h)}</b><span>${esc(p)}</span></li>`).join('')}</ul>

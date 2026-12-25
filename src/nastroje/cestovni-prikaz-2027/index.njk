@@ -104,23 +104,7 @@ styly: ['/nastroje/cestovni-prikaz-2027/cestovni-prikaz-2027.css']
   </section>
 
   <div class="calc-main">
-    {%- set auto -%}
-    <svg class="result-art" viewBox="0 0 140 140" aria-hidden="true" focusable="false">
-      <circle cx="70" cy="70" r="66" class="il-bg"/>
-      <path d="M22 98h96" class="st-ink" stroke-width="3"/>
-      <path d="M30 86V72q0-6 6-8l12-4 12-16q4-4 10-4h22q6 0 10 5l12 15 6 2q6 2 6 8v16z" class="il-apricot"/>
-      <path d="M56 58l9-12q2-2 5-2h10v14z" class="il-paper"/>
-      <path d="M86 44h6q3 0 5 2l9 12H86z" class="il-paper"/>
-      <circle cx="48" cy="88" r="11" class="il-ink"/>
-      <circle cx="48" cy="88" r="4" class="il-cream"/>
-      <circle cx="98" cy="88" r="11" class="il-ink"/>
-      <circle cx="98" cy="88" r="4" class="il-cream"/>
-      <rect x="108" y="70" width="8" height="5" rx="2" class="il-gold"/>
-      <circle cx="104" cy="32" r="14" class="il-sage-d"/>
-      <path d="M97 32l5 5 9-10" class="st-cream" stroke-width="4"/>
-    </svg>
-    {%- endset %}
-    {%- call vysledek({ id: 'vysledek', kicker: 'Sazby podle vyhlášky č. ' + p.vyhlaska, nadpis: 'Náhrady za cesty', cislo: p.cislo, popis: p.popis, vysvetleni: 'Základní náhrada za auto, pohonné hmoty a stravné dohromady. Rozpis po cestách je ve vyúčtování níž.', ilustraceSvg: auto, ukazka: true }) %}
+    {%- call vysledek({ id: 'vysledek', kicker: 'Sazby podle vyhlášky č. ' + p.vyhlaska, nadpis: 'Náhrady za cesty', cislo: p.cislo, popis: p.popis, vysvetleni: 'Základní náhrada za auto, pohonné hmoty a stravné dohromady. Rozpis po cestách je ve vyúčtování níž.', ukazka: true }) %}
       <div data-cp-statistiky>{{ p.statistiky | safe }}</div>
       <p class="sr-only" aria-live="polite" data-cp-vysledek-oznameni></p>
     {%- endcall %}

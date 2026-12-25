@@ -48,7 +48,6 @@ export function vysledekHtml(zmeny, odpovedi, pravidla, { dnes, sprite, odkazy, 
       <h2 id="vysledek-nadpis" tabindex="-1">${ukazka ? 'V ukázce najdeš' : `V roce ${pravidla.rok} se tě týká`}</h2>
       <p class="big-num" data-vysledek-cislo>${esc(zmen(zmeny.length))}</p>
     </div>
-    <svg class="result-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="${esc(sprite)}#kategorie-2027"/></svg>
   </div>
   <ul class="scenario">${nazvy.map((t) => `<li class="badge badge-plain">${esc(t)}</li>`).join('')}</ul>
   <p class="result-expl">${esc(shrnuti(zmeny))}</p>

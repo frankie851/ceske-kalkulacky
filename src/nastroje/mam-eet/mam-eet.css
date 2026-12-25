@@ -48,8 +48,8 @@
 
   /* Bez JavaScriptu: přehled otázek */
   .eet-bez-js > .notice { margin-bottom: var(--sp-5); }
-  .eet-prehled > summary { cursor: pointer; font-weight: 800; list-style-position: outside; }
-  .eet-prehled > summary .h-lg { font-family: var(--font-display); font-weight: 600; }
+  .eet-prehled > summary { cursor: pointer; font-weight: 700; list-style-position: outside; }
+  .eet-prehled > summary .h-lg { font-weight: 800; letter-spacing: -0.02em; }
   .eet-prehled[open] > summary { margin-bottom: var(--sp-4); }
   .eet-otazky { margin: 0; padding-left: 1.5rem; display: grid; gap: var(--sp-4); }
   .eet-otazky h3 { margin-bottom: var(--sp-1); }
@@ -80,7 +80,7 @@
   .osvc-varianty tr.osvc-nedostupne th { color: var(--c-text-muted); }
   .osvc-pasma { margin: 0; padding-left: 1.25rem; }
   .osvc-rozpis, .osvc-tabulka-grafu { margin-top: var(--sp-4); }
-  .osvc-rozpis > summary, .osvc-tabulka-grafu > summary { cursor: pointer; font-weight: 800; color: var(--c-link); min-height: 32px; }
+  .osvc-rozpis > summary, .osvc-tabulka-grafu > summary { cursor: pointer; font-weight: 700; color: var(--c-link); min-height: 32px; }
   .osvc-rozpis ul { margin: var(--sp-3) 0; }
   .osvc-rozpis .eet-zdroje { margin-top: 0; }
   .osvc .graf-legenda { margin: 0 0 var(--sp-3); }
@@ -94,12 +94,12 @@
   .osvc-plot:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 4px; border-radius: var(--r-sm); }
   .osvc-tooltip {
     position: absolute; z-index: 2; pointer-events: none; min-width: 11rem;
-    background: var(--c-surface); border: 2px solid var(--c-border-strong); border-radius: var(--r-md);
-    padding: var(--sp-2) var(--sp-3); box-shadow: var(--shadow-md); font-size: var(--fs-sm);
+    background: var(--c-surface); border: 1.5px solid var(--c-border-strong); border-radius: var(--r-md);
+    padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm);
   }
   .osvc-tooltip[hidden] { display: none; }
   .osvc-tooltip p { margin: 0; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .osvc-tooltip-hlava { font-weight: 800; }
+  .osvc-tooltip-hlava { font-weight: 700; }
   .osvc-stavy { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-3); }
   .osvc-stavy li { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--c-bg-alt); }
   .osvc-stavy .src { margin-top: 4px; }

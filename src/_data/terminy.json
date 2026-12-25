@@ -1,0 +1,7 @@
+[
+  { "do": "2026-12-31", "datum": "31. 12. 2026", "text": "Vklady na penzijko, DIP a životní pojištění za rok 2026 musí odejít do konce roku.", "nastroj": "plan48" },
+  { "do": "2027-01-01", "datum": "1. 1. 2027", "text": "Startuje EET 2.0. Zjisti, jestli se tě týká a co udělat do kdy.", "nastroj": "mam-eet" },
+  { "do": "2027-01-11", "datum": "11. 1. 2027", "text": "Do tohoto dne se podává přihláška k paušální dani na rok 2027.", "nastroj": "osvc-2027" },
+  { "do": "2027-02-15", "datum": "15. 2. 2027", "text": "Do tohoto dne se u zaměstnavatele podepisuje prohlášení, ve kterém si řekneš o slevy na dani.", "nastroj": "slevy-2027" },
+  { "do": "2027-02-22", "datum": "22. 2. 2027", "text": "Končí lhůta pro podání přihlášek na střední školy v 1. kole (začíná 1. 2.).", "nastroj": "prijimacky" }
+]

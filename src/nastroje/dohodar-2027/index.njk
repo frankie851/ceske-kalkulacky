@@ -18,7 +18,7 @@ styly: ['/nastroje/dohodar-2027/dohodar-2027.css']
   <section class="calc-side" aria-labelledby="dohodar-udaje">
     <h2 id="dohodar-udaje">Tvoje dohoda</h2>
     <p class="muted small">Cokoli změň a výsledek se hned přepočítá. Údaje zůstávají v prohlížeči, nikam se neposílají.</p>
-    <form id="dohodar-formular" class="card" action="#vysledek" method="get" novalidate>
+    <form id="dohodar-formular" action="#vysledek" method="get" novalidate>
       {{ segmenty({ id: 'typ', legenda: 'Jakou máš dohodu?', moznosti: [
         { hodnota: 'dpp', text: 'DPP', vybrano: v.typ == 'dpp' },
         { hodnota: 'dpc', text: 'DPČ', vybrano: v.typ == 'dpc' }
@@ -51,9 +51,7 @@ styly: ['/nastroje/dohodar-2027/dohodar-2027.css']
     </form>
   </section>
 
-  <div class="calc-main">
-    <div id="dohodar-vysledek" class="dohodar-vysledek">{{ d.vysledek(sprite) | safe }}</div>
-    <p class="sr-only" aria-live="polite" data-oznameni></p>
-  </div>
+  <div class="calc-main" id="dohodar-vysledek">{{ d.vysledek(sprite) | safe }}</div>
+  <p class="sr-only" aria-live="polite" data-oznameni></p>
 </div>
 {{ lepiva_lista({ cislo: d.cista, popis: 'Čistá odměna za měsíc', cil: '#vysledek' }) }}

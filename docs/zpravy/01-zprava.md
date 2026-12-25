@@ -33,7 +33,7 @@ Obsah průvodce se mění v `src/nastroje/co-se-mi-meni-2027/rules.json`. Vysvě
 
 ## Co se nepodařilo ověřit v primárním zdroji
 
-- **Stav návrhů v Senátu:** web Senátu prostředí nepouští. Že novela odměňování prošla Sněmovnou 9. 12. 2026 a jde do Senátu, potvrzuje MPSV. U DAC8 víme z e-Sbírky jen to, že vyhlášená není.
+- **Stav návrhů v Senátu:** web Senátu je povolený, ale automatické dotazy odmítá. Stačí ho otevřít v běžném prohlížeči. Že novela odměňování prošla Sněmovnou 9. 12. 2026 a jde do Senátu, potvrzuje MPSV. U DAC8 víme z e-Sbírky jen to, že vyhlášená není.
 - **Paušální daň 2027 (9 661 Kč):** dopočet podle zákona, tabulka Finanční správy ještě nevyšla. Průvodce to u částky píše.
 - **DPČ 4 500 Kč v roce 2026:** hranice plyne ze vzorce v zákoně, samostatné sdělení MPSV jsme nenašli.
 - **EET „ostrý provoz od 1. 2. 2027“:** úřední zdroj mluví o lednu bez vymáhání, ne o ostrém startu v únoru. Text průvodce je podle toho.
@@ -49,13 +49,13 @@ Obsah průvodce se mění v `src/nastroje/co-se-mi-meni-2027/rules.json`. Vysvě
 
 ## Definice hotovo
 
-- [x] **Navigace a vzhled:** oba nástroje jsou v kategoriích, v hledání, v situacích na úvodní stránce a na stránce „Co se mění v roce 2027“ z hlavního menu. Používají stejné komponenty jako ostatní.
+- [x] **Navigace a vzhled:** oba nástroje jsou v kategoriích, v hledání, v situacích na úvodní stránce a na stránce „Co se mění v roce 2027“, na kterou vede patička. Používají stejné komponenty jako ostatní, včetně nového vzhledu „Přehled“.
 - [x] **Průvodce:** nejvýš 4 obrazovky, 26 změn, každá má odkaz na úřední zdroj a štítek. 24 je vyhlášených, 2 jsou v legislativním procesu.
 - [x] **Zdroje:** `docs/zdroje/01-zdroje.md` obsahuje parametry, pravidla výpočtu i všechny změny.
 - [x] **Testy Dohodáře:** 13 ručně rozepsaných příkladů pro rok 2027 a 8 pro rok 2026, pod hranicí, na ní i nad ní, s prohlášením i bez.
 - [x] **Testy výběru změn:** 10 profilů včetně tří ze zadání.
-- [x] **Všechny testy a sestavení:** `npm test` 904 testů, `npm run test:e2e` 213 testů, `npm run build` bez chyby.
-- [x] **375 px a klávesnice:** ověřeno snímky a testy v prohlížeči, `npm run kontrola` bez chyb. Lighthouse na mobilu: výkon 99 a 100, přístupnost 100.
+- [x] **Všechny testy a sestavení:** `npm test` 910 testů, testy v prohlížeči 224 (spuštěné po částech), `npm run build` bez chyby.
+- [x] **375 px a klávesnice:** ověřeno snímky a testy v prohlížeči, `npm run kontrola` bez chyb. Lighthouse na mobilu: obě stránky mají výkon i přístupnost 100.
 - [x] **Žádná cizí volání:** výpočet běží v prohlížeči, `npm run kontrola` nezachytila žádný cizí požadavek.
 
 ## Změny mimo nové nástroje
@@ -63,6 +63,7 @@ Obsah průvodce se mění v `src/nastroje/co-se-mi-meni-2027/rules.json`. Vysvě
 - Odkazy: kategorie, situace na úvodní stránce, hledání (synonyma pro dohody) a stránka `/co-se-meni-2027/`.
 - `src/_lib/nastroje.js`: nástroj si může vyžádat společné parametry. Starší nástroje se nemění.
 - `test/e2e/pomocnik.mjs`: testy v prohlížeči běží bez animací. Jeden starší test Slev 2027 (SLV-02) občas selhal, protože se klikalo během plynulého rolování. Na původní verzi webu selhal v 1 z 8 běhů.
+- Během práce přibyl do hlavní větve nový vzhled webu „Přehled“. Je začleněný do této větve a oba nástroje jsou mu přizpůsobené. V `test/e2e/prehled.test.js` se změnil očekávaný počet nástrojů z 16 na 18.
 - `tools/kontroly/lighthouse.mjs`: přidané obě nové stránky.
 
 Výpočty, data ani stránky stávajících kalkulaček jsem neměnil.
@@ -82,4 +83,5 @@ Projít obě stránky na mobilu a nechat udělat nezávislou revizi čísel podl
 2. **Společné parametry a Dohodář** – hotovo, včetně testů výpočtu a testů v prohlížeči.
 3. **Průvodce** – hotovo, včetně testů výběru, štítků a tisku.
 4. **Navigace, dokumentace, celková kontrola** – hotovo.
-5. **Kde navázat:** ověřit stav sněmovních tisků 300 (odměňování) a 98 (DAC8) a případně upravit dvě položky v `rules.json` průvodce.
+5. **Začlenění hlavní větve s novým vzhledem** – hotovo, všechny kontroly zopakované.
+6. **Kde navázat:** ověřit stav sněmovních tisků 300 (odměňování) a 98 (DAC8) a případně upravit dvě položky v `rules.json` průvodce.
