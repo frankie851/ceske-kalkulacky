@@ -2,7 +2,7 @@
 // aby ukázka bez JS a živý výpočet vypadaly stejně. Žádné částky ani sazby tu nejsou natvrdo:
 // všechno se bere z výsledku calc.js a z rules.json.
 import { kc, cislo, procenta } from '../../js/format.js';
-import { skladanyPruh, caroveGrafy, tabulkaDat } from '../../js/graf.js';
+import { prstenec, caroveGrafy, tabulkaDat } from '../../js/graf.js';
 import { stavPravidla, typStitku } from '../../js/stav-pravidel.js';
 import { najdiPasmo, spocitejRok } from './calc.js';
 
@@ -155,14 +155,13 @@ export function castiLimitu(o) {
   ];
 }
 
-/** Graf využití limitu (skládaný pruh) a tabulka jako textová alternativa. */
+/** Graf využití limitu (prstenec se součtem uprostřed) a tabulka jako textová alternativa. */
 export function grafLimitu(o) {
   const casti = castiLimitu(o);
-  const nenulove = casti.filter((c) => c.hodnota > 0);
-  const graf = skladanyPruh({
+  const graf = prstenec({
     titulek: `Složení limitu odpočtu ${kc(o.limit)}`,
     id: 'plan48-limit',
-    polozky: nenulove,
+    polozky: casti,
     limit: o.limit,
   });
   const tabulka = tabulkaDat({

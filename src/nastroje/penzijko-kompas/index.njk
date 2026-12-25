@@ -58,22 +58,8 @@ styly: ['/nastroje/penzijko-kompas/penzijko-kompas.css']
   </section>
 
   <div class="calc-main">
-    {% set obrazek %}
-    <svg class="result-art" viewBox="0 0 140 140" aria-hidden="true" focusable="false">
-      <circle cx="70" cy="70" r="66" class="il-bg"/>
-      <ellipse cx="70" cy="112" rx="38" ry="8" class="il-blush"/>
-      <rect x="40" y="88" width="48" height="14" rx="7" class="il-gold-d"/>
-      <rect x="44" y="76" width="48" height="14" rx="7" class="il-gold"/>
-      <rect x="38" y="64" width="48" height="14" rx="7" class="il-gold-d"/>
-      <circle cx="96" cy="46" r="24" class="il-paper"/>
-      <circle cx="96" cy="46" r="18" class="il-cream"/>
-      <path d="M96 30l6 16-6 16-6-16z" class="il-terra"/>
-      <path d="M96 46l6 0-6 16z" class="il-sage-d"/>
-      <path d="M30 32q2 6 8 8q-6 2-8 8q-2-6-8-8q6-2 8-8z" class="il-sage"/>
-    </svg>
-    {% endset %}
     {% call vysledek({ id: 'vysledek', kicker: 'Ukázka pro výchozí hodnoty', nadpis: 'Stát ti přidá',
-                       cislo: k.hlavni.cislo, popis: k.hlavni.popis, ilustraceSvg: obrazek, ukazka: true }) %}
+                       cislo: k.hlavni.cislo, popis: k.hlavni.popis, ukazka: true }) %}
       <ul class="badges kompas-hlavni-stitky">
         <li class="badge badge-plain" data-hlavni-sada>Počítáno podle: {{ k.hlavni.sada }}</li>
         <li class="kompas-stitek-obal" data-hlavni-navrh{% if not k.hlavni.navrh %} hidden{% endif %}>{{ stitek(k.stitekNavrhu) }}</li>

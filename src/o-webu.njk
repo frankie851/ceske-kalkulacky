@@ -3,11 +3,10 @@ permalink: /o-webu/
 title: O webu
 description: Kdo stojí za webem Spočítáno, co slibujeme a co nikdy neděláme.
 ---
-{%- from "komponenty/rozvrzeni.njk" import drobecky, hlavicka_stranky -%}
-<div class="wrap">
-  {{ drobecky([{ nazev: 'Úvod', url: '/' }, { nazev: 'O webu' }]) }}
-  {{ hlavicka_stranky({ eyebrow: 'O webu', nadpis: 'Česká pravidla srozumitelně', lead: site.nazev + ' spojuje kalkulačky a průvodce, které pomáhají spočítat situaci podle nových českých pravidel.' }) }}
-  <div class="text">
+{%- from "komponenty/rozvrzeni.njk" import hlavicka_stranky -%}
+{{ hlavicka_stranky({ nad: 'O webu', nadpis: 'Česká pravidla srozumitelně', lead: site.nazev + ' spojuje kalkulačky a průvodce, které pomáhají spočítat situaci podle nových českých pravidel.' }) }}
+<div class="wrap obsah">
+  <div class="card text">
     <p>Pravidla se mění každý rok. Penzijko, EET, paušální daň, slevy na dani. Chceme, aby šlo v klidu spočítat, co se tě týká, a vědět, co udělat do kdy.</p>
     <h2>Co slibujeme</h2>
     <ul>

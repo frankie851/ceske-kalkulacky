@@ -10,7 +10,6 @@
   "stitky": ["hypotéka", "refixace", "nájem"],
   "termin": null,
   "novinka2027": false,
-  "ilustrace": "nastroj-obecny",
   "cta": "Spočítat",
   "souvisi": ["spot-nebo-fix", "inflacni-kalkulacka", "plan48"]
 }

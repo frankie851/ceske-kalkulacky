@@ -298,7 +298,6 @@ export function vysledekHtml(m, odp, rules, { sprite, ukazka = false, plan48 = '
       <p class="big-num slevy-cislo" data-vysledek-cislo>Až ${esc(kc(v.soucetAz))}</p>
       <p class="big-num-label">ročně</p>
     </div>
-    <svg class="result-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><use href="${esc(sprite)}#nastroj-obecny"/></svg>
   </div>
   <p class="result-expl">${esc(vetaRealne(v, rules))}</p>
   <ul class="stats">${statistiky.map((x) => `<li class="stat${x.zvyraznit ? ' sage' : ''}"><b>${esc(x.hodnota)}</b><span>${esc(x.popis)}</span></li>`).join('')}</ul>

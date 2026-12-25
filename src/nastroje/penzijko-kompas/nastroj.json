@@ -10,7 +10,6 @@
   "stitky": ["penzijko", "poplatky", "transformovaný fond"],
   "termin": null,
   "novinka2027": true,
-  "ilustrace": "nastroj-penzijko-kompas",
   "cta": "Najít směr",
   "souvisi": ["plan48", "inflacni-kalkulacka"]
 }
