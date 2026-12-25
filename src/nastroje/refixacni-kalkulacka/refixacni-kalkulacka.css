@@ -39,6 +39,7 @@
   .rk-termin-datum .ikona { width: 24px; height: 24px; }
   .rk-probehlo { font-family: var(--font-body, inherit); font-size: var(--fs-xs); font-weight: 700; color: var(--c-text-muted); }
   @media (min-width: 760px) { .rk-terminy > li { grid-template-columns: 180px minmax(0, 1fr); gap: var(--sp-4); } }
+  .rk-ics-stav { margin: var(--sp-3) 0 var(--sp-5); }
   .rk-sdeleni { margin-top: var(--sp-5); max-width: 26rem; }
 
   .rk-poznamky { margin: var(--sp-4) 0 0; padding-left: 1.25em; display: grid; gap: var(--sp-2); }

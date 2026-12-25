@@ -36,8 +36,8 @@ export const doPole = (n) => (Number.isInteger(n) ? cislo(n).replace(/\u00a0/g, 
 const POLE = {
   zustatek: { id: 'rk-zustatek', label: 'Dnešní zůstatek úvěru', jednotka: 'Kč', kladne: true, max: 'zustatekMax', napoveda: 'Najdeš ho v internetovém bankovnictví nebo ve výpisu z úvěru.' },
   sazba: { id: 'rk-sazba', label: 'Současná úroková sazba', jednotka: '%', inputmode: 'decimal', max: 'sazbaMax' },
-  zbyvaLet: { id: 'rk-roky', label: 'Zbývá splácet: roky', jednotka: 'let', cele: true, max: 'zbyvaMaxLet' },
-  zbyvaMesicu: { id: 'rk-mesice', label: 'a k tomu měsíce', jednotka: 'měs.', cele: true, prazdneJeNula: true, max: 11 },
+  zbyvaLet: { id: 'rk-roky', label: 'Zbývající roky', jednotka: 'let', cele: true, max: 'zbyvaMaxLet' },
+  zbyvaMesicu: { id: 'rk-mesice', label: 'a měsíce', jednotka: 'měs.', cele: true, prazdneJeNula: true, max: 11 },
   soucasnaSplatka: { id: 'rk-splatka', label: 'Současná splátka pro kontrolu (nepovinné)', jednotka: 'Kč', volitelne: true, kladne: true, napoveda: 'Bez pojištění a poplatků. Jen ověří, jestli zadání sedí. Do výsledku nevstupuje.' },
   zustatekKonec: { id: 'rk-zustatek-konec', label: 'Zůstatek ke konci fixace', jednotka: 'Kč', kladne: true, max: 'zustatekMax', napoveda: 'Dopočítáváme ho za tebe. Když ho znáš přesně, přepiš ho.' },
   mimoradna: { id: 'rk-mimoradna', label: 'Mimořádná splátka při refixaci (nepovinné)', jednotka: 'Kč', prazdneJeNula: true, napoveda: 'Jen pro část Vliv mimořádné splátky. Ostatní výsledky počítáme bez ní.' },
@@ -153,7 +153,7 @@ function tabulkaScenaru(v) {
 function tabulkaMimoradne(v) {
   return tabulka({
     caption: 'Splátka s mimořádnou splátkou a bez ní',
-    sloupce: ['Scénář', 'Splátka bez ní', 'Splátka s ní', 'Splátka klesne o', 'Nebo se splácení zkrátí o'],
+    sloupce: ['Scénář', `Splátka bez${NBSP}ní`, `Splátka s${NBSP}ní`, 'Splátka klesne o', 'Nebo se splácení zkrátí o'],
     radky: v.mimoradna.map((m) => ({ id: m.id, bunky: [hlavickaScenare(m), num(kc(m.bez)), num(kc(m.s)), num(kc(m.pokles)), num(m.zkraceniMesicu ? doba(m.zkraceniMesicu) : mesice(0))] })),
   });
 }
@@ -184,15 +184,15 @@ export function popisTerminu(konecFixace, sdeleno, pravidla, dnes) {
       id: 'od', datum: t.bezPoplatkuOd, ...splaceni,
       nazev: t.znameSdeleni ? 'Začíná období pro splacení bez poplatku' : 'Nejpozději začíná období pro splacení bez poplatku',
       popis: t.znameSdeleni
-        ? 'Od tohoto dne, kdy ti banka sdělila novou sazbu, jde úvěr celý nebo zčásti splatit nebo převést jinam bez poplatku.'
-        : 'Období začíná dnem, kdy ti banka sdělí novou sazbu. Tohle je poslední den, kdy to má udělat. Od sdělení jde úvěr celý nebo zčásti splatit nebo převést jinam bez poplatku.',
+        ? 'Od tohoto dne, kdy ti banka sdělila novou sazbu, jde úvěr celý nebo zčásti splatit bez poplatku, i když ho převádíš k jiné bance.'
+        : 'Období začíná dnem, kdy ti banka sdělí novou sazbu. Tohle je poslední den, kdy to má udělat. Od sdělení jde úvěr celý nebo zčásti splatit bez poplatku, i když ho převádíš k jiné bance.',
     },
     {
       id: 'do', datum: t.bezPoplatkuDo, ...splaceni,
       nazev: t.znameSdeleni ? 'Poslední den pro splacení bez poplatku' : 'Nejzazší konec období pro splacení bez poplatku',
       popis: t.znameSdeleni
         ? `Uplynou ${lhuta} od sdělení nové sazby. Do tohoto dne musí být splacení provedené.`
-        : `Období trvá ${lhuta} od sdělení. Když banka sazbu sdělí dřív, skončí taky dřív, i před koncem fixace. Doplň den sdělení a datum přepočítáme.`,
+        : `Období trvá ${lhuta} od sdělení. Když banka sazbu sdělí dřív, skončí taky dřív, i před koncem fixace.`,
     },
   ].map((x) => ({ ...x, datumText: datum(x.datum), probehlo: x.datum < dnes }));
 
@@ -262,7 +262,7 @@ export function vystup(vstup, { pravidla }) {
       statistiky: [
         { hodnota: kc(v.dnesni), popis: 'Dnešní splátka podle zadání' },
         { hodnota: kc(v.konec.zustatek), popis: 'Zůstatek ke konci fixace' },
-        { hodnota: rozdil(stred.rozdilRok), popis: v.mesicuVRoce < 12 ? `Rozdíl za ${mesice(v.mesicuVRoce)}` : 'Rozdíl za rok', zvyraznit: true },
+        { hodnota: rozdil(stred.rozdilRok), popis: v.mesicuVRoce < 12 ? `Rozdíl za ${mesice(v.mesicuVRoce)}` : 'Rozdíl za rok' },
       ],
     },
     lista: { cislo: kc(stred.splatka), popis: `Nová splátka při ${sazbaText(stred.sazba)}` },

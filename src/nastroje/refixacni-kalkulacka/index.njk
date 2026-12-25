@@ -85,7 +85,7 @@ styly: ['/nastroje/refixacni-kalkulacka/refixacni-kalkulacka.css']
               {%- for f in r.fixace %}
               <tr data-fixace="{{ f.roky }}">
                 <th scope="row">{{ f.nazev }}<span class="rk-pod" data-bunka="poznamka"{% if not f.poznamka %} hidden{% endif %}>{{ f.poznamka }}</span></th>
-                <td class="rk-sazba"><div class="input"><input id="{{ f.id }}" type="text" inputmode="decimal" autocomplete="off" value="{{ f.sazba }}" aria-label="{{ f.label }} v procentech" aria-describedby="{{ f.id }}-chyba"><span class="unit" aria-hidden="true">%</span></div><p class="error-msg" id="{{ f.id }}-chyba" hidden><span class="error-text"></span></p></td>
+                <td class="rk-sazba"><div class="input"><input id="{{ f.id }}" type="text" inputmode="decimal" autocomplete="off" value="{{ f.sazba }}" aria-label="{{ f.label }} v procentech" aria-describedby="{{ f.id }}-chyba"><span class="unit" aria-hidden="true">%</span></div><p class="error-msg" id="{{ f.id }}-chyba" hidden>{{ ikona('ikona-vystraha') }}<span><span class="sr-only">Chyba: </span><span class="error-text"></span></span></p></td>
                 <td class="r" data-label="Splátka"><span class="num" data-bunka="splatka">{{ f.splatka }}</span></td>
                 <td class="r" data-label="Úroky během fixace"><span class="num" data-bunka="uroky">{{ f.uroky }}</span></td>
                 <td class="r" data-label="Zůstatek na konci fixace"><span class="num" data-bunka="zustatek">{{ f.zustatek }}</span></td>
@@ -129,15 +129,15 @@ styly: ['/nastroje/refixacni-kalkulacka/refixacni-kalkulacka.css']
         <div class="form-actions">
           <button type="button" class="btn btn-primary" data-ics hidden>{{ ikona('ikona-kalendar') }}Stáhnout termíny do kalendáře</button>
         </div>
-        <p class="small muted" data-ics-stav role="status">Soubor .ics otevřeš v kalendáři na telefonu i počítači. Termíny, které už proběhly, v něm nejsou.</p>
+        <p class="small muted rk-ics-stav" data-ics-stav role="status">Soubor .ics otevřeš v kalendáři na telefonu i počítači. Termíny, které už proběhly, v něm nejsou.</p>
         <noscript><p class="small">Stažení do kalendáře potřebuje zapnutý JavaScript.</p></noscript>
 
         <h3>Když banka sazbu sdělí pozdě</h3>
         <p>{{ stitek(pozde | stavStitek) }}</p>
-        <p>U fixací, které končí po {{ pozde.konecFixacePo | datum }}, začne nová sazba platit až {{ pozde.mesicuOdSdeleni }} měsíce po sdělení. Do té doby se úvěr po konci fixace úročí repo sazbou ČNB. Zákon: <a href="{{ pozde.url }}">{{ pozde.ustanoveni }}</a>.</p>
+        <p>U fixací, které končí po {{ pozde.konecFixacePo | datum }}, začne nová sazba platit až {{ pozde.mesicuOdSdeleni }} měsíce po sdělení. Do té doby se úvěr po konci fixace úročí repo sazbou ČNB. Zákon: <a href="{{ pozde.url }}">{{ pozde.ustanoveni }}</a></p>
 
         <h3>Splacení mimo bezplatné období</h3>
-        <p>Banka smí chtít jen náhradu účelně vynaložených nákladů, nejvýš úrok do konce fixace. U účelové hypotéky navíc platí strop {{ nahrada.zaRokProcent | cislo(2) }} % ze splacené částky za každý započatý rok do konce fixace, nejvýš {{ nahrada.stropProcent }} %. Tenhle strop se týká smluv a fixací od {{ nahrada.fixaceOd | datum }}, u dřív začatých fixací zatím neplatí. Zákon: <a href="{{ nahrada.url }}">{{ nahrada.ustanoveni }}</a>.</p>
+        <p>Banka smí chtít jen náhradu účelně vynaložených nákladů, nejvýš úrok do konce fixace. U účelové hypotéky navíc platí strop {{ nahrada.zaRokProcent | cislo(2) }} % ze splacené částky za každý započatý rok do konce fixace, nejvýš {{ nahrada.stropProcent }} %. Tenhle strop se týká smluv a fixací od {{ nahrada.fixaceOd | datum }}, u dřív začatých fixací zatím neplatí. Zákon: <a href="{{ nahrada.url }}">{{ nahrada.ustanoveni }}</a></p>
         <p class="mb-0">Strop pro konkrétní částku počítá <a href="{{ '/bydleni-energie/bydlometr/' | url }}">Bydlometr</a>.</p>
       </section>
 
@@ -153,7 +153,7 @@ styly: ['/nastroje/refixacni-kalkulacka/refixacni-kalkulacka.css']
       <section class="card" aria-labelledby="rk-lisit-nadpis">
         <h2 id="rk-lisit-nadpis">V čem se může nabídka banky lišit</h2>
         <ul class="rk-poznamky">
-          <li><strong>Sazba.</strong> Průměr je z už sjednaných hypoték. Tvoje závisí na bance, na poměru úvěru k ceně nemovitosti a na tom, jak banka hodnotí riziko.</li>
+          <li><strong>Sazba.</strong> Průměr je z už sjednaných hypoték. Tvoje může záviset na bance, na poměru úvěru k ceně nemovitosti a na tom, jak banka hodnotí riziko.</li>
           <li><strong>Zaokrouhlení.</strong> My zaokrouhlujeme splátku na nejbližší korunu. Banka to může dělat jinak, třeba nahoru, a poslední splátka je pak nižší.</li>
           <li><strong>Pojištění a další služby.</strong> Sazba může být podmíněná pojištěním nebo účtem. Jejich cenu do splátky nepočítáme.</li>
           <li><strong>Poplatky.</strong> Při převodu jinam se může platit odhad nemovitosti nebo zápis do katastru. Ve výpočtu nejsou.</li>
