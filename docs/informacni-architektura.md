@@ -96,6 +96,7 @@ kde je součástí názvu nástroje (pravidla jiného roku = nová verze nástro
 /dane-podnikani/mam-eet/vysledek/
 /dane-podnikani/mam-eet/osvc-2027/        záložka OSVČ 2027
 /dane-podnikani/slevy-2027/
+/dane-podnikani/co-se-mi-meni-2027/
 /dane-podnikani/cestovni-prikaz-2027/
 
 /bydleni-energie/
@@ -103,6 +104,7 @@ kde je součástí názvu nástroje (pravidla jiného roku = nová verze nástro
 /bydleni-energie/spot-nebo-fix/
 
 /prace-rodina/
+/prace-rodina/dohodar-2027/
 /prace-rodina/vypoved-2026/
 /prace-rodina/rodicovska/
 /prace-rodina/prijimacky/

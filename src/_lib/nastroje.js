@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { doplnParametry } from './parametry.js';
 
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '_data');
 const NASTROJE = path.join(DATA, '..', 'nastroje');
@@ -41,7 +42,7 @@ export function nactiNastroje() {
       const nastroj = cti(soubor);
       if (nastroj.skryty && !zobrazitSkryte()) continue;
       const rulesSoubor = path.join(NASTROJE, slozka.name, 'rules.json');
-      const pravidla = fs.existsSync(rulesSoubor) ? cti(rulesSoubor) : {};
+      const pravidla = fs.existsSync(rulesSoubor) ? doplnParametry(cti(rulesSoubor)) : {};
       if (!pravidla.meta || !pravidla.meta.overeno) {
         throw new Error(`Nástroj ${nastroj.id}: rules.json musí mít meta.overeno (RRRR-MM-DD).`);
       }

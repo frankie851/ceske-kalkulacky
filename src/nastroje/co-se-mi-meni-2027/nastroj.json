@@ -1,0 +1,16 @@
+{
+  "id": "co-se-mi-meni-2027",
+  "nazev": "Co se mi mění v roce 2027",
+  "typ": "průvodce",
+  "kategorie": "dane-podnikani",
+  "url": "/dane-podnikani/co-se-mi-meni-2027/",
+  "poradi": 1,
+  "perex": "Zaškrtni, co o tobě platí, a dostaneš seznam změn, které se tě od roku 2027 týkají. U každé je zdroj a co udělat do kdy.",
+  "otazka": "Které změny od roku 2027 se týkají právě mě?",
+  "stitky": ["změny 2027", "novinky", "zákony", "termíny"],
+  "termin": null,
+  "novinka2027": true,
+  "ilustrace": "nastroj-obecny",
+  "cta": "Zjistit změny",
+  "souvisi": ["dohodar-2027", "slevy-2027", "mam-eet"]
+}

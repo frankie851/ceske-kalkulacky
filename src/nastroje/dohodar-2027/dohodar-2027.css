@@ -1,0 +1,10 @@
+/* Dohodář 2027 – styly jen pro tento nástroj. Barvy a mezery z tokenů v main.css. */
+@layer stranky {
+  .dohodar [hidden] { display: none !important; }
+  .dohodar .calc-main, .dohodar-vysledek { min-width: 0; }
+  .dohodar-vysledek { display: grid; gap: var(--sp-5); grid-template-columns: minmax(0, 1fr); }
+  .dohodar-vysledek > * { margin: 0; }
+  .dohodar .card h2 { font-size: var(--fs-xl); }
+  .dohodar .table-wrap + .table-wrap { margin-top: var(--sp-5); }
+  .dohodar-body { margin: var(--sp-3) 0 0; padding-left: 1.2rem; display: grid; gap: var(--sp-2); }
+}

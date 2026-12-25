@@ -1,0 +1,773 @@
+{
+  "meta": {
+    "overeno": "2026-12-25",
+    "zdroje": [
+      {
+        "nazev": "e-Sbírka – úřední znění zákonů a vyhlášek",
+        "url": "https://e-sbirka.gov.cz/",
+        "poznamka": "Podle ní určujeme, jestli je změna vyhlášená a od kdy platí. Konkrétní předpis je u každé změny."
+      },
+      {
+        "nazev": "ČSSZ – Přehled nejdůležitějších údajů pro sociální zabezpečení v roce 2027",
+        "url": "https://www.cssz.gov.cz/web/cz/-/prehled-nejdulezitejsich-udaju-pro-socialni-zabezpeceni-v-roce-2027",
+        "poznamka": "Zálohy OSVČ, rozhodná částka, důchody."
+      },
+      {
+        "nazev": "Finanční správa – EET 2.0",
+        "url": "https://eet.gov.cz/",
+        "poznamka": "Harmonogram, kdo eviduje, EET OFF."
+      },
+      {
+        "nazev": "Finanční správa – Paušální daň",
+        "url": "https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/pausalni-dan/obecne-informace",
+        "poznamka": "Zálohy v roce 2026."
+      },
+      {
+        "nazev": "MPSV – tisková zpráva k transparentnímu odměňování (9. 12. 2026)",
+        "url": "https://mpsv.gov.cz/snemovna-schvalila-pravidla-pro-transparentnejsi-odmenovani-zamestnanci-ziskaji-lepsi-pristup-k-informacim-o-vydelcich",
+        "poznamka": "Stav návrhu a plánovaná účinnost."
+      }
+    ],
+    "neovereno": [
+      "Paušální daň v 1. pásmu pro rok 2027 (9 661 Kč) je náš výpočet podle zákona. Finanční správa tabulku zatím nezveřejnila.",
+      "Transparentní odměňování a hlášení kryptoburz (DAC8) nejsou vyhlášené. Ukazujeme je jako návrhy v legislativním procesu.",
+      "Seznam neobsahuje úplně všechny změny, jen ty, které se nejčastěji dotknou vybraných skupin."
+    ]
+  },
+  "rok": "2027",
+  "_navod": "Jedna položka v poli \"zmeny\" = jedna změna. dopad: 3 = hodně peněz nebo nová povinnost, 1 = drobnost. stavPredpisu: \"vyhlaseno\" (vyšlo ve Sbírce zákonů), \"schvaleno\" (schváleno, čeká na vyhlášení), \"v-procesu\" (v legislativním procesu). ucinnost: RRRR-MM-DD, nebo null, když datum není jisté. Štítek se počítá sám. termin: RRRR-MM-DD pro řazení, doKdy: text pro člověka. jenKdyz: ukáže se jen při dané odpovědi na doplňující otázku.",
+  "skupiny": [
+    {
+      "id": "zamestnanec",
+      "nazev": "Jsem zaměstnanec"
+    },
+    {
+      "id": "dohoda",
+      "nazev": "Pracuji na dohodu (DPP, DPČ)"
+    },
+    {
+      "id": "osvc-hlavni",
+      "nazev": "Podnikám na hlavní činnost (OSVČ)"
+    },
+    {
+      "id": "osvc-vedlejsi",
+      "nazev": "Podnikám při práci, studiu nebo důchodu (vedlejší činnost)"
+    },
+    {
+      "id": "zamestnavatel",
+      "nazev": "Zaměstnávám lidi"
+    },
+    {
+      "id": "eshop",
+      "nazev": "Provozuji e-shop"
+    },
+    {
+      "id": "restaurace",
+      "nazev": "Provozuji restauraci nebo kavárnu"
+    },
+    {
+      "id": "rodic-skolka",
+      "nazev": "Mám dítě ve školce"
+    },
+    {
+      "id": "student",
+      "nazev": "Studuji"
+    },
+    {
+      "id": "duchodce",
+      "nazev": "Pobírám nebo chystám důchod"
+    },
+    {
+      "id": "krypto",
+      "nazev": "Držím nebo prodávám kryptoměny"
+    }
+  ],
+  "otazky": [
+    {
+      "id": "pausal",
+      "kratce": "Paušální daň",
+      "nadpis": "Platíš paušální daň?",
+      "napoveda": "Paušální daň je jedna měsíční platba, ve které je daň i sociální a zdravotní pojištění. Pásmo najdeš v oznámení, které dostal finanční úřad. Nejčastější je první.",
+      "proSkupiny": [
+        "osvc-hlavni",
+        "osvc-vedlejsi"
+      ],
+      "moznosti": [
+        {
+          "hodnota": "pasmo1",
+          "text": "Ano, 1. pásmo"
+        },
+        {
+          "hodnota": "pasmo23",
+          "text": "Ano, 2. nebo 3. pásmo"
+        },
+        {
+          "hodnota": "ne",
+          "text": "Ne"
+        }
+      ]
+    },
+    {
+      "id": "platby",
+      "kratce": "Platby na místě",
+      "nadpis": "Bereš od zákazníků peníze na místě?",
+      "napoveda": "Hotově, kartou přes terminál nebo QR kódem v provozovně. Převod na účet po faktuře ani platba kartou v e-shopu se nepočítají.",
+      "proSkupiny": [
+        "osvc-hlavni",
+        "osvc-vedlejsi",
+        "eshop",
+        "zamestnavatel"
+      ],
+      "jasne": {
+        "restaurace": "ano"
+      },
+      "moznosti": [
+        {
+          "hodnota": "ano",
+          "text": "Ano"
+        },
+        {
+          "hodnota": "ne",
+          "text": "Ne"
+        }
+      ]
+    },
+    {
+      "id": "duchod",
+      "kratce": "Důchod",
+      "nadpis": "Pobíráš už důchod?",
+      "napoveda": "Zvýšení se týká důchodů přiznaných před 1. lednem 2027. Nové důchody se počítají podle jiných pravidel.",
+      "proSkupiny": [
+        "duchodce"
+      ],
+      "moznosti": [
+        {
+          "hodnota": "pobiram",
+          "text": "Ano, už ho pobírám"
+        },
+        {
+          "hodnota": "chystam",
+          "text": "Ne, teprve se na něj chystám"
+        }
+      ]
+    }
+  ],
+  "zmeny": [
+    {
+      "id": "eet-2",
+      "nazev": "Vrací se evidence tržeb (EET 2.0)",
+      "dopad": 3,
+      "skupiny": [
+        "osvc-hlavni",
+        "osvc-vedlejsi",
+        "eshop",
+        "restaurace",
+        "zamestnavatel"
+      ],
+      "jenKdyz": {
+        "platby": [
+          "ano"
+        ]
+      },
+      "proMe": "Platby, které od zákazníků přijmeš na místě (hotově, kartou nebo QR kódem), budeš hlásit finanční správě.",
+      "pred": "Tržby se neevidují.",
+      "po": "Eviduje se každá platba na místě. V lednu 2027 je zkušební provoz a finanční správa říká, že plnění povinností nebude vymáhat. Od února už tahle tolerance neplatí.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Přihlas se k evidenci v portálu MOJE daně a připrav si pokladnu, nebo použij bezplatnou aplikaci MOJE eet.",
+      "doKdy": "Nejlépe do konce ledna 2027",
+      "termin": "2027-01-31",
+      "nastroj": "mam-eet",
+      "zdroj": {
+        "nazev": "Finanční správa – Jaký je harmonogram EET 2.0",
+        "url": "https://eet.gov.cz/cs/o-eet/jaky-je-harmonogram-eet-2-0"
+      }
+    },
+    {
+      "id": "eet-off",
+      "nazev": "EET OFF: evidenci si můžeš odkoupit",
+      "dopad": 3,
+      "skupiny": [
+        "osvc-hlavni",
+        "osvc-vedlejsi"
+      ],
+      "jenKdyz": {
+        "pausal": [
+          "pasmo1"
+        ],
+        "platby": [
+          "ano"
+        ]
+      },
+      "proMe": "V 1. pásmu paušální daně nemusíš tržby evidovat, když máš příjmy do 1 milionu Kč a připlatíš si 1 400 Kč měsíčně.",
+      "pred": "Možnost neexistuje, protože se tržby neevidují.",
+      "po": "Přirážka 1 400 Kč k měsíční paušální záloze, tedy 16 800 Kč za rok. Evidence tržeb odpadá.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Rozhodni se, a když EET OFF chceš, podej oznámení o přihlášení k přirážce.",
+      "doKdy": "Do 11. 1. 2027",
+      "termin": "2027-01-11",
+      "nastroj": "mam-eet",
+      "zdroj": {
+        "nazev": "Finanční správa – Co je režim EET OFF",
+        "url": "https://eet.gov.cz/cs/eet-off/co-je-rezim-eet-off"
+      }
+    },
+    {
+      "id": "sleva-evidence",
+      "nazev": "Jednorázová sleva 5 000 Kč za zavedení EET",
+      "dopad": 2,
+      "skupiny": [
+        "osvc-hlavni",
+        "osvc-vedlejsi"
+      ],
+      "jenKdyz": {
+        "pausal": [
+          "ne"
+        ],
+        "platby": [
+          "ano"
+        ]
+      },
+      "proMe": "Za rok, ve kterém poprvé zaeviduješ tržbu, si snížíš daň až o 5 000 Kč.",
+      "pred": "0 Kč",
+      "po": "Až 5 000 Kč, nejvýš ale tolik, kolik ti na dani z podnikání zbývá po slevě na poplatníka.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Uplatni slevu v daňovém přiznání za rok 2027.",
+      "doKdy": "Do 3. 4. 2028 na papíře, do 2. 5. 2028 elektronicky",
+      "termin": "2028-04-03",
+      "zdroj": {
+        "nazev": "Zákon č. 586/1992 Sb., o daních z příjmů, znění od 1. 1. 2027, § 35be",
+        "url": "https://e-sbirka.gov.cz/sb/1992/586/2027-01-01"
+      }
+    },
+    {
+      "id": "tlacitko-odstoupeni",
+      "nazev": "Povinné tlačítko „Odstoupit od smlouvy“",
+      "dopad": 3,
+      "skupiny": [
+        "eshop"
+      ],
+      "proMe": "Zákazník musí mít možnost zrušit objednávku přímo na webu, stejně snadno, jako ji udělal.",
+      "pred": "Stačí nabídnout formulář a adresu pro odstoupení.",
+      "po": "Na webu musí být po celou lhůtu pro odstoupení dobře viditelné tlačítko „Odstoupit od smlouvy“, potvrzovací krok a automatické potvrzení s datem a časem.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Doplň tlačítko i potvrzovací zprávu a uprav obchodní podmínky. Když máš e-shop na pronajaté platformě, zeptej se jejího provozovatele.",
+      "doKdy": "Od 1. 1. 2027 musí fungovat",
+      "termin": "2027-01-01",
+      "zdroj": {
+        "nazev": "Zákon č. 159/2026 Sb. (§ 1830a občanského zákoníku)",
+        "url": "https://e-sbirka.gov.cz/sb/2026/159"
+      }
+    },
+    {
+      "id": "oprava-tri-roky",
+      "nazev": "Po opravě ručíš za zboží 3 roky místo 2",
+      "dopad": 2,
+      "skupiny": [
+        "eshop"
+      ],
+      "proMe": "Když reklamaci vyřídíš opravou, může zákazník vytknout vadu do 3 let od převzetí, a musíš mu to při reklamaci říct.",
+      "pred": "2 roky od převzetí, i když se zboží opravovalo",
+      "po": "3 roky od převzetí, pokud byla vada odstraněna opravou. Platí pro zboží prodané od 1. 1. 2027.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Uprav reklamační řád a text, který zákazník dostane při podání reklamace.",
+      "doKdy": "Od 1. 1. 2027",
+      "termin": "2027-01-01",
+      "zdroj": {
+        "nazev": "Zákon č. 271/2026 Sb. (§ 2165 občanského zákoníku, § 19 zákona o ochraně spotřebitele)",
+        "url": "https://e-sbirka.gov.cz/sb/2026/271"
+      }
+    },
+    {
+      "id": "info-zaruky-eko",
+      "nazev": "Nové povinné informace u zboží a konec nepodložených „eko“ tvrzení",
+      "dopad": 2,
+      "skupiny": [
+        "eshop"
+      ],
+      "proMe": "U zboží přibude jednotné oznámení o právech při reklamaci a slova jako „ekologický“ budeš muset umět doložit.",
+      "pred": "Stačí obecná informace o právech z vadného plnění.",
+      "po": "Povinné jednotné oznámení podle vzoru EU a údaje o opravitelnosti a aktualizacích, když ti je výrobce dá. Obecné tvrzení typu „šetrné k přírodě“ bez důkazu je zakázané.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Projdi popisy zboží a stránku s informacemi před nákupem. U zboží vyrobeného nebo uvedeného na trh do 27. 9. 2026 platí pro „eko“ tvrzení přechodná doba 24 měsíců.",
+      "doKdy": "Od 1. 1. 2027",
+      "termin": "2027-01-01",
+      "zdroj": {
+        "nazev": "Zákon č. 271/2026 Sb. (§ 1811 a 1820 občanského zákoníku, zákon o ochraně spotřebitele)",
+        "url": "https://e-sbirka.gov.cz/sb/2026/271"
+      }
+    },
+    {
+      "id": "priznani-limity",
+      "nazev": "Daňové přiznání až od vyšších příjmů",
+      "dopad": 2,
+      "skupiny": [
+        "zamestnanec",
+        "dohoda",
+        "student",
+        "duchodce",
+        "krypto",
+        "osvc-vedlejsi"
+      ],
+      "proMe": "Přiznání za rok 2027 podáváš, až když ti zdanitelné příjmy přesáhnou 100 000 Kč, nebo když máš vedle zaměstnání jiné příjmy nad 40 000 Kč.",
+      "pred": "Hranice 50 000 Kč, u zaměstnance 20 000 Kč jiných příjmů za rok",
+      "po": "Hranice 100 000 Kč, u zaměstnance 40 000 Kč jiných příjmů za rok",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Za rok 2026 se řiď ještě starými hranicemi. Nové použiješ poprvé v přiznání podávaném v roce 2028.",
+      "doKdy": null,
+      "termin": null,
+      "zdroj": {
+        "nazev": "Zákon č. 586/1992 Sb., o daních z příjmů, znění od 1. 1. 2027, § 38g",
+        "url": "https://e-sbirka.gov.cz/sb/1992/586/2027-01-01"
+      }
+    },
+    {
+      "id": "sleva-student",
+      "nazev": "Vrací se sleva na studenta",
+      "dopad": 3,
+      "skupiny": [
+        "student"
+      ],
+      "proMe": "Když si při studiu vyděláváš, zaplatíš na dani až o 4 020 Kč za rok méně.",
+      "pred": "0 Kč",
+      "po": "335 Kč měsíčně, 4 020 Kč za rok. Do 26 let, v prezenčním doktorském studiu do 28 let.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Podepiš u zaměstnavatele prohlášení poplatníka (papír, kterým si říkáš o slevy) a dolož potvrzení o studiu.",
+      "doKdy": "Při nástupu, nebo dodatečně do 15. 2. 2028",
+      "termin": "2028-02-15",
+      "nastroj": "slevy-2027",
+      "zdroj": {
+        "nazev": "Zákon č. 586/1992 Sb., o daních z příjmů, znění od 1. 1. 2027, § 35bc",
+        "url": "https://e-sbirka.gov.cz/sb/1992/586/2027-01-01"
+      }
+    },
+    {
+      "id": "skolkovne",
+      "nazev": "Vrací se školkovné",
+      "dopad": 3,
+      "skupiny": [
+        "rodic-skolka"
+      ],
+      "proMe": "Za každé dítě ve školce si odečteš z daně, co za školku skutečně zaplatíš, nejvýš 24 900 Kč.",
+      "pred": "0 Kč",
+      "po": "Až 24 900 Kč na dítě za rok (minimální mzda). Uplatní ji jen jeden z rodičů ve společné domácnosti.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Schovej si potvrzení ze školky o zaplacené částce a slevu uplatni v ročním zúčtování u zaměstnavatele nebo v přiznání.",
+      "doKdy": "Roční zúčtování do 15. 2. 2028",
+      "termin": "2028-02-15",
+      "nastroj": "slevy-2027",
+      "zdroj": {
+        "nazev": "Zákon č. 586/1992 Sb., o daních z příjmů, znění od 1. 1. 2027, § 35bd",
+        "url": "https://e-sbirka.gov.cz/sb/1992/586/2027-01-01"
+      }
+    },
+    {
+      "id": "srazkova-dan-konec",
+      "nazev": "Konec srážkové daně u dohod",
+      "dopad": 2,
+      "skupiny": [
+        "dohoda",
+        "zamestnavatel"
+      ],
+      "proMe": "Z malé dohody bez podepsaného prohlášení se už nestrhne konečná srážková daň, ale záloha, kterou jde dostat zpátky.",
+      "pred": "Bez prohlášení srážková daň 15 %",
+      "po": "Záloha na daň 15 %. Po skončení roku se započte v ročním zúčtování nebo v přiznání.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Dohodář: zvaž podpis prohlášení poplatníka. Zaměstnavatel: uprav výpočet mezd od ledna.",
+      "doKdy": "Od lednové výplaty 2027",
+      "termin": "2027-01-31",
+      "nastroj": "dohodar-2027",
+      "zdroj": {
+        "nazev": "Zákon č. 360/2025 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/2025/360"
+      }
+    },
+    {
+      "id": "dohody-limity",
+      "nazev": "Vyšší hranice, od které se z dohod platí pojistné",
+      "dopad": 3,
+      "skupiny": [
+        "dohoda",
+        "zamestnavatel"
+      ],
+      "proMe": "Z dohody o provedení práce (DPP) se pojistné neplatí do 12 499 Kč měsíčně, z dohody o pracovní činnosti (DPČ) do 4 999 Kč.",
+      "pred": "Pojistné od 12 000 Kč (DPP) a od 4 500 Kč (DPČ)",
+      "po": "Pojistné od 12 500 Kč (DPP) a od 5 000 Kč (DPČ)",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Zkontroluj, jestli tvoje odměna nekončí kousek nad hranicí.",
+      "doKdy": "Před lednovou výplatou 2027",
+      "termin": "2027-01-31",
+      "nastroj": "dohodar-2027",
+      "zdroj": {
+        "nazev": "Sdělení MPSV č. 184/2026 Sb. a 186/2026 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/2026/184"
+      }
+    },
+    {
+      "id": "benefity",
+      "nazev": "Volnočasové benefity bez společného stropu",
+      "dopad": 2,
+      "skupiny": [
+        "zamestnanec",
+        "zamestnavatel"
+      ],
+      "proMe": "Příspěvky na sport, kulturu nebo knihy zůstanou bez daně v jakékoli výši, dovolená a zájezdy jen do 20 000 Kč za rok.",
+      "pred": "Všechno dohromady bez daně do poloviny průměrné mzdy (v roce 2026 do 24 483 Kč)",
+      "po": "Rekreace a zájezdy do 20 000 Kč za rok, ostatní volnočasové benefity bez stropu. Zdravotní benefity dál do výše průměrné mzdy.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Zaměstnavatel: uprav vnitřní předpis a hlídej zvlášť limit na rekreaci.",
+      "doKdy": "Od 1. 1. 2027",
+      "termin": "2027-01-01",
+      "zdroj": {
+        "nazev": "Zákon č. 586/1992 Sb., o daních z příjmů, znění od 1. 1. 2027, § 6 odst. 9 písm. d)",
+        "url": "https://e-sbirka.gov.cz/sb/1992/586/2027-01-01"
+      }
+    },
+    {
+      "id": "spropitne",
+      "nazev": "Spropitné obsluhy bez daně do 7 % tržeb",
+      "dopad": 2,
+      "skupiny": [
+        "restaurace"
+      ],
+      "proMe": "Spropitné, které dostane obsluha, se do 7 % měsíčních příjmů podniku z jídla a pití na místě nedaní.",
+      "pred": "Spropitné je běžný zdanitelný příjem.",
+      "po": "Osvobozeno do 7 % měsíčních příjmů ze stravovacích služeb.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Nastav, jak se spropitné mezi lidi dělí a jak ho každý měsíc zapíšeš.",
+      "doKdy": "Od 1. 1. 2027",
+      "termin": "2027-01-01",
+      "zdroj": {
+        "nazev": "Zákon č. 586/1992 Sb., o daních z příjmů, znění od 1. 1. 2027, § 6 odst. 9 písm. g)",
+        "url": "https://e-sbirka.gov.cz/sb/1992/586/2027-01-01"
+      }
+    },
+    {
+      "id": "minimalni-mzda",
+      "nazev": "Minimální mzda roste na 24 900 Kč",
+      "dopad": 3,
+      "skupiny": [
+        "zamestnanec",
+        "dohoda",
+        "zamestnavatel"
+      ],
+      "proMe": "Na plný úvazek nesmíš dostat méně než 24 900 Kč hrubého, na dohodu méně než 148,30 Kč za hodinu.",
+      "pred": "22 400 Kč za měsíc, 134,40 Kč za hodinu",
+      "po": "24 900 Kč za měsíc, 148,30 Kč za hodinu",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Zkontroluj výplatní pásku za leden. Zaměstnavatel: uprav smlouvy a mzdové výměry.",
+      "doKdy": "Lednová výplata 2027",
+      "termin": "2027-01-31",
+      "zdroj": {
+        "nazev": "Sdělení MPSV č. 171/2026 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/2026/171"
+      }
+    },
+    {
+      "id": "osvc-zalohy",
+      "nazev": "Vyšší minimální zálohy na pojistné",
+      "dopad": 3,
+      "skupiny": [
+        "osvc-hlavni"
+      ],
+      "jenKdyz": {
+        "pausal": [
+          "ne"
+        ]
+      },
+      "proMe": "Když platíš minimální zálohy, dáš od roku 2027 na pojistném dohromady 8 769 Kč měsíčně, o 458 Kč víc.",
+      "pred": "Sociální 5 005 Kč (od července 2026), zdravotní 3 306 Kč",
+      "po": "Sociální 5 281 Kč (v prvních letech podnikání 3 772 Kč), zdravotní 3 488 Kč",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Změň trvalé příkazy na sociální i zdravotní pojištění, když platíš minimum.",
+      "doKdy": "Sociální za leden do 31. 1. 2027, zdravotní do 8. 2. 2027",
+      "termin": "2027-01-31",
+      "poznamka": "Zálohy zdravotního pojištění a zálohu na sociální pojištění pro rok 2026 jsme dopočítali podle zákona z průměrné mzdy.",
+      "nastroj": "osvc-2027",
+      "zdroj": {
+        "nazev": "ČSSZ – Přehled nejdůležitějších údajů pro sociální zabezpečení v roce 2027",
+        "url": "https://www.cssz.gov.cz/web/cz/-/prehled-nejdulezitejsich-udaju-pro-socialni-zabezpeceni-v-roce-2027"
+      }
+    },
+    {
+      "id": "pausalni-dan",
+      "nazev": "Paušální daň v 1. pásmu roste na 9 661 Kč",
+      "dopad": 3,
+      "skupiny": [
+        "osvc-hlavni",
+        "osvc-vedlejsi"
+      ],
+      "jenKdyz": {
+        "pausal": [
+          "pasmo1"
+        ]
+      },
+      "proMe": "Za paušální daň zaplatíš o 499 Kč měsíčně víc.",
+      "pred": "9 162 Kč měsíčně",
+      "po": "9 661 Kč měsíčně (daň 100 Kč, sociální 6 073 Kč, zdravotní 3 488 Kč)",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Změň trvalý příkaz na paušální zálohu.",
+      "doKdy": "Do 20. 1. 2027",
+      "termin": "2027-01-20",
+      "poznamka": "Částku jsme dopočítali podle zákona. Finanční správa tabulku pro rok 2027 k 25. 12. 2026 ještě nezveřejnila, před platbou ji zkontroluj.",
+      "nastroj": "osvc-2027",
+      "zdroj": {
+        "nazev": "Zákon č. 589/1992 Sb., o pojistném na sociální zabezpečení, § 14 odst. 3 a 5",
+        "url": "https://e-sbirka.gov.cz/sb/1992/589/2027-01-01"
+      }
+    },
+    {
+      "id": "vedlejsi-rozhodna",
+      "nazev": "Vedlejší podnikání bez sociálního pojištění do vyššího zisku",
+      "dopad": 2,
+      "skupiny": [
+        "osvc-vedlejsi"
+      ],
+      "jenKdyz": {
+        "pausal": [
+          "ne"
+        ]
+      },
+      "proMe": "Sociální pojištění z vedlejšího podnikání nemusíš platit, dokud zisk za rok 2027 nedosáhne 123 991 Kč.",
+      "pred": "Rozhodná částka 117 521 Kč za rok 2026",
+      "po": "Rozhodná částka 123 991 Kč za rok 2027. Když pojistné platit musíš, minimální záloha je 1 660 Kč.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Průběžně sleduj zisk, tedy příjmy minus výdaje.",
+      "doKdy": null,
+      "termin": null,
+      "nastroj": "osvc-2027",
+      "zdroj": {
+        "nazev": "ČSSZ – Přehled nejdůležitějších údajů pro sociální zabezpečení v roce 2027",
+        "url": "https://www.cssz.gov.cz/web/cz/-/prehled-nejdulezitejsich-udaju-pro-socialni-zabezpeceni-v-roce-2027"
+      }
+    },
+    {
+      "id": "duchody-valorizace",
+      "nazev": "Důchod se od ledna zvyšuje",
+      "dopad": 3,
+      "skupiny": [
+        "duchodce"
+      ],
+      "jenKdyz": {
+        "duchod": [
+          "pobiram"
+        ]
+      },
+      "proMe": "Pevná část důchodu vzroste o 270 Kč a část podle odpracovaných let o 0,2 %.",
+      "pred": "Základní výměra 4 900 Kč",
+      "po": "Základní výměra 5 170 Kč, procentní výměra o 0,2 % vyšší. Nejnižší starobní důchod je 10 340 Kč.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Nic, zvýšení přijde samo. Oznámení najdeš na ePortálu ČSSZ.",
+      "doKdy": null,
+      "termin": null,
+      "poznamka": "U předčasného důchodu přiznaného po 30. 9. 2023 se procentní část nezvyšuje, dokud nedosáhneš důchodového věku.",
+      "zdroj": {
+        "nazev": "Nařízení vlády č. 177/2026 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/2026/177"
+      }
+    },
+    {
+      "id": "duchody-nove",
+      "nazev": "Nové důchody se počítají o něco méně výhodně",
+      "dopad": 2,
+      "skupiny": [
+        "duchodce"
+      ],
+      "jenKdyz": {
+        "duchod": [
+          "chystam"
+        ]
+      },
+      "proMe": "Důchod přiznaný v roce 2027 bude o něco nižší, než kdyby se počítal podle pravidel roku 2026.",
+      "pred": "1,495 % za každý rok pojištění, z výdělku do první hranice se počítá 99 %",
+      "po": "1,490 % za každý rok pojištění, z výdělku do první hranice se počítá 98 %",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Nech si na ePortálu ČSSZ spočítat orientační důchod, než podáš žádost.",
+      "doKdy": "Před podáním žádosti",
+      "termin": null,
+      "poznamka": "Důchodový věk se v lednu 2027 zvláštní novelou nemění. Dál se řídí ročníkem narození podle § 32 zákona o důchodovém pojištění.",
+      "zdroj": {
+        "nazev": "ČSSZ – Přehled nejdůležitějších údajů pro sociální zabezpečení v roce 2027",
+        "url": "https://www.cssz.gov.cz/web/cz/-/prehled-nejdulezitejsich-udaju-pro-socialni-zabezpeceni-v-roce-2027"
+      }
+    },
+    {
+      "id": "duchody-manzele",
+      "nazev": "Manželé si můžou rozdělit výdělky pro výpočet důchodu",
+      "dopad": 2,
+      "skupiny": [
+        "duchodce"
+      ],
+      "jenKdyz": {
+        "duchod": [
+          "chystam"
+        ]
+      },
+      "proMe": "Když je jeden z manželů doma s dětmi nebo vydělává méně, můžete si výdělky z manželství započítat napůl.",
+      "pred": "Každému se počítá jen jeho vlastní výdělek.",
+      "po": "Společné prohlášení o sdílení vyměřovacích základů (výdělků, ze kterých se platilo pojistné). Jen pro starobní důchody přiznané po roce 2026.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Spočítejte si s ČSSZ, jestli se to oběma vyplatí, a podepište prohlášení s ověřenými podpisy.",
+      "doKdy": "Nejpozději v den, kdy první z vás požádá o starobní důchod",
+      "termin": null,
+      "zdroj": {
+        "nazev": "Zákon č. 155/1995 Sb., o důchodovém pojištění, § 18a a 18b",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      }
+    },
+    {
+      "id": "duchody-pece",
+      "nazev": "Péče o děti se do důchodu počítá jinak",
+      "dopad": 2,
+      "skupiny": [
+        "duchodce"
+      ],
+      "jenKdyz": {
+        "duchod": [
+          "chystam"
+        ]
+      },
+      "proMe": "Roky péče o malé dítě se u nového důchodu můžou započítat, jako by v nich byl výdělek ve výši průměrné mzdy.",
+      "pred": "Výchovné 500 Kč měsíčně za každé vychované dítě",
+      "po": "Výchovné za každé dítě, nebo započtená péče a výchovné jen za třetí a další dítě. Použije se výhodnější varianta.",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "V žádosti o důchod uveď všechny vychované děti a doby péče.",
+      "doKdy": "Při podání žádosti o důchod",
+      "termin": null,
+      "poznamka": "ČSSZ upozorňuje, že další novela o výchovném je v legislativním procesu. Pravidla se ještě můžou změnit.",
+      "zdroj": {
+        "nazev": "Zákon č. 155/1995 Sb., o důchodovém pojištění, § 19a a 34a",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      }
+    },
+    {
+      "id": "rodicovsky-prispevek",
+      "nazev": "Rodičovský příspěvek 400 000 Kč pro děti narozené od ledna 2027",
+      "dopad": 2,
+      "skupiny": [
+        "rodic-skolka"
+      ],
+      "proMe": "Když se ti v roce 2027 narodí další dítě, dostaneš o 50 000 Kč víc. Na starší děti se změna nevztahuje.",
+      "pred": "350 000 Kč",
+      "po": "400 000 Kč, jde-li o nejmladší dítě narozené od 1. 1. 2027",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": null,
+      "doKdy": null,
+      "termin": null,
+      "nastroj": "rodicovska",
+      "zdroj": {
+        "nazev": "Zákon č. 152/2026 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/2026/152"
+      }
+    },
+    {
+      "id": "home-office",
+      "nazev": "Nižší paušál za práci z domova",
+      "dopad": 1,
+      "skupiny": [
+        "zamestnanec",
+        "zamestnavatel"
+      ],
+      "proMe": "Pokud ti zaměstnavatel platí paušál za práci na dálku, bez daně to bude 4,50 Kč za hodinu.",
+      "pred": "4,70 Kč za hodinu",
+      "po": "4,50 Kč za hodinu",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Zaměstnavatel: zkontroluj částku ve vnitřním předpisu.",
+      "doKdy": "Od 1. 1. 2027",
+      "termin": "2027-01-01",
+      "zdroj": {
+        "nazev": "Vyhláška č. 302/2026 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/2026/302"
+      }
+    },
+    {
+      "id": "cestovni-nahrady",
+      "nazev": "Vyšší stravné a náhrada za auto na služební cestě",
+      "dopad": 1,
+      "skupiny": [
+        "zamestnanec",
+        "zamestnavatel"
+      ],
+      "proMe": "Za služební cestu dostaneš na jídlo o 7 až 15 Kč za den víc a za vlastní auto 6 Kč za kilometr.",
+      "pred": "Stravné nejméně 155, 236 a 370 Kč podle délky cesty, auto 5,90 Kč/km",
+      "po": "Stravné nejméně 162, 245 a 385 Kč, auto 6 Kč/km a k tomu palivo",
+      "ucinnost": "2027-01-01",
+      "stavPredpisu": "vyhlaseno",
+      "coUdelat": "Na cesty od ledna používej nové částky.",
+      "doKdy": "Od 1. 1. 2027",
+      "termin": "2027-01-01",
+      "nastroj": "cestovni-prikaz-2027",
+      "zdroj": {
+        "nazev": "Vyhláška č. 301/2026 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/2026/301"
+      }
+    },
+    {
+      "id": "transparentni-odmenovani",
+      "nazev": "Otevřenější pravidla odměňování",
+      "dopad": 2,
+      "skupiny": [
+        "zamestnanec",
+        "zamestnavatel",
+        "dohoda"
+      ],
+      "proMe": "Už před podpisem smlouvy by se člověk měl dozvědět nejnižší nástupní mzdu a zaměstnavatel by se neměl ptát na předchozí výdělek.",
+      "pred": "Taková povinnost v zákoníku práce není.",
+      "po": "Podle návrhu: nástupní mzda známá před podpisem, zákaz otázek na předchozí mzdu, srozumitelný systém odměňování u každého zaměstnavatele. Od roku 2028 právo ptát se na průměrné odměny.",
+      "ucinnost": null,
+      "stavPredpisu": "v-procesu",
+      "coUdelat": "Zatím nic nemusíš. Zaměstnavatel si může připravit přehled mzdových pravidel.",
+      "doKdy": null,
+      "termin": null,
+      "poznamka": "Návrh schválila Sněmovna 9. 12. 2026 a míří do Senátu. Účinnost první části se plánuje na 1. 1. 2027, konečné datum záleží na dalším projednávání.",
+      "zdroj": {
+        "nazev": "MPSV – Sněmovna schválila pravidla pro transparentnější odměňování (9. 12. 2026)",
+        "url": "https://mpsv.gov.cz/snemovna-schvalila-pravidla-pro-transparentnejsi-odmenovani-zamestnanci-ziskaji-lepsi-pristup-k-informacim-o-vydelcich"
+      }
+    },
+    {
+      "id": "dac8",
+      "nazev": "Kryptoburzy mají hlásit údaje o klientech finanční správě",
+      "dopad": 2,
+      "skupiny": [
+        "krypto"
+      ],
+      "proMe": "Pokud návrh projde, finanční správa dostane od burz a směnáren přehled o tvých obchodech s kryptoměnami.",
+      "pred": "Zákon o mezinárodní spolupráci při správě daní takové hlášení nezná.",
+      "po": "Podle návrhu, který vychází z evropské směrnice DAC8, by poskytovatelé kryptoslužeb hlásili údaje o uživatelích a jejich obchodech.",
+      "ucinnost": null,
+      "stavPredpisu": "v-procesu",
+      "coUdelat": "Schovávej si výpisy z burz. Zisk z prodeje kryptoměn daníš už teď, bez ohledu na tenhle návrh.",
+      "doKdy": null,
+      "termin": null,
+      "poznamka": "Český zákon ke směrnici DAC8 k 25. 12. 2026 ve Sbírce zákonů není.",
+      "nastroj": "zdanim-to",
+      "zdroj": {
+        "nazev": "Zákon č. 164/2013 Sb., o mezinárodní spolupráci při správě daní (platné znění, změna v něm zatím není)",
+        "url": "https://e-sbirka.gov.cz/sb/2013/164"
+      }
+    }
+  ]
+}

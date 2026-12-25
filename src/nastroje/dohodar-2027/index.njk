@@ -1,0 +1,57 @@
+---
+layout: layouty/nastroj.njk
+nastroj: dohodar-2027
+title: Dohodář 2027 – čistá odměna z DPP a DPČ
+description: Kolik ti v roce 2027 zbude z dohody o provedení práce nebo o pracovní činnosti. Pojistné, záloha na daň, náklad zaměstnavatele a srovnání s rokem 2026.
+permalink: /prace-rodina/dohodar-2027/
+uvod: Zadej dohodu a odměnu. Hned uvidíš, kolik ti zbude, kolik zaplatí zaměstnavatel a jestli si říct o vrácení daně.
+skripty: ['/nastroje/dohodar-2027/ui.js']
+styly: ['/nastroje/dohodar-2027/dohodar-2027.css']
+---
+{%- from "komponenty/formular.njk" import pole, segmenty, volby -%}
+{%- from "komponenty/vysledky.njk" import lepiva_lista -%}
+{%- from "komponenty/ikona.njk" import ikona -%}
+{%- set d = dohodar -%}
+{%- set v = d.vychozi -%}
+{%- set sprite = '/img/sprite.svg' | url -%}
+<div class="calc-layout dohodar" id="dohodar" data-sprite="{{ sprite }}">
+  <section class="calc-side" aria-labelledby="dohodar-udaje">
+    <h2 id="dohodar-udaje">Tvoje dohoda</h2>
+    <p class="muted small">Cokoli změň a výsledek se hned přepočítá. Údaje zůstávají v prohlížeči, nikam se neposílají.</p>
+    <form id="dohodar-formular" class="card" action="#vysledek" method="get" novalidate>
+      {{ segmenty({ id: 'typ', legenda: 'Jakou máš dohodu?', moznosti: [
+        { hodnota: 'dpp', text: 'DPP', vybrano: v.typ == 'dpp' },
+        { hodnota: 'dpc', text: 'DPČ', vybrano: v.typ == 'dpc' }
+      ], napoveda: 'DPP je dohoda o provedení práce (nejvýš ' + d.hodiny.dppRocne + ' hodin za rok u jednoho zaměstnavatele). DPČ je dohoda o pracovní činnosti (v průměru nejvýš půl úvazku). Najdeš to v nadpisu smlouvy.' }) }}
+      {{ pole({ id: 'odmena', label: 'Hrubá odměna za měsíc', hodnota: v.odmena, jednotka: 'Kč', napoveda: 'Částka před odečtením pojistného a daně. Bez haléřů.', chybaMisto: true }) }}
+      {{ segmenty({ id: 'prohlaseni', legenda: 'Máš u tohoto zaměstnavatele podepsané prohlášení poplatníka?', moznosti: [
+        { hodnota: 'ano', text: 'Ano', vybrano: v.prohlaseni },
+        { hodnota: 'ne', text: 'Ne', vybrano: not v.prohlaseni }
+      ], napoveda: 'Papír, kterým říkáš, že ti má slevy na dani počítat tenhle zaměstnavatel. Ve stejné době ho můžeš mít jen u jednoho.' }) }}
+      {{ segmenty({ id: 'student', legenda: 'Studuješ a je ti méně než 26 let?', moznosti: [
+        { hodnota: 'ano', text: 'Ano', vybrano: v.student },
+        { hodnota: 'ne', text: 'Ne', vybrano: not v.student }
+      ], napoveda: 'Střední, vyšší odborná nebo vysoká škola. V prezenčním doktorském studiu platí hranice 28 let. Počítáme se studiem po celý rok.' }) }}
+      <div data-pojisteni>
+        {{ pole({ id: 'pojisteni', label: 'Kdo za tebe jinak platí zdravotní pojištění?', moznosti: [
+          { hodnota: 'jinde', text: 'Jiný zaměstnavatel nebo podnikám', vybrano: v.pojisteni == 'jinde' },
+          { hodnota: 'nikdo', text: 'Nikdo, mám jen tuhle dohodu', vybrano: v.pojisteni == 'nikdo' },
+          { hodnota: 'stat', text: 'Stát (rodičovská, úřad práce…)', vybrano: v.pojisteni == 'stat' },
+          { hodnota: 'duchodce', text: 'Stát, beru starobní důchod', vybrano: v.pojisteni == 'duchodce' }
+        ], napoveda: 'Každý musí mít zdravotní pojištění zaplacené aspoň z minimální mzdy. Jiná práce se počítá, když minimální mzdy dosáhne. U důchodu počítáme se slevou na pojistném pro pracující důchodce, o kterou požádáš zaměstnavatele.' }) }}
+      </div>
+      {{ pole({ id: 'mesice', label: 'Kolik měsíců v roce tuhle odměnu dostaneš?', moznosti: d.mesice }) }}
+      {{ segmenty({ id: 'jine', legenda: 'Máš v roce 2027 i jiné zdanitelné příjmy?', moznosti: [
+        { hodnota: 'ano', text: 'Ano', vybrano: v.jine },
+        { hodnota: 'ne', text: 'Ne', vybrano: not v.jine }
+      ], napoveda: 'Třeba mzda, podnikání nebo nájem. Důchod, rodičovský příspěvek ani běžné dávky sem nepatří.' }) }}
+      <noscript><p class="note">{{ ikona('ikona-info') }}<span>Přepočet potřebuje JavaScript. Bez něj vidíš ukázku pro DPP {{ v.odmena | kc }}.</span></p></noscript>
+    </form>
+  </section>
+
+  <div class="calc-main">
+    <div id="dohodar-vysledek" class="dohodar-vysledek">{{ d.vysledek(sprite) | safe }}</div>
+    <p class="sr-only" aria-live="polite" data-oznameni></p>
+  </div>
+</div>
+{{ lepiva_lista({ cislo: d.cista, popis: 'Čistá odměna za měsíc', cil: '#vysledek' }) }}
