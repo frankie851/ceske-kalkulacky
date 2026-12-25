@@ -100,6 +100,7 @@ kde je součástí názvu nástroje (pravidla jiného roku = nová verze nástro
 
 /bydleni-energie/
 /bydleni-energie/bydlometr/               (záložky refixace / najem-vs-koupe)
+/bydleni-energie/refixacni-kalkulacka/
 /bydleni-energie/spot-nebo-fix/
 
 /prace-rodina/

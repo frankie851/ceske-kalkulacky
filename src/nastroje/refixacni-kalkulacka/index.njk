@@ -1,0 +1,179 @@
+---
+layout: layouty/nastroj.njk
+nastroj: refixacni-kalkulacka
+title: Refixační kalkulačka
+description: Spočítej, jak se změní splátka hypotéky po konci fixace. Tři scénáře sazeb, porovnání délek nové fixace, mimořádná splátka a termíny ze zákona do kalendáře.
+permalink: /bydleni-energie/refixacni-kalkulacka/
+uvod: Pro toho, kdo už hypotéku má. Zadej ji a uvidíš novou splátku při třech různých sazbách a termíny, které plynou ze zákona.
+skripty: ['/nastroje/refixacni-kalkulacka/ui.js']
+styly: ['/nastroje/refixacni-kalkulacka/refixacni-kalkulacka.css']
+---
+{%- from "komponenty/formular.njk" import pole, krok -%}
+{%- from "komponenty/vysledky.njk" import vysledek, statistiky, lepiva_lista -%}
+{%- from "komponenty/obsah.njk" import upozorneni -%}
+{%- from "komponenty/stitky.njk" import stitek -%}
+{%- from "komponenty/ikona.njk" import ikona -%}
+{%- set r = refixacni -%}
+{%- set p = r.pole -%}
+{%- set z = r.sazby.zdroj -%}
+{%- set pr = nastroje | najdiNastroj('refixacni-kalkulacka') -%}
+{%- set nahrada = pr.pravidla.nahradaMimoObdobi -%}
+{%- set pozde = pr.pravidla.terminy.opozdeneSdeleni -%}
+{%- set nabidky = pr.pravidla.blokPorovnatNabidky -%}
+
+<div class="refixacni" data-refixacni data-sprite="{{ '/img/sprite.svg' | url }}">
+  <div class="calc-layout">
+    <section class="calc-side" aria-labelledby="rk-udaje">
+      <h2 id="rk-udaje">Tvoje hypotéka</h2>
+      <p class="muted small">Předvyplněný je příklad. Cokoli změň a výsledek se hned přepočítá. Počítá se jen v tvém prohlížeči.</p>
+      <form id="form-refixacni" action="#vysledek" method="get" novalidate>
+        {%- call krok({ cislo: 1, titulek: 'Hypotéka dnes', shrnuti: r.shrnuti[1], otevreny: true, id: 'rk-krok-1' }) %}
+          {{ pole(p.zustatek) }}
+          {{ pole(p.sazba) }}
+          {{ pole(p.zbyvaLet) }}
+          {{ pole(p.zbyvaMesicu) }}
+          <p class="hint rk-pod-polem">Doba splácení ode dneška (<span data-dnes>{{ r.dnes | datum }}</span>).</p>
+          {{ pole(p.soucasnaSplatka) }}
+          <p class="rk-kontrola" data-kontrola role="status" hidden></p>
+        {%- endcall %}
+        {%- call krok({ cislo: 2, titulek: 'Konec fixace', shrnuti: r.shrnuti[2], otevreny: true, id: 'rk-krok-2' }) %}
+          {{ pole({ id: 'rk-konec', label: 'Datum konce fixace', typ: 'date', hodnota: r.konecFixace, chybaMisto: true, napoveda: 'Poslední den, kdy platí současná sazba. Je ve smlouvě nebo v internetovém bankovnictví.' }) }}
+          <p class="rk-ke-konci" data-konec>{{ r.konecText }}</p>
+          {{ pole(p.zustatekKonec) }}
+          <button type="button" class="btn btn-ghost rk-vratit" data-vratit-zustatek hidden>Vrátit dopočtený zůstatek</button>
+          {{ pole({ id: 'rk-fixace', label: 'Délka nové fixace', moznosti: r.delky, napoveda: 'Podle ní předvyplníme sazby scénářů.' }) }}
+        {%- endcall %}
+        {%- call krok({ cislo: 3, titulek: 'Nové sazby a mimořádná splátka', shrnuti: r.shrnuti[3], otevreny: true, id: 'rk-krok-3' }) %}
+          <p class="hint rk-pod-polem">Střed je průměr ČNB pro zvolenou délku fixace (k {{ r.sazby.kDni | datum }}). Můžeš přepsat všechny tři sazby.</p>
+          {{ pole(p.nizsi) }}
+          {{ pole(p.stredni) }}
+          {{ pole(p.vyssi) }}
+          <button type="button" class="btn btn-ghost rk-vratit" data-vratit-sazby hidden>Vrátit předvyplněné sazby</button>
+          {{ pole(p.mimoradna) }}
+        {%- endcall %}
+      </form>
+    </section>
+
+    <div class="calc-main">
+      <p class="rk-neplatne" data-neplatne role="alert" hidden></p>
+      {%- call vysledek({ id: 'vysledek', kicker: r.vysledek.kicker, nadpis: r.vysledek.nadpis, cislo: r.vysledek.cislo, popis: r.vysledek.popis, vysvetleni: r.vysledek.vysvetleni, ukazka: true }) %}
+        {{ statistiky(r.vysledek.statistiky) }}
+        <p class="sr-only" aria-live="polite" data-oznameni></p>
+      {%- endcall %}
+
+      <aside class="notice notice-info" aria-label="Orientační výpočet">
+        {{ ikona('ikona-info') }}
+        <div>
+          <p><strong>Orientační výpočet, ne finanční poradenství.</strong></p>
+          <p class="small">Sazby jsou k {{ r.sazby.kDni | datum }}, pravidla ověřená {{ pr.meta.overeno | datum }}. Budoucí sazby nepředpovídáme.</p>
+        </div>
+      </aside>
+
+      <section class="card" aria-labelledby="rk-scenare-nadpis" data-vysledky>
+        <h2 id="rk-scenare-nadpis">Nová splátka ve třech scénářích</h2>
+        <div data-tabulka-scenaru>{{ r.tabulkaScenaru | safe }}</div>
+        <p class="table-note">Střední sazba je průměr hypoték sjednaných v období {{ r.sazby.obdobi }} podle ČNB. Nižší a vyšší sazba je o {{ r.sazby.rozpetiBodu | cislo }} procentní bod níž a výš. Není to předpověď, jen ukázka, co se splátkou udělá jiná sazba. Zdroj: <a href="{{ z.url }}">{{ z.nazev }}</a>.</p>
+      </section>
+
+      <section class="card" aria-labelledby="rk-fixace-nadpis" data-vysledky>
+        <h2 id="rk-fixace-nadpis">Porovnání délek fixace</h2>
+        <p class="muted">Sazbu můžeš u každé délky přepsat podle nabídky, kterou máš. Sazby v téhle tabulce jsou nezávislé na třech scénářích.</p>
+        <div class="table-wrap" role="region" aria-label="Tabulka: Porovnání délek fixace" tabindex="0">
+          <table class="stack-table rk-fixace">
+            <caption>Splátka, úroky a zůstatek podle délky fixace</caption>
+            <thead><tr><th scope="col">Fixace</th><th scope="col">Sazba</th><th scope="col" class="r">Splátka</th><th scope="col" class="r">Úroky během fixace</th><th scope="col" class="r">Zůstatek na konci fixace</th></tr></thead>
+            <tbody>
+              {%- for f in r.fixace %}
+              <tr data-fixace="{{ f.roky }}">
+                <th scope="row">{{ f.nazev }}<span class="rk-pod" data-bunka="poznamka"{% if not f.poznamka %} hidden{% endif %}>{{ f.poznamka }}</span></th>
+                <td class="rk-sazba"><div class="input"><input id="{{ f.id }}" type="text" inputmode="decimal" autocomplete="off" value="{{ f.sazba }}" aria-label="{{ f.label }} v procentech" aria-describedby="{{ f.id }}-chyba"><span class="unit" aria-hidden="true">%</span></div><p class="error-msg" id="{{ f.id }}-chyba" hidden>{{ ikona('ikona-vystraha') }}<span><span class="sr-only">Chyba: </span><span class="error-text"></span></span></p></td>
+                <td class="r" data-label="Splátka"><span class="num" data-bunka="splatka">{{ f.splatka }}</span></td>
+                <td class="r" data-label="Úroky během fixace"><span class="num" data-bunka="uroky">{{ f.uroky }}</span></td>
+                <td class="r" data-label="Zůstatek na konci fixace"><span class="num" data-bunka="zustatek">{{ f.zustatek }}</span></td>
+              </tr>
+              {%- endfor %}
+            </tbody>
+          </table>
+        </div>
+        <button type="button" class="btn btn-ghost rk-vratit" data-vratit-fixace hidden>Vrátit předvyplněné sazby</button>
+        <p class="table-note">Úroky a zůstatek jsou v každém řádku za jinak dlouhou dobu, proto je nejde porovnávat přímo mezi sebou. Předvyplněné sazby jsou průměry ČNB k {{ r.sazby.kDni | datum }}. ČNB dělí fixace do skupin, takže 7 a 10 let má stejnou sazbu (nad 5 do 10 let).</p>
+      </section>
+
+      <section class="card" aria-labelledby="rk-mimoradna-nadpis" data-vysledky>
+        <h2 id="rk-mimoradna-nadpis">Vliv mimořádné splátky</h2>
+        <p class="muted" data-mimoradna-uvod>{{ r.mimoradna.uvod }}</p>
+        <div data-tabulka-mimoradna>{{ r.mimoradna.tabulka | safe }}</div>
+        <p class="table-note">Zkrácení počítáme tak, že sazba zůstane stejná až do konce splácení.</p>
+      </section>
+
+      {%- if nabidky.zapnuto %}
+      <section class="card" aria-labelledby="rk-nabidky-nadpis" data-blok-nabidky>
+        <h2 id="rk-nabidky-nadpis">{{ nabidky.nadpis }}</h2>
+        <p>{{ nabidky.text }}</p>
+      </section>
+      {%- endif %}
+
+      <section class="card karta-cela" aria-labelledby="rk-terminy-nadpis" id="terminy" data-terminy>
+        <h2 id="rk-terminy-nadpis">Důležité termíny ze zákona</h2>
+        <p class="muted">Pro konec fixace <strong data-terminy-konec>{{ r.konecFixace | datum }}</strong>.</p>
+        <ol class="rk-terminy" data-terminy-seznam>
+          {%- for t in r.terminy.polozky %}
+          <li data-termin="{{ t.id }}"><p class="rk-termin-datum">{{ ikona('ikona-kalendar') }}<time datetime="{{ t.datum }}">{{ t.datumText }}</time></p><div><h3>{{ t.nazev }}</h3><p>{{ t.popis }}</p><p class="small">Zákon: <a href="{{ t.url }}">{{ t.ustanoveni }}</a></p></div></li>
+          {%- endfor %}
+        </ol>
+        <ul class="rk-poznamky" data-terminy-poznamky{% if not r.terminy.poznamky.length %} hidden{% endif %}>
+          {%- for t in r.terminy.poznamky %}<li>{{ t }}</li>{% endfor %}
+        </ul>
+        <div class="rk-sdeleni">
+          {{ pole({ id: 'rk-sdeleno', label: 'Den, kdy ti banka sdělila novou sazbu (nepovinné)', typ: 'date', hodnota: '', chybaMisto: true, napoveda: 'Když už ho znáš, spočítáme bezplatné období přesně.' }) }}
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-primary" data-ics hidden>{{ ikona('ikona-kalendar') }}Stáhnout termíny do kalendáře</button>
+        </div>
+        <p class="small muted rk-ics-stav" data-ics-stav role="status">Soubor .ics otevřeš v kalendáři na telefonu i počítači. Termíny, které už proběhly, v něm nejsou.</p>
+        <noscript><p class="small">Stažení do kalendáře potřebuje zapnutý JavaScript.</p></noscript>
+
+        <h3>Když banka sazbu sdělí pozdě</h3>
+        <p>{{ stitek({ typ: 'schvaleno', text: 'Platí od ' + (pozde.ucinnostOd | datum) }) }}</p>
+        <p>U fixací, které končí po {{ pozde.konecFixacePo | datum }}, začne nová sazba platit až {{ pozde.mesicuOdSdeleni }} měsíce po sdělení. Do té doby se úvěr po konci fixace úročí repo sazbou ČNB. Zákon: <a href="{{ pozde.url }}">{{ pozde.ustanoveni }}</a></p>
+
+        <h3>Splacení mimo bezplatné období</h3>
+        <p>Banka smí chtít jen náhradu účelně vynaložených nákladů, nejvýš úrok do konce fixace. Čím blíž je konec fixace, tím nižší tenhle strop je. U účelové hypotéky navíc platí strop {{ nahrada.zaRokProcent | cislo(2) }} % ze splacené částky za každý započatý rok do konce fixace, nejvýš {{ nahrada.stropProcent }} %. Procentní strop se týká smluv a fixací od {{ nahrada.fixaceOd | datum }}, u dřív začatých fixací zatím neplatí. Zákon: <a href="{{ nahrada.url }}">{{ nahrada.ustanoveni }}</a></p>
+        <p class="mb-0">Strop pro konkrétní částku počítá <a href="{{ '/bydleni-energie/bydlometr/' | url }}">Bydlometr</a>.</p>
+      </section>
+
+      <section class="card rk-karta-pojmy" aria-labelledby="rk-pojmy-nadpis">
+        <h2 id="rk-pojmy-nadpis">Co znamenají pojmy</h2>
+        <dl class="rk-pojmy">
+          <dt>Fixace</dt><dd>Doba, po kterou má hypotéka pevně danou úrokovou sazbu.</dd>
+          <dt>Refixace</dt><dd>Nastavení nové sazby na další období u stejné banky, když fixace skončí.</dd>
+          <dt>Refinancování</dt><dd>Převod hypotéky k jiné bance, která starý úvěr splatí a poskytne nový.</dd>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="rk-lisit-nadpis">
+        <h2 id="rk-lisit-nadpis">V čem se může nabídka banky lišit</h2>
+        <ul class="rk-poznamky">
+          <li><strong>Sazba.</strong> Průměr je z už sjednaných hypoték. Tvoje může záviset na bance, na poměru úvěru k ceně nemovitosti a na tom, jak banka hodnotí riziko.</li>
+          <li><strong>Zaokrouhlení.</strong> My zaokrouhlujeme splátku na nejbližší korunu. Banka to může dělat jinak, třeba nahoru, a poslední splátka je pak nižší.</li>
+          <li><strong>Pojištění a další služby.</strong> Sazba může být podmíněná pojištěním nebo účtem. Jejich cenu do splátky nepočítáme.</li>
+          <li><strong>Poplatky.</strong> Při převodu jinam se může platit odhad nemovitosti nebo zápis do katastru. Ve výpočtu nejsou.</li>
+          <li><strong>Dny.</strong> Banka může úrok počítat podle skutečného počtu dní v měsíci a den splátky neznáme, takže se zůstatek může o něco lišit.</li>
+        </ul>
+      </section>
+
+      <section class="card" aria-labelledby="rk-jak-nadpis">
+        <h2 id="rk-jak-nadpis">Jak počítáme</h2>
+        <ul class="rk-poznamky">
+          <li>Splátka je anuitní, tedy každý měsíc stejná. Úrok za měsíc je dvanáctina roční sazby ze zůstatku.</li>
+          <li>Zůstatek ke konci fixace dopočítáme podle toho, kolik splátek do té doby zaplatíš. Dobu zaokrouhlujeme na celé měsíce.</li>
+          <li>Nová splátka se počítá tak, aby se zůstatek splatil za zbývající dobu. Splatnost neprodlužujeme.</li>
+          <li>Dnešní splátku dopočítáváme ze zůstatku, sazby a zbývající doby. Rozdíly jsou proti ní.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+{{ lepiva_lista({ cislo: r.lista.cislo, popis: r.lista.popis, cil: '#vysledek' }) }}
+<script type="application/json" id="data-sazby">{{ r.sazbyKlient | json | safe }}</script>

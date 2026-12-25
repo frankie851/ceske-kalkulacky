@@ -1598,3 +1598,15 @@ Vzhled „Příručka“ ani složka `web/` se nepoužily. Práce je ve větvi `
   termíny, posuvník) a `test/e2e/prehled.test.js` (úvod s JS i bez, úzká obrazovka, rozvržení a barvy
   Plánu48, posuvníky, patička, tmavý režim).
 - Snímky úvodu a Plánu48 (1440 px a 390 px, světlý i tmavý režim) jsou v `docs/snimky/prehled/`.
+
+# Refixační kalkulačka (zadání 03)
+
+- **Samostatný nástroj vedle Bydlometru.** Bydlometr má záložku Refixace (vyplatí se přechod k jiné bance?).
+  Nová kalkulačka odpovídá na jinou otázku: jaká bude splátka a jaké jsou termíny. Bydlometr je beze změny,
+  jen pomocník „Končí mi fixace hypotéky“ nově vede sem a Bydlometr dostal otázku „Koupit byt, nebo zůstat v nájmu?“.
+- **Jeden výpočet splátky.** Anuita, zůstatek i splátkový plán se berou z `bydlometr/js/mortgage.js`, `.ics` skládá
+  pomocné funkce z `prijimacky/ics.js`. Změna v nich se projeví na obou místech.
+- **Bezplatné období běží od sdělení sazby, ne od konce fixace** (§ 117 odst. 3 písm. d). Bez známého dne sdělení
+  ukazujeme poslední zákonný den; nepovinné pole „Den, kdy ti banka sdělila novou sazbu“ období zpřesní.
+- **Sazby jsou v `sazby.json`, pravidla v `rules.json`.** Zdroj sazeb je ČNB podle § 117a, protože je dělí podle délky fixace.
+- **Blok „Chci porovnat nabídky“** je v `rules.json` → `blokPorovnatNabidky.zapnuto: false`. Při `false` se nevykreslí, hlídá to test.

@@ -32,7 +32,8 @@
     "kratce": "Refixace hypotéky, nájem, elektřina",
     "uvod": "Refixace hypotéky, nájem, nebo koupě a tarify elektřiny. Kolik tě bydlení opravdu stojí.",
     "pomocnik": [
-      { "text": "Končí mi fixace hypotéky", "nastroj": "bydlometr" },
+      { "text": "Končí mi fixace hypotéky", "nastroj": "refixacni-kalkulacka" },
+      { "text": "Koupit byt, nebo zůstat v nájmu?", "nastroj": "bydlometr" },
       { "text": "Spot, nebo fixní cena elektřiny?", "nastroj": "spot-nebo-fix" }
     ]
   },

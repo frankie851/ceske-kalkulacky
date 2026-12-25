@@ -12,11 +12,11 @@ const viditelneKarty = (page) => page.$$eval('[data-prehled] > li', (li) => li.f
 test('úvod: pás s názvem webu, počtem nástrojů, hledáním a filtry; karta je celá odkaz', async () => {
   const { page, chyby } = await otevri('', { sirka: 1440, vyska: 900 });
   const karty = await viditelneKarty(page);
-  assert.equal(karty.length, 16);
-  assert.match(await text(page, '.header-info'), /^16 nástrojů, pravidla ověřena k \d+\. \d+\. \d{4}$/);
+  assert.equal(karty.length, 17);
+  assert.match(await text(page, '.header-info'), /^17 nástrojů, pravidla ověřena k \d+\. \d+\. \d{4}$/);
   assert.equal(await text(page, 'h1'), 'S čím ti můžeme pomoct?');
   assert.equal(await text(page, 'label[for="hledat"]'), 'Hledat nástroj');
-  assert.equal(await text(page, '[data-filtr-hlaska]'), '16 nástrojů podle českých pravidel.');
+  assert.equal(await text(page, '[data-filtr-hlaska]'), '17 nástrojů podle českých pravidel.');
   assert.equal(await page.$eval('[data-filtr-hlaska]', (el) => el.getAttribute('role')), 'status');
   const karta = await page.$eval('[data-karta][data-id="plan48"]', (a) => ({
     tag: a.tagName, href: a.getAttribute('href'), odkazuUvnitr: a.querySelectorAll('a').length,
@@ -49,7 +49,7 @@ test('úvod: filtr tématu a hledání fungují na místě a hláška říká po
   await page.click('[data-filtr=""]');
   const nalezene = await viditelneKarty(page);
   assert.ok(nalezene.includes('plan48') && nalezene.includes('penzijko-kompas'), nalezene.join(', '));
-  assert.ok(nalezene.length < 16);
+  assert.ok(nalezene.length < 17);
   assert.match(await text(page, '[data-filtr-hlaska]'), /^Hledání „penzijko“: \d+ nástroj/);
 
   // Enter v poli neodešle formulář, hledá se na místě
@@ -72,7 +72,7 @@ test('úvod: dotaz na dluhy ukáže bezplatnou pomoc', async () => {
 
 test('úvod bez JavaScriptu: všechny karty, filtry vedou na kategorie, hledání na /hledat/', async () => {
   const { page } = await otevri('', { js: false });
-  assert.equal((await viditelneKarty(page)).length, 16);
+  assert.equal((await viditelneKarty(page)).length, 17);
   const filtry = await page.$$eval('[data-filtry] a', (a) => a.map((x) => x.getAttribute('href')));
   assert.equal(filtry.length, 6);
   for (const k of ['penize', 'dane-podnikani', 'bydleni-energie', 'prace-rodina', 'dluhy']) {
