@@ -31,7 +31,7 @@ test('stránka nástroje existuje v sestavení webu', () => {
 });
 
 test('odkaz na bezplatnou pomoc je v hlavičce a nad nadpisem každé části stránky', () => {
-  const hlava = html.match(/<header class="dluhy-hlava">[\s\S]*?<\/header>/);
+  const hlava = html.match(/<header class="dluhy-hlava[^"]*">[\s\S]*?<\/header>/);
   assert.ok(hlava, 'chybí hlavička nástroje');
   const pomoc = hlava[0].indexOf('data-pomoc');
   assert.ok(pomoc > 0 && pomoc < hlava[0].indexOf('<h1'), 'hlavička: pomoc musí být nad h1');

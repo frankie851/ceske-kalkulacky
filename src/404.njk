@@ -4,15 +4,19 @@ title: Stránka nenalezena
 description: Tahle stránka tu není. Zkus hledání nebo vyber téma.
 eleventyExcludeFromCollections: true
 ---
+{%- from "komponenty/rozvrzeni.njk" import hlavicka_stranky -%}
 {%- from "komponenty/karty.njk" import kategorie_dlazdice -%}
-<div class="wrap section">
-  <p class="err-code" aria-hidden="true">404</p>
-  <h1>Tahle stránka tu není</h1>
-  <p class="lead">Možná se přesunula, nebo je v adrese překlep. Zkus hledání nahoře, nebo vyber téma.</p>
-  <p><a class="btn btn-primary" href="{{ '/' | url }}">Zpět na úvod</a></p>
-  <ul class="cat-grid mt-6">
+{% call hlavicka_stranky({ nad: 'Chyba 404', nadpis: 'Tahle stránka tu není', lead: 'Možná se přesunula, nebo je v adrese překlep. Zkus hledání, nebo vyber téma.' }) %}
+    <form class="hledani-pole mt-5" role="search" aria-label="Hledat nástroj" action="{{ '/hledat/' | url }}" method="get">
+      <label for="hledat">Hledat nástroj</label>
+      <input type="search" id="hledat" name="q" placeholder="Např. penzijko, EET, výpověď" autocomplete="off" enterkeyhint="search">
+    </form>
+{% endcall %}
+<div class="wrap obsah">
+  <ul class="cat-grid">
     {%- for k in kategorie %}
-    <li>{{ kategorie_dlazdice({ nazev: k.nazev, popis: k.kratce, url: '/' + k.slug + '/', ikona: k.ilustrace }) }}</li>
+    <li>{{ kategorie_dlazdice({ nazev: k.nazev, popis: k.kratce, url: '/' + k.slug + '/' }) }}</li>
     {%- endfor %}
   </ul>
+  <p class="mt-5"><a class="btn btn-primary" href="{{ '/' | url }}">Zpět na úvod</a></p>
 </div>
