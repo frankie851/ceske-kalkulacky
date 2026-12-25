@@ -1,0 +1,29 @@
+---
+layout: layouty/nastroj.njk
+nastroj: co-se-mi-meni-2027
+title: Co se mi mění v roce 2027
+description: Zaškrtni, co o tobě platí, a dostaneš seznam změn od roku 2027, které se tě týkají. Co je nově, od kdy, co udělat do kdy a odkaz na zákon.
+permalink: /dane-podnikani/co-se-mi-meni-2027/
+uvod: Zaškrtni, co o tobě platí. Ukážeme jen změny, které se tě týkají, a řekneme, co udělat a do kdy.
+skripty: ['/nastroje/co-se-mi-meni-2027/app.js']
+styly: ['/nastroje/co-se-mi-meni-2027/co-se-mi-meni-2027.css']
+stitkyNavic: ['Nejvýš 4 otázky']
+---
+{%- from "komponenty/obsah.njk" import upozorneni -%}
+{%- from "komponenty/ikona.njk" import ikona -%}
+{%- set sprite = '/img/sprite.svg' | url -%}
+{%- set odkazy = zmenyPruvodce.odkazy | sPrefixem -%}
+<div class="zmeny" id="zmeny" data-sprite="{{ sprite }}" data-odkazy="{{ odkazy | dump }}">
+  <p class="note zmeny-soukromi">{{ ikona('ikona-overeno') }}<span>Odpovědi zůstávají jen v tvém prohlížeči. Nikam se neukládají ani neodesílají.</span></p>
+
+  {#- Sem app.js vykreslí otázky a výsledek. -#}
+  <div id="zmeny-app" class="zmeny-app"></div>
+
+  {#- Bez JavaScriptu: všechny změny pod sebou. app.js tento blok odstraní. -#}
+  <div id="zmeny-bez-js" class="zmeny-app">
+    {% call upozorneni({ typ: 'info', titulek: 'Výběr podle tebe potřebuje JavaScript' }) %}
+    <p>Bez něj tu najdeš všech {{ zmenyPruvodce.pocet }} změn pro všechny skupiny najednou.</p>
+    {% endcall %}
+    {{ zmenyPruvodce.ukazka(sprite, odkazy) | safe }}
+  </div>
+</div>

@@ -1,0 +1,87 @@
+// E2E: Co se mi mění v roce 2027. Spuštění: npx eleventy && node --test test/e2e/co-se-mi-meni-2027.test.js
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { otevri, zavri, text } from './pomocnik.mjs';
+
+after(zavri);
+const CESTA = 'dane-podnikani/co-se-mi-meni-2027/';
+const zvol = async (page, ...hodnoty) => {
+  for (const h of hodnoty) await page.click(`input[value="${h}"] + label`);
+  await page.click('.quiz button[type="submit"]');
+};
+const zmeny = (page) => page.$$eval('[data-zmena]', (els) => els.map((el) => el.dataset.zmena));
+
+test('OSVČ na paušální dani s hotovostí: tři obrazovky a tři změny', async () => {
+  const { page, chyby } = await otevri(CESTA);
+  assert.equal(await page.$('#zmeny-bez-js'), null);
+  await zvol(page, 'osvc-hlavni');
+  assert.match(await text(page, '.bar-label'), /Krok 2 z 3/);
+  await zvol(page, 'pasmo1');
+  await zvol(page, 'ano');
+  assert.deepEqual(await zmeny(page), ['eet-off', 'pausalni-dan', 'eet-2']);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'vysledek-nadpis');
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('každá změna má štítek, zdroj a údaje před a po', async () => {
+  const { page } = await otevri(CESTA);
+  await zvol(page, 'zamestnanec', 'rodic-skolka');
+  const karty = await page.$$eval('[data-zmena]', (els) => els.map((el) => ({
+    stitek: el.querySelector('.badge')?.textContent, zdroj: el.querySelector('.zmena-odkazy a')?.href, udaju: el.querySelectorAll('dt').length,
+  })));
+  assert.equal(karty.length, 8);
+  for (const k of karty) {
+    assert.match(k.stitek.replace(/\u00a0/g, ' '), /^(Platí|Platí od 1\. 1\. 2027|Schváleno, čeká na vyhlášení|V legislativním procesu)$/);
+    assert.match(k.zdroj, /^https:\/\//);
+    assert.equal(k.udaju, 4);
+  }
+  await page.close();
+});
+
+test('bez výběru se objeví chyba; Zpět a Upravit si odpovědi pamatují, Začít znovu je smaže', async () => {
+  const { page } = await otevri(CESTA);
+  await page.click('.quiz button[type="submit"]');
+  assert.match(await text(page, '#krok-chyba'), /Zaškrtni aspoň jednu/);
+  await zvol(page, 'duchodce');
+  await page.click('[data-akce="zpet"]');
+  assert.equal(await page.$eval('input[value="duchodce"]', (el) => el.checked), true);
+  await page.click('.quiz button[type="submit"]');
+  await zvol(page, 'pobiram');
+  assert.ok((await zmeny(page)).includes('duchody-valorizace'));
+  await page.click('[data-akce="upravit"]');
+  assert.equal(await page.$eval('input[value="duchodce"]', (el) => el.checked), true);
+  await page.click('.quiz button[type="submit"]');
+  await page.click('.quiz button[type="submit"]');
+  await page.click('[data-akce="znovu"]');
+  assert.equal(await page.$$eval('#zmeny-app input:checked', (els) => els.length), 0);
+  await page.close();
+});
+
+test('celý průchod klávesnicí na 375 px', async () => {
+  const { page } = await otevri(CESTA, { sirka: 375, vyska: 740 });
+  await page.focus('input[value="zamestnanec"]');
+  await page.keyboard.press('Space');
+  for (let i = 0; i < 30 && !(await page.evaluate(() => document.activeElement.matches('.quiz [type="submit"]'))); i += 1) await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  assert.ok((await zmeny(page)).includes('minimalni-mzda'));
+  await page.close();
+});
+
+test('tlačítko tisku otevře tisk prohlížeče a v tisku nejsou tlačítka', async () => {
+  const { page } = await otevri(CESTA);
+  await page.evaluate(() => { window.print = () => { window.tisknuto = true; }; });
+  await zvol(page, 'student');
+  await page.click('[data-akce="tisk"]');
+  assert.equal(await page.evaluate(() => window.tisknuto), true);
+  await page.emulateMediaType('print');
+  assert.equal(await page.$eval('[data-akce="tisk"]', (el) => el.checkVisibility()), false);
+  assert.equal(await page.$eval('[data-zmena]', (el) => el.checkVisibility()), true);
+  await page.close();
+});
+
+test('bez JavaScriptu jsou vidět všechny změny', async () => {
+  const { page } = await otevri(CESTA, { js: false });
+  assert.ok((await zmeny(page)).length >= 15);
+  await page.close();
+});

@@ -21,6 +21,7 @@
     "uvod": "EET 2.0, paušální daň, slevy na dani a cestovní náhrady. Nástroje s pevnými termíny, ať ti nic neuteče.",
     "ilustrace": "kategorie-dane",
     "pomocnik": [
+      { "text": "Co se mi od roku 2027 mění?", "nastroj": "co-se-mi-meni-2027" },
       { "text": "Týká se mě nové EET?", "nastroj": "mam-eet" },
       { "text": "Paušální daň, nebo přiznání?", "nastroj": "osvc-2027" },
       { "text": "Jaké slevy si říct u zaměstnavatele", "nastroj": "slevy-2027" },
@@ -47,6 +48,7 @@
     "uvod": "Konec práce, rodičovská, přijímačky na střední školu a plánování volna. Životní události v klidu a s čísly.",
     "ilustrace": "kategorie-prace",
     "pomocnik": [
+      { "text": "Pracuji na DPP nebo DPČ", "nastroj": "dohodar-2027" },
       { "text": "Dostávám výpověď", "nastroj": "vypoved-2026" },
       { "text": "Plánujeme rodičovskou", "nastroj": "rodicovska" },
       { "text": "Dítě jde na střední", "nastroj": "prijimacky" },

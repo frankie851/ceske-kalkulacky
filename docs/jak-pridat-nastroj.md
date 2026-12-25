@@ -240,3 +240,17 @@ Pro stovky bodů (Spot, nebo fix?) body předem zjednoduš, `graf-bod` se kresl�
 - Cílové plochy ≥ 24 px (tlačítka 48 px), viditelný fokus, `label` u každého pole.
 - Kontrola: `npm run build`, `npm test`, a Puppeteer + axe: 0 serious/critical ve světlém
   i tmavém režimu, nic nepřetéká na 360 px, žádné chyby v konzoli (CSP).
+
+## 9. Společné parametry podle roku (src/_data/parametry.json)
+
+Sazby, limity a slevy, které používá víc nástrojů, jsou v jednom souboru `src/_data/parametry.json`, rozdělené podle roku. Každý parametr má hodnotu, popis, zdroj, stav předpisu (`vyhlaseno`, `schvaleno`, `v-procesu`) a datum účinnosti. Zdroje jsou v části `zdroje`.
+
+- Nástroj si o roky řekne v `rules.json`: `"parametry": ["2026", "2027"]`. Při sestavení se tam doplní hodnoty a skript je najde v `pravidla.parametry.roky["2027"].dppHranice`.
+- Testy a `*.11tydata.js` použijí `nactiParametry()` nebo `doplnParametry()` ze `src/_lib/parametry.js`.
+- **Nový rok:** zkopíruj poslední blok v `roky`, přepiš hodnoty, zdroje, stav a datum účinnosti a změň `meta.overeno`.
+- Hodnota, která pro daný rok ještě není potvrzená, má mít `stavPredpisu` jiný než `vyhlaseno` a nástroj u ní musí ukázat poznámku.
+- Starší nástroje mají čísla zatím ve svých `rules.json`. Shodu hlídá `test/sdilene/parametry.test.js`.
+
+## 10. Průvodce změnami (src/nastroje/co-se-mi-meni-2027/rules.json)
+
+Obsah průvodce je celý v `rules.json`: skupiny lidí, doplňující otázky a pole `zmeny` (jedna položka = jedna změna). Návod k polím je v klíči `_navod`. Štítek „Platí“ nebo „Platí od…“ se počítá z pole `stavPredpisu`, `ucinnost` a dnešního data, ručně se nepíše.

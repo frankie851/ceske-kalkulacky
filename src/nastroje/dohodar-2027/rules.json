@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "overeno": "2026-12-25",
+    "zdroje": [
+      { "nazev": "Zákon č. 586/1992 Sb., o daních z příjmů, znění od 1. 1. 2027", "url": "https://e-sbirka.gov.cz/sb/1992/586/2027-01-01", "poznamka": "§ 6 odst. 4 a 18, § 35ba, § 35bc, § 38g, § 38h, § 38ch, § 38k: zálohy, slevy, přiznání a roční zúčtování." },
+      { "nazev": "Zákon č. 586/1992 Sb., znění od 1. 1. 2026", "url": "https://e-sbirka.gov.cz/sb/1992/586/2026-01-01", "poznamka": "§ 6 odst. 4 a § 36: srážková daň z dohod v roce 2026." },
+      { "nazev": "Zákon č. 360/2025 Sb.", "url": "https://e-sbirka.gov.cz/sb/2025/360", "poznamka": "Ruší srážkovou daň u dohod od 1. 1. 2027." },
+      { "nazev": "Sdělení MPSV č. 184/2026 Sb. a 186/2026 Sb.", "url": "https://e-sbirka.gov.cz/sb/2026/184", "poznamka": "Hranice pro pojistné v roce 2027: DPP 12 500 Kč, DPČ 5 000 Kč (první částka s pojistným)." },
+      { "nazev": "ČSSZ – Přehled nejdůležitějších údajů pro sociální zabezpečení v roce 2027", "url": "https://www.cssz.gov.cz/web/cz/-/prehled-nejdulezitejsich-udaju-pro-socialni-zabezpeceni-v-roce-2027", "poznamka": "Hranice pro pojistné, průměrná mzda, sleva pracujících důchodců." },
+      { "nazev": "Sdělení MPSV č. 396/2025 Sb.", "url": "https://e-sbirka.gov.cz/sb/2025/396", "poznamka": "Hranice pro pojistné u DPP v roce 2026: 12 000 Kč." },
+      { "nazev": "Zákon č. 187/2006 Sb., o nemocenském pojištění, § 6 až 7a", "url": "https://e-sbirka.gov.cz/sb/2006/187/2027-01-01", "poznamka": "Kdy dohoda zakládá účast na pojištění. DPČ v roce 2026: 4 500 Kč." },
+      { "nazev": "Zákon č. 589/1992 Sb., o pojistném na sociální zabezpečení", "url": "https://e-sbirka.gov.cz/sb/1992/589/2027-01-01", "poznamka": "§ 7 sazby, § 7d a 7e sleva pracujícího důchodce (starobní důchod v plné výši a důchodový věk)." },
+      { "nazev": "Zákon č. 592/1992 Sb., o pojistném na veřejné zdravotní pojištění", "url": "https://e-sbirka.gov.cz/sb/1992/592/2027-01-01", "poznamka": "§ 2 sazba, § 3 minimální základ a doplatek, § 3b osoby bez zdanitelných příjmů." },
+      { "nazev": "Zákon č. 48/1997 Sb., o veřejném zdravotním pojištění", "url": "https://e-sbirka.gov.cz/sb/1997/48/2027-01-01", "poznamka": "§ 5 kdy je dohodář pojištěný, § 9 odst. 2 třetinu platí zaměstnanec." },
+      { "nazev": "Sdělení MPSV č. 171/2026 Sb. a 356/2025 Sb.", "url": "https://e-sbirka.gov.cz/sb/2026/171", "poznamka": "Minimální mzda: 24 900 Kč v roce 2027, 22 400 Kč v roce 2026." }
+    ],
+    "neoverenoNadpis": "Co kalkulačka nepočítá",
+    "neovereno": [
+      "Zvýhodnění na děti, slevu na invaliditu a další slevy. Ty projde nástroj Slevy 2027.",
+      "Víc dohod u stejného zaměstnavatele: odměny ze stejného typu dohody se pro hranici pojistného sčítají, zadej proto jejich součet.",
+      "Dohody, které začnou nebo skončí uprostřed měsíce, náhrady za nemoc a dovolenou.",
+      "Zákonné pojištění odpovědnosti, které platí zaměstnavatel (u běžné dohody jde o malou částku).",
+      "Slevu na pojistném při sklizni ovoce a zeleniny a výjimku z minima zdravotního pojištění pro držitele průkazu ZTP a ZTP/P."
+    ]
+  },
+  "rok": "2027",
+  "rokSrovnani": "2026",
+  "parametry": ["2026", "2027"],
+  "upozornitNadHraniciDo": 500,
+  "maxOdmena": 200000,
+  "vychozi": { "typ": "dpp", "odmena": 12500, "prohlaseni": false, "student": false, "pojisteni": "nikdo", "mesice": 12, "jine": false },
+  "terminy": {
+    "rocniZuctovani": "2028-02-15",
+    "priznaniPapir": "2028-04-03",
+    "priznaniElektronicky": "2028-05-02"
+  },
+  "hodiny": { "dppRocne": 300, "zdroj": "§ 75 zákona č. 262/2006 Sb., zákoník práce" }
+}
