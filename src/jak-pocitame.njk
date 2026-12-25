@@ -3,10 +3,11 @@ permalink: /jak-pocitame/
 title: Jak počítáme
 description: Odkud bereme pravidla, jak je ověřujeme a co dělat, když najdeš chybu.
 ---
-{%- from "komponenty/rozvrzeni.njk" import hlavicka_stranky -%}
-{{ hlavicka_stranky({ nad: 'Jak počítáme', nadpis: 'Jak počítáme a odkud bereme pravidla', lead: 'Krátce o tom, z čeho výpočty vycházejí a jak poznáš, jestli jsou aktuální.' }) }}
-<div class="wrap obsah">
-  <div class="card text">
+{%- from "komponenty/rozvrzeni.njk" import drobecky, hlavicka_stranky -%}
+<div class="wrap">
+  {{ drobecky([{ nazev: 'Úvod', url: '/' }, { nazev: 'Jak počítáme' }]) }}
+  {{ hlavicka_stranky({ eyebrow: 'Jak počítáme', nadpis: 'Jak počítáme a odkud bereme pravidla', lead: 'Krátce o tom, z čeho výpočty vycházejí a jak poznáš, jestli jsou aktuální.' }) }}
+  <div class="text">
     <h2>Pravidla v jednom souboru</h2>
     <p>Každý nástroj má svá pravidla (sazby, limity, termíny) v samostatném souboru. V kódu nejsou žádné natvrdo zapsané částky. Když se změní zákon, upravíme pravidla na jednom místě a všechny výpočty se přepočítají.</p>
     <h2>Datum ověření a zdroje</h2>

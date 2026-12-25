@@ -7,11 +7,11 @@
   .cp-dole > section > h2 { font-size: var(--fs-xl); }
 
   /* Formulář je delší než okno – na širokých obrazovkách nelepí */
-  @media (min-width: 920px) { .cp .calc-side { position: static; } }
+  @media (min-width: 1040px) { .cp .calc-side { position: static; } }
 
   /* Tři pásma (krácení, veřejná sféra) a dvojice polí */
   .cp-trojice, .cp-jidla-obal { border: 0; padding: 0; margin: 0 0 var(--sp-4); min-width: 0; }
-  .cp-trojice > legend, .cp-jidla-obal > legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+  .cp-trojice > legend, .cp-jidla-obal > legend { font-weight: 800; padding: 0; margin-bottom: 4px; }
   .cp-trojice > .hint, .cp-jidla-obal > .hint { margin: 0 0 var(--sp-3); }
   .cp-trojice-pole { display: grid; gap: 0 var(--sp-3); grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
   .cp-trojice-pole .field > label { font-weight: 700; font-size: var(--fs-sm); }
@@ -19,14 +19,14 @@
   .cp-trojice-pole .input .unit { padding: 0 8px; }
   @media (max-width: 389px) { .cp-trojice-pole { grid-template-columns: minmax(0, 1fr); } }
   .cp-dvojice { display: grid; gap: 0 var(--sp-3); }
-  @media (min-width: 560px) and (max-width: 919px) { .cp-dvojice { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 560px) and (max-width: 1039px) { .cp-dvojice { grid-template-columns: 1fr 1fr; } }
   .cp-dvojice .input input { min-width: 0; }
 
   /* OSVČ – vysvětlivka */
-  .cp-osvc { margin-top: var(--sp-2); border-top: 1px solid var(--c-border); padding-top: var(--sp-3); }
+  .cp-osvc { margin-top: var(--sp-2); border-top: 2px dashed var(--c-border); padding-top: var(--sp-3); }
   .cp-osvc > summary {
     display: inline-flex; align-items: center; min-height: 32px; cursor: pointer;
-    font-weight: 700; color: var(--c-link); text-decoration: underline; text-underline-offset: 3px;
+    font-weight: 800; color: var(--c-link); text-decoration: underline; text-underline-offset: 3px;
   }
   .cp-osvc > p { margin: var(--sp-2) 0 0; }
 
@@ -40,11 +40,11 @@
   .cp-jidlo input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .cp-jidlo label {
     display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--sp-4);
-    border: 1.5px solid var(--c-border-strong); border-radius: var(--r-pill); background: var(--c-surface);
+    border: 2px solid var(--c-border-strong); border-radius: var(--r-pill); background: var(--c-surface);
     font-weight: 700; cursor: pointer;
   }
   .cp-jidlo label::before {
-    content: ""; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--c-border-strong);
+    content: ""; width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--c-border-strong);
     background: var(--c-surface); flex: none;
   }
   .cp-jidlo input:checked + label { border-color: var(--c-primary); background: var(--c-accent-soft); }
@@ -63,18 +63,18 @@
   /* Seznam cest */
   .cp-seznam { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-3); }
   .cp-cesta {
-    display: grid; gap: var(--sp-3); padding: var(--sp-4); border: 1px solid var(--c-border);
+    display: grid; gap: var(--sp-3); padding: var(--sp-4); border: 2px solid var(--c-border);
     border-radius: var(--r-md); background: var(--c-surface);
   }
   @media (min-width: 560px) { .cp-cesta { grid-template-columns: minmax(0, 1fr) auto; align-items: start; } }
   .cp-cesta-chyba { border-color: var(--c-error); background: var(--c-error-soft); }
   .cp-cesta p { margin: 0; }
-  .cp-cesta-kdy { font-weight: 700; }
+  .cp-cesta-kdy { font-weight: 800; }
   .cp-cesta-kam { font-weight: 700; }
   .cp-cesta .error-msg { margin-top: var(--sp-2); }
   .cp-cesta-strana { display: grid; gap: var(--sp-2); justify-items: start; }
   @media (min-width: 560px) { .cp-cesta-strana { justify-items: end; text-align: right; } }
-  .cp-cesta-suma { font-weight: 800; letter-spacing: -0.02em; font-size: var(--fs-xl); white-space: nowrap; }
+  .cp-cesta-suma { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-xl); white-space: nowrap; }
   .cp-cesta-akce { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
   .cp-cesta-akce .btn { min-height: 44px; padding: 0 var(--sp-4); font-size: var(--fs-sm); }
   .cp-prazdno { margin: 0; color: var(--c-text-muted); }
@@ -84,11 +84,11 @@
   @media (min-width: 760px) { .cp-hlavicka-dokladu { grid-template-columns: 1fr 1fr; } }
   .cp-hlavicka-dokladu dt { font-size: var(--fs-sm); color: var(--c-text-muted); font-weight: 700; }
   .cp-hlavicka-dokladu dd { margin: 0; font-weight: 700; }
-  .cp-tabulka tbody th { font-weight: 700; }
+  .cp-tabulka tbody th { font-weight: 800; }
   .cp-ucel { display: block; color: var(--c-text-muted); }
   .cp-tabulka tr.cp-rozpis td { border-top: 0; padding-top: 0; font-size: var(--fs-xs); color: var(--c-text-muted); }
   .cp-tabulka tr.cp-rozpis ul { margin: 0; padding-left: 1.1em; }
-  .cp-tabulka tfoot th, .cp-tabulka tfoot td { font-weight: 700; background: var(--c-surface-2); }
+  .cp-tabulka tfoot th, .cp-tabulka tfoot td { font-weight: 800; background: var(--c-surface-2); }
   @media (max-width: 559px) {
     .cp-tabulka tr.cp-rozpis { border-top: 0; padding-top: 0; }
     .cp-tabulka td:empty { display: none; }
@@ -98,9 +98,9 @@
   .cp-k-vyplate {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--sp-2);
     margin: var(--sp-4) 0 var(--sp-2); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md);
-    background: var(--c-accent-soft); font-weight: 700;
+    background: var(--c-accent-soft); font-weight: 800;
   }
-  .cp-k-vyplate strong { font-weight: 800; letter-spacing: -0.02em; font-size: var(--fs-2xl); }
+  .cp-k-vyplate strong { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-2xl); }
   .cp-podpisy { display: grid; gap: var(--sp-4); margin-top: var(--sp-5); }
   @media (min-width: 560px) { .cp-podpisy { grid-template-columns: 1fr 1fr; } }
   .cp-podpisy p { margin: 0 0 var(--sp-2); font-weight: 700; }

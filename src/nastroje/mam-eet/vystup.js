@@ -140,6 +140,7 @@ export function vysledekEetHtml(m, rules, { sprite, ukazka = false } = {}) {
       ${m.cislo ? `<p class="big-num">${esc(m.cislo)}</p>` : ''}
       ${m.popis ? `<p class="big-num-label">${esc(m.popis)}</p>` : ''}
     </div>
+    <svg class="result-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><use href="${esc(sprite)}#nastroj-mam-eet"/></svg>
   </div>
   <p class="result-expl">${esc(m.vysvetleni)}</p>
 </section>
@@ -300,6 +301,7 @@ export function vysledekOsvcHtml(m, rules, { sprite, ukazka = false } = {}) {
       <p class="big-num">${esc(m.cislo)}</p>
       <p class="big-num-label">${esc(m.popis)}</p>
     </div>
+    <svg class="result-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><use href="${esc(sprite)}#nastroj-mam-eet"/></svg>
   </div>
   <p class="result-expl">${esc(res.summary)}</p>
 </section>

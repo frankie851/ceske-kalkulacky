@@ -10,6 +10,7 @@
   "stitky": ["stravné", "náhrada za km", "vyhláška"],
   "termin": "Nová vyhláška obvykle koncem prosince",
   "novinka2027": true,
+  "ilustrace": "nastroj-obecny",
   "cta": "Spočítat cestu",
   "souvisi": ["osvc-2027", "mam-eet", "slevy-2027"]
 }

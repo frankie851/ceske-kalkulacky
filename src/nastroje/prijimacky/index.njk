@@ -40,30 +40,63 @@ styly: ['/nastroje/prijimacky/prijimacky.css']
     <p class="prij-perex">Na přihlášku se píšou až tři školy podle toho, kam dítě chce nejvíc. Po přijímačkách systém DiPSy všechny uchazeče rozřadí podle bodů a priorit. Tady je, jak přesně.</p>
     <ol class="prij-kroky">
       <li class="prij-krok">
+        <svg class="prij-krok-ikona" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <circle cx="32" cy="32" r="31" class="il-bg"/>
+          <rect x="17" y="9" width="30" height="46" rx="4" class="il-paper"/>
+          <rect x="21" y="16" width="7" height="7" rx="2" class="il-terra"/><rect x="31" y="17.5" width="12" height="4" rx="2" class="il-sage"/>
+          <rect x="21" y="28" width="7" height="7" rx="2" class="il-apricot"/><rect x="31" y="29.5" width="10" height="4" rx="2" class="il-sage"/>
+          <rect x="21" y="40" width="7" height="7" rx="2" class="il-gold"/><rect x="31" y="41.5" width="8" height="4" rx="2" class="il-sage"/>
+        </svg>
         <div>
           <h3>Přihláška: až 3 školy seřazené podle přání</h3>
           <p>Pořadí na přihlášce je <strong>priorita</strong>. Na první místo patří škola, kam dítě chce nejvíc. Po konci lhůty pro podání přihlášek ({{ p.data.prihlasky }}) se pořadí změnit nedá.</p>
         </div>
       </li>
       <li class="prij-krok">
+        <svg class="prij-krok-ikona" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <circle cx="32" cy="32" r="31" class="il-bg"/>
+          <rect x="8" y="18" width="22" height="32" rx="4" class="il-paper"/>
+          <rect x="34" y="18" width="22" height="32" rx="4" class="il-sage"/>
+          <text x="19" y="39" text-anchor="middle" font-size="13" class="il-text">31</text>
+          <text x="45" y="39" text-anchor="middle" font-size="13" class="il-text">38</text>
+          <path d="M39 10l6 5 8-9" class="st-terra" stroke-width="3.5"/>
+        </svg>
         <div>
           <h3>Jednotná zkouška dvakrát, počítá se lepší</h3>
           <p>Češtinu i matematiku jde psát dvakrát. Na čtyřleté obory {{ p.data.jpz }}, na šestiletá a osmiletá gymnázia {{ p.data.vg }}. Z <strong>každého předmětu zvlášť</strong> se počítá lepší pokus.</p>
         </div>
       </li>
       <li class="prij-krok">
+        <svg class="prij-krok-ikona" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <circle cx="32" cy="32" r="31" class="il-bg"/>
+          <rect x="12" y="15" width="40" height="9" rx="4.5" class="il-terra prij-pruh"/>
+          <rect x="12" y="28" width="31" height="9" rx="4.5" class="il-apricot prij-pruh prij-pruh-2"/>
+          <rect x="12" y="41" width="22" height="9" rx="4.5" class="il-gold prij-pruh prij-pruh-3"/>
+        </svg>
         <div>
           <h3>Každá škola seřadí uchazeče podle bodů</h3>
           <p>Pořadí na škole určují body a kritéria školy, ne to, kolikátá je škola v přihlášce. Dva uchazeči nemůžou mít stejné místo, při shodě rozhodují pomocná kritéria školy.</p>
         </div>
       </li>
       <li class="prij-krok">
+        <svg class="prij-krok-ikona" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <circle cx="32" cy="32" r="31" class="il-bg"/>
+          <rect x="7" y="12" width="22" height="14" rx="4" class="il-sage-d"/>
+          <rect x="35" y="38" width="22" height="14" rx="4" class="il-sage-d"/>
+          <path d="M22 30 Q 30 40 36 38" class="st-ink prij-cesta" stroke-width="2.5"/>
+          <circle cx="18" cy="38" r="6" class="il-terra prij-tecka"/>
+        </svg>
         <div>
           <h3>Algoritmus: hlásit se, držet, odmítat</h3>
           <p>Každý se „přihlásí“ na svou 1. prioritu. Škola si <em>dočasně</em> drží nejlepší uchazeče do kapacity a ostatní odmítne. Odmítnutí zkusí další prioritu. Když přijde někdo lepší, dočasně drženého vytlačí. Opakuje se to, dokud se nic nemění.</p>
         </div>
       </li>
       <li class="prij-krok">
+        <svg class="prij-krok-ikona" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <circle cx="32" cy="32" r="31" class="il-bg"/>
+          <circle cx="32" cy="32" r="20" class="il-sage-d"/>
+          <path d="M23 33l7 7 12-14" class="st-cream prij-fajfka" stroke-width="5"/>
+        </svg>
         <div>
           <h3>Výsledek: nejvyšší priorita, kam stačí body</h3>
           <p>Uchazeč skončí na nejvyšší prioritě, kde se podle pořadí vejde do kapacity. Nikdo s horším pořadím ho nepředběhne jen proto, že má školu výš. Výsledky 1. kola budou {{ p.data.vysledky1 }}. Kdo neuspěje, může do 2. kola.</p>
@@ -151,7 +184,19 @@ styly: ['/nastroje/prijimacky/prijimacky.css']
     <p class="small muted" data-kola-prazdne hidden>Zatím neproběhlo žádné kolo. Spusť Přehrát nebo Krok.</p>
 
     <div class="prij-vysledek-obal">
-      {%- call vysledek({ id: 'vysledek', kicker: p.ukazka.kicker, nadpis: 'Výsledek rozřazení', cislo: p.ukazka.souhrn.cislo, popis: p.ukazka.souhrn.popis, ukazka: true }) %}
+      {%- set skola -%}
+      <svg class="result-art" viewBox="0 0 140 140" aria-hidden="true" focusable="false">
+        <circle cx="70" cy="70" r="66" class="il-bg"/>
+        <path d="M30 62 L70 36 L110 62 Z" class="il-terra"/>
+        <rect x="36" y="62" width="68" height="44" rx="4" class="il-cream"/>
+        <rect x="46" y="72" width="12" height="12" rx="2" class="il-sage"/>
+        <rect x="82" y="72" width="12" height="12" rx="2" class="il-sage"/>
+        <rect x="62" y="82" width="16" height="24" rx="3" class="il-apricot-d"/>
+        <circle cx="106" cy="38" r="16" class="il-sage-d"/>
+        <path d="M98 38l6 6 10-11" class="st-cream" stroke-width="4"/>
+      </svg>
+      {%- endset %}
+      {%- call vysledek({ id: 'vysledek', kicker: p.ukazka.kicker, nadpis: 'Výsledek rozřazení', cislo: p.ukazka.souhrn.cislo, popis: p.ukazka.souhrn.popis, ilustraceSvg: skola, ukazka: true }) %}
         <div data-vysledek-obsah>{{ p.ukazka.vysledek | safe }}</div>
       {%- endcall %}
       <p class="card prij-vysledek-ceka" data-vysledek-ceka hidden>Výsledek s vysvětlením pro každé dítě se ukáže po posledním kole.</p>

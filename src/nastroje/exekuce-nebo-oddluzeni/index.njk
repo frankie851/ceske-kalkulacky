@@ -10,8 +10,9 @@ styly: ['/nastroje/exekuce-nebo-oddluzeni/exekuce-nebo-oddluzeni.css']
 ---
 {#- Sekce Dluhy vyká (rozhodnutí 7) a odkaz na bezplatnou pomoc ([data-pomoc]) má nad nadpisem
     každé části stránky i v hlavičce. Proto stránka nepoužívá layout nastroj.njk (ten dává h1 jako první),
-    ale skládá stejné bloky sama: petrolový pás se štítkem ověření, zdroje, neověřené, upozornění
+    ale skládá stejné bloky sama: drobečky, hlavičku se štítkem ověření, zdroje, neověřené, upozornění
     a pravidla jako <script type="application/json" id="pravidla">. Nic se neukládá ani nedává do URL. -#}
+{%- from "komponenty/rozvrzeni.njk" import drobecky -%}
 {%- from "komponenty/obsah.njk" import zdroje, upozorneni, pomoc_dluhy -%}
 {%- from "komponenty/formular.njk" import pole -%}
 {%- from "komponenty/ikona.njk" import ikona -%}
@@ -20,28 +21,27 @@ styly: ['/nastroje/exekuce-nebo-oddluzeni/exekuce-nebo-oddluzeni.css']
 {%- set meta = n.meta -%}
 {%- set d = dluhy -%}
 {%- set VYHRADA = 'Orientační výpočet. Závazně to posoudí poradna, exekutor nebo insolvenční soud.' -%}
-<header class="dluhy-hlava pas na-petrolu pas-nastroj">
-  <div class="wrap">
-    <nav class="crumbs pas-nad" aria-label="Drobečková navigace">
-      <ol><li><a href="{{ ('/' + kat.slug + '/') | url }}">{{ kat.nazev }}</a></li></ol>
-    </nav>
+<div class="wrap dluhy">
+  {{ drobecky([{ nazev: 'Úvod', url: '/' }, { nazev: kat.nazev, url: '/' + kat.slug + '/' }, { nazev: n.nazev }]) }}
+
+  <header class="dluhy-hlava">
     <p class="dluhy-pruh dluhy-pruh-hlavni">{{ ikona('ikona-srdce') }}<span>Nemusíte na to být sami. <a href="#pomoc" data-pomoc>Bezplatná pomoc s dluhy</a></span></p>
-    <div class="pas-radek">
-      <div class="pas-text">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">{{ n.typ | capitalize }} · {{ n.stitky | join(', ') }}</p>
         <h1 id="dluhy-nadpis">{{ n.nazev }}</h1>
         <p class="lead">Spočítáte si, kolik vám zůstane z výplaty a jak dlouho byste spláceli v exekuci. Vedle toho uvidíte, jak by vypadalo oddlužení.</p>
+        <ul class="badges">
+          <li class="badge badge-ok">{{ ikona('ikona-overeno') }}<span>Pravidla ověřena k <time datetime="{{ meta.overeno }}">{{ meta.overeno | datum }}</time></span></li>
+          <li class="badge badge-plain">Pravidla pro rok {{ d.rok.rok }}</li>
+          <li class="badge badge-plain">Nic neukládáme</li>
+        </ul>
       </div>
-      <ul class="badges">
-        <li class="badge badge-ok">{{ ikona('ikona-overeno') }}<span>Pravidla ověřena k <time datetime="{{ meta.overeno }}">{{ meta.overeno | datum }}</time></span></li>
-        <li class="badge badge-plain">Pravidla pro rok {{ d.rok.rok }}</li>
-        <li class="badge badge-plain">Nic neukládáme</li>
-      </ul>
+      <svg class="page-head-art" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="{{ ('/img/sprite.svg#' + n.ilustrace) | url }}"/></svg>
     </div>
-  </div>
-</header>
+  </header>
 
-<div class="wrap obsah dluhy">
-  {% call pomoc_dluhy({ pomoc: pomoc, nadpis: 'Nejste v tom sami', eyebrow: 'Bezplatná pomoc s dluhy', ikona: true, id: 'pomoc-nahore' }) %}
+  {% call pomoc_dluhy({ pomoc: pomoc, nadpis: 'Nejste v tom sami', eyebrow: 'Bezplatná pomoc s dluhy', ilustrace: true, id: 'pomoc-nahore' }) %}
     <p class="small">Dluhy má hodně lidí. Dá se to řešit. Oddlužení je soudní řízení. Splácíte podle svých možností nejvýš {{ d.delkaRoky }}. Pak vám soud zbytek dluhů většinou odpustí.</p>
   {% endcall %}
 
@@ -99,7 +99,7 @@ styly: ['/nastroje/exekuce-nebo-oddluzeni/exekuce-nebo-oddluzeni.css']
     <p class="muted" data-rok>{{ d.rok.poznamka }} Ukázka pro hodnoty ve formuláři.</p>
     <p class="dluhy-varovani" data-chyby role="status" hidden>{{ ikona('ikona-vystraha') }}<span>Opravte prosím označené údaje. Do té doby výsledek neukazujeme, aby tu nezůstala čísla k jinému zadání.</span></p>
     <div class="dluhy-karty" data-vysledky>
-      <article class="card dluhy-karta na-petrolu" aria-labelledby="exekuce-nadpis">
+      <article class="card dluhy-karta" aria-labelledby="exekuce-nadpis">
         <h3 id="exekuce-nadpis">Při exekuci</h3>
         <p class="dluhy-hlavni"><span>Z výplaty vám zůstane</span><b class="num" data-ex-zustane>{{ d.ex.zustane }}</b></p>
         <dl class="dluhy-cisla">
@@ -113,7 +113,7 @@ styly: ['/nastroje/exekuce-nebo-oddluzeni/exekuce-nebo-oddluzeni.css']
         <p class="dluhy-vyhrada">{{ VYHRADA }}</p>
       </article>
 
-      <article class="card dluhy-karta dluhy-karta-oddluzeni na-petrolu" aria-labelledby="oddluzeni-nadpis">
+      <article class="card dluhy-karta dluhy-karta-oddluzeni" aria-labelledby="oddluzeni-nadpis">
         <h3 id="oddluzeni-nadpis">Jak by to vypadalo v oddlužení</h3>
         <p class="dluhy-varovani" data-od-nelze{% if not d.od.nelze %} hidden{% endif %}>{{ ikona('ikona-vystraha') }}<span data-od-nelze-text>{{ d.od.nelze }}</span></p>
         <p class="dluhy-hlavni"><span>Měsíční splátka</span><b class="num" data-od-splatka>{{ d.od.splatka }}</b></p>
@@ -228,10 +228,10 @@ styly: ['/nastroje/exekuce-nebo-oddluzeni/exekuce-nebo-oddluzeni.css']
     </div>
   </section>
 
-  <div class="info-karty mt-6">
+  <div class="stack mt-6">
     {%- if meta.neovereno and meta.neovereno.length %}
     <section class="card" aria-labelledby="neovereno-nadpis">
-      <h2 id="neovereno-nadpis">Co zatím neověřujeme a nepočítáme</h2>
+      <h2 id="neovereno-nadpis" class="h-xl">Co zatím neověřujeme a nepočítáme</h2>
       <ul class="watch">
         {%- for u in meta.neovereno %}
         <li>{{ ikona('ikona-vystraha') }}<span>{{ u.text or u }}</span></li>
@@ -241,12 +241,12 @@ styly: ['/nastroje/exekuce-nebo-oddluzeni/exekuce-nebo-oddluzeni.css']
     {%- endif %}
 
     {{ zdroje({ zdroje: meta.zdroje, overeno: meta.overeno, id: 'zdroje-nastroje', sbalitelne: true }) }}
-  </div>
 
-  <div class="mt-5">{{ upozorneni({ typ: 'info', titulek: 'Orientační informace', text: 'Nejde o právní poradenství. Vaši situaci závazně posoudí poradna, exekutor nebo insolvenční soud.' }) }}</div>
+    {{ upozorneni({ typ: 'info', titulek: 'Orientační informace', text: 'Nejde o právní poradenství. Vaši situaci závazně posoudí poradna, exekutor nebo insolvenční soud.' }) }}
+  </div>
 </div>
 
-<aside class="lepiva-lista na-petrolu dluhy-lista" aria-label="Rychlý přehled a pomoc">
+<aside class="lepiva-lista dluhy-lista" aria-label="Rychlý přehled a pomoc">
   <span class="lepiva-lista-text">
     <span class="lepiva-lista-popis">Zůstane vám</span>
     <span class="lepiva-lista-cislo" data-lista-cislo>{{ d.ex.zustane }}</span>

@@ -13,9 +13,9 @@ import { stavPravidla } from './src/js/stav-pravidel.js';
 export const TEMA_SKRIPT =
   'try{var r=localStorage.getItem("spocitano-rezim");if(r==="light"||r==="dark")document.documentElement.dataset.theme=r}catch(e){}';
 
-// Variabilní písmo: jeden soubor na znakovou sadu pokryje všechny tloušťky, takže se dá celé
-// přednačíst a po načtení se text nepřelévá. Vzhled Přehled používá jediné písmo, Manrope.
-const PISMA = ['manrope'];
+// Variabilní písma: jeden soubor na znakovou sadu pokryje všechny tloušťky, takže se dají celá
+// přednačíst a po načtení se text nepřelévá (dřív posun rozvržení u řezů 600/800, které se načítaly pozdě).
+const PISMA = ['nunito', 'fredoka'];
 
 // Klientské moduly nástrojů: jen *.js, ne testy, ne data šablon (*.11tydata.js)
 export function jeKlientskyModul(relCesta) {
@@ -101,22 +101,6 @@ export default function (eleventyConfig) {
       for (const z of n.zalozky || []) if (z.id === id) return { ...n, cta: undefined, otazka: undefined, ...z, rodic: n.id };
     }
     return null;
-  });
-  // Karty nástrojů pro přehled: aktivní nástroje a jejich záložky (např. OSVČ 2027) jako samostatné karty.
-  // Každá karta nese kategorii rodiče; připravované nástroje jdou na konec své kategorie beze změny.
-  eleventyConfig.addFilter('kartyNastroju', (nastroje) => {
-    const karty = [];
-    for (const n of nastroje || []) {
-      karty.push(n);
-      for (const z of n.zalozky || []) karty.push({ ...n, cta: undefined, otazka: undefined, termin: undefined, zalozky: undefined, ...z, rodic: n.id });
-    }
-    return karty;
-  });
-  // Blížící se termíny pro úvod (src/_data/terminy.json): jen ty, které v den sestavení ještě neproběhly,
-  // nejbližší první, nejvýš `kolik`. Den sestavení jde pro testy přepsat proměnnou DNES=RRRR-MM-DD.
-  eleventyConfig.addFilter('blizkeTerminy', (terminy, kolik = 3) => {
-    const dnes = process.env.DNES || new Date().toISOString().slice(0, 10);
-    return (terminy || []).filter((t) => t.do >= dnes).sort((a, b) => a.do.localeCompare(b.do)).slice(0, kolik);
   });
   eleventyConfig.addFilter('vKategorii', (nastroje, slug) => (nastroje || []).filter((n) => n.kategorie === slug));
   eleventyConfig.addFilter('aktivni', (nastroje) => (nastroje || []).filter((n) => n.stav === 'aktivni'));

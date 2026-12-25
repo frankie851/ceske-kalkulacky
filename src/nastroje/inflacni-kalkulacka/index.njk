@@ -71,7 +71,7 @@ styly: ['/nastroje/inflacni-kalkulacka/inflacni-kalkulacka.css']
   </section>
 
   <div class="calc-main">
-    {%- call vysledek({ id: 'vysledek', kicker: u.kicker, nadpis: u.nadpis, cislo: u.cislo, popis: u.popis, vysvetleni: u.vysvetleni, ukazka: true }) %}
+    {%- call vysledek({ id: 'vysledek', kicker: u.kicker, nadpis: u.nadpis, cislo: u.cislo, popis: u.popis, vysvetleni: u.vysvetleni, ilustrace: 'nastroj-inflace', ukazka: true }) %}
       <p class="note" data-poznamka-obal{% if not u.poznamky.length %} hidden{% endif %}>{{ ikona('ikona-info') }}<span data-poznamka>{{ u.poznamky | join(' ') }}</span></p>
       {{ statistiky(u.statistiky) }}
       <p class="sr-only" aria-live="polite" data-oznameni></p>
