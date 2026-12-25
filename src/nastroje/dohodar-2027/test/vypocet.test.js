@@ -71,6 +71,30 @@ describe('rok 2027', () => {
       // hranice 3 × 51 663 = 154 989; 154 989 × 15 % = 23 248,35; 5 011 × 23 % = 1 152,53; součet 24 400,88 → 24 401
       // − 2 570 = 21 831; soc 11 360; zdr 7 200; čistá 160 000 − 40 391
       { danPred: 24401, dan: 21831, socialni: 11360, zdravotni: 7200, cista: 119609 }],
+    ['14. DPP 12 500 Kč, s prohlášením, zdravotní platí stát', vstup('dpp', 12500, { prohlaseni: true, pojisteni: 'stat' }),
+      // za pojištěnce státu se do minimální mzdy nedoplácí: 12 500 − 888 − 563 − 0
+      { doplatek: 0, socialni: 888, zdravotni: 563, dan: 0, cista: 11049 }],
+    ['15. DPČ 154 900 Kč, s prohlášením (základ ještě celý v sazbě 15 %)', vstup('dpc', 154900, { prohlaseni: true }),
+      // 154 900 × 15 % = 23 235 − 2 570 = 20 665; soc 10 997,9 → 10 998; zdr 6 970,5 → 6 971; 154 900 − 38 634
+      { zaklad: 154900, danPred: 23235, dan: 20665, cista: 116266 }],
+    ['16. DPČ 154 989 Kč, s prohlášením (hranice sazby 23 %, základ se zaokrouhlí nad ni)', vstup('dpc', 154989, { prohlaseni: true }),
+      // základ 155 000: 154 989 × 15 % = 23 248,35; 11 × 23 % = 2,53; součet 23 250,88 → 23 251 − 2 570 = 20 681
+      // soc 11 004,219 → 11 005; zdr 6 974,505 → 6 975; 154 989 − 38 661
+      { zaklad: 155000, danPred: 23251, dan: 20681, cista: 116328 }],
+    ['17. DPČ 154 990 Kč, s prohlášením (nad hranicí sazby 23 %)', vstup('dpc', 154990, { prohlaseni: true }),
+      // stejný základ 155 000 i pojistné; 154 990 − 38 661
+      { zaklad: 155000, dan: 20681, cista: 116329 }],
+    ['18. DPP 12 499 Kč, řádný starobní důchod, bez prohlášení (pod hranicí není z čeho slevit)', vstup('dpp', 12499, { pojisteni: 'duchodce' }),
+      // bez pojistného; záloha 1 875
+      { slevaDuchodce: 0, socialni: 0, vlastniZdravotni: 0, dan: 1875, cista: 10624 }],
+    ['19. DPP 13 000 Kč, řádný starobní důchod, bez prohlášení', vstup('dpp', 13000, { pojisteni: 'duchodce' }),
+      // soc 923 − sleva 845 = 78; zdr 585; záloha 1 950; 13 000 − 2 613
+      { slevaDuchodce: 845, socialni: 78, zdravotni: 585, dan: 1950, cista: 10387 }],
+    ['20. DPP 13 000 Kč, invalidní nebo předčasný důchod, bez prohlášení (bez slevy)', vstup('dpp', 13000, { pojisteni: 'jiny-duchod' }),
+      // soc 923; zdr 585; záloha 1 950; 13 000 − 3 458
+      { slevaDuchodce: 0, socialni: 923, zdravotni: 585, doplatek: 0, dan: 1950, cista: 9542 }],
+    ['21. DPP 12 499 Kč, invalidní nebo předčasný důchod (zdravotní platí stát)', vstup('dpp', 12499, { pojisteni: 'jiny-duchod' }),
+      { vlastniZdravotni: 0, dan: 1875, cista: 10624 }],
   ];
   for (const [nazev, v, cekam] of priklady) test(nazev, () => zkontroluj(v, P27, cekam));
 });
@@ -101,6 +125,9 @@ describe('rok 2026', () => {
     ['8. DPP 12 000 Kč, s prohlášením, bez jiného zdravotního pojištění', vstup('dpp', 12000, { prohlaseni: true, pojisteni: 'nikdo' }),
       // doplatek (22 400 − 12 000) × 13,5 % = 1 404; 10 608 − 1 404
       { doplatek: 1404, cista: 9204 }],
+    ['9. DPP 12 000 Kč, řádný starobní důchod, bez prohlášení', vstup('dpp', 12000, { pojisteni: 'duchodce' }),
+      // soc 852 − 6,5 % (780) = 72; zdr 540; záloha 1 800; 12 000 − 2 412
+      { slevaDuchodce: 780, socialni: 72, zdravotni: 540, dan: 1800, cista: 9588 }],
   ];
   for (const [nazev, v, cekam] of priklady) test(nazev, () => zkontroluj(v, P26, cekam));
 });
@@ -124,6 +151,11 @@ describe('roční daň a přeplatek 2027 (bez jiných příjmů)', () => {
   test('DPČ 25 000 Kč celý rok bez prohlášení → vrátí se sleva na poplatníka', () => {
     // zaplaceno 12 × 3 750 = 45 000; daň 14 160; rozdíl 30 840
     assert.equal(spocitejRok(vstup('dpc', 25000), P27).preplatek, 30840);
+  });
+  test('rok 2026: DPP 12 000 Kč celý rok bez prohlášení → vrátí se celá záloha', () => {
+    // 144 000 × 15 % = 21 600 < sleva 30 840 → daň 0; zaplaceno 12 × 1 800 = 21 600
+    const r = spocitejRok(vstup('dpp', 12000), P26);
+    assert.deepEqual([r.danPred, r.dan, r.zaplaceno, r.preplatek], [21600, 0, 21600, 21600]);
   });
   test('zálohy nikdy nejsou nižší než roční daň', () => {
     for (let odmena = 500; odmena <= 200000; odmena += 777) {

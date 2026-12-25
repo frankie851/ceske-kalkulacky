@@ -35,8 +35,10 @@ Obsah průvodce se mění v `src/nastroje/co-se-mi-meni-2027/rules.json`. Vysvě
 
 - **Stav návrhů v Senátu:** web Senátu je povolený, ale automatické dotazy odmítá. Stačí ho otevřít v běžném prohlížeči. Že novela odměňování prošla Sněmovnou 9. 12. 2026 a jde do Senátu, potvrzuje MPSV. U DAC8 víme z e-Sbírky jen to, že vyhlášená není.
 - **Paušální daň 2027 (9 661 Kč):** dopočet podle zákona, tabulka Finanční správy ještě nevyšla. Průvodce to u částky píše.
-- **DPČ 4 500 Kč v roce 2026:** hranice plyne ze vzorce v zákoně, samostatné sdělení MPSV jsme nenašli.
+- **DPČ 4 500 Kč v roce 2026:** hranice plyne ze vzorce v zákoně a potvrzuje ji i přehled ČSSZ. Samostatné sdělení MPSV jsme nenašli.
 - **EET „ostrý provoz od 1. 2. 2027“:** úřední zdroj mluví o lednu bez vymáhání, ne o ostrém startu v únoru. Text průvodce je podle toho.
+
+- **Přiznání kvůli malým dohodám nad 100 000 Kč za rok:** zákon to jasně neříká a výklad Finanční správy jsme nenašli. Dohodář u takové odměny radí ověřit si to na finančním úřadě.
 
 ## Předpoklady
 
@@ -52,9 +54,9 @@ Obsah průvodce se mění v `src/nastroje/co-se-mi-meni-2027/rules.json`. Vysvě
 - [x] **Navigace a vzhled:** oba nástroje jsou v kategoriích, v hledání, v situacích na úvodní stránce a na stránce „Co se mění v roce 2027“, na kterou vede patička. Používají stejné komponenty jako ostatní, včetně nového vzhledu „Přehled“.
 - [x] **Průvodce:** nejvýš 4 obrazovky, 26 změn, každá má odkaz na úřední zdroj a štítek. 24 je vyhlášených, 2 jsou v legislativním procesu.
 - [x] **Zdroje:** `docs/zdroje/01-zdroje.md` obsahuje parametry, pravidla výpočtu i všechny změny.
-- [x] **Testy Dohodáře:** 13 ručně rozepsaných příkladů pro rok 2027 a 8 pro rok 2026, pod hranicí, na ní i nad ní, s prohlášením i bez.
+- [x] **Testy Dohodáře:** 21 ručně rozepsaných příkladů pro rok 2027 a 9 pro rok 2026, pod hranicí, na ní i nad ní, s prohlášením i bez.
 - [x] **Testy výběru změn:** 10 profilů včetně tří ze zadání.
-- [x] **Všechny testy a sestavení:** `npm test` 910 testů, testy v prohlížeči 224 (spuštěné po částech), `npm run build` bez chyby.
+- [x] **Všechny testy a sestavení:** `npm test` 920 testů, testy v prohlížeči 226 (spuštěné po částech), `npm run build` bez chyby.
 - [x] **375 px a klávesnice:** ověřeno snímky a testy v prohlížeči, `npm run kontrola` bez chyb. Lighthouse na mobilu: obě stránky mají výkon i přístupnost 100.
 - [x] **Žádná cizí volání:** výpočet běží v prohlížeči, `npm run kontrola` nezachytila žádný cizí požadavek.
 
@@ -73,6 +75,22 @@ Výpočty, data ani stránky stávajících kalkulaček jsem neměnil.
 - **Cestovní příkaz 2027** nemá sazby pro rok 2027. Vyhláška č. 301/2026 Sb. už vyšla: stravné 162, 245 a 385 Kč, auto 6 Kč/km. Do doplnění výpočet pro rok 2027 odmítne, proto na něj průvodce zatím neodkazuje. Nástroj jsem podle zadání neupravoval.
 - **Stránka `/co-se-meni-2027/`** odkazuje u některých změn na zpravodajské weby místo zákonů.
 
+## Opravy po revizi, kolo 1
+
+Revize je v `docs/revize/01-revize.md`. Nálezy jsem před opravou ověřil v zákoně a na úředních stránkách.
+
+| Nález | Stav |
+|---|---|
+| R1-01 sleva pro důchodce | Opraveno. Volba je rozdělená: řádný starobní důchod (se slevou) a předčasný či jiný důchod (bez slevy). Přibylo vysvětlení, komu sleva patří a že se o ni žádá. |
+| R1-02 benefity | Opraveno. Text říká, že akce a příspěvky na ně musí být obvyklé a přiměřené. |
+| R1-03 chybějící příklady | Doplněno 8 příkladů pro rok 2027, 1 pro rok 2026 a roční výpočet 2026. |
+| R1-04 přiznání u malých dohod | Opraveno ve zdrojích, v Dohodáři přibylo upozornění nad 100 000 Kč za rok. |
+| R1-05 odkaz k EET | Vyměněn za tiskovou zprávu, která lednovou toleranci výslovně uvádí. |
+| R1-06 paušální daň | V nadpisu i v textu stojí „podle výpočtu“. |
+| R1-07 starý výsledek při chybě | Výsledek teď říká, pro jakou odměnu platí, spodní lišta částku skryje. |
+| R1-08 štítky bez JavaScriptu | Otevřené. Po 1. 1. 2027 je potřeba web znovu sestavit a nasadit. |
+| R1-09 zdroj 4 500 Kč | Doplněn přehled ČSSZ pro rok 2026. |
+
 ## Doporučený další krok
 
 Projít obě stránky na mobilu a nechat udělat nezávislou revizi čísel podle `docs/zdroje/01-zdroje.md`. V lednu zkontrolovat tabulku paušální daně 2027 a stav obou návrhů.
@@ -84,4 +102,5 @@ Projít obě stránky na mobilu a nechat udělat nezávislou revizi čísel podl
 3. **Průvodce** – hotovo, včetně testů výběru, štítků a tisku.
 4. **Navigace, dokumentace, celková kontrola** – hotovo.
 5. **Začlenění hlavní větve s novým vzhledem** – hotovo, všechny kontroly zopakované.
-6. **Kde navázat:** ověřit stav sněmovních tisků 300 (odměňování) a 98 (DAC8) a případně upravit dvě položky v `rules.json` průvodce.
+6. **Opravy po revizi, kolo 1** – hotovo kromě R1-08, který jde udělat až po Novém roce.
+7. **Kde navázat:** ověřit stav sněmovních tisků 300 (odměňování) a 98 (DAC8) a případně upravit dvě položky v `rules.json` průvodce.

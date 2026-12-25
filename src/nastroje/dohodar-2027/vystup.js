@@ -11,7 +11,7 @@ const mesicu = (n) => `${n} ${n === 1 ? 'měsíc' : n <= 4 ? 'měsíce' : 'měs�
 const minus = (n) => (n ? `−${kc(n)}` : kc(0));
 const rozdil = (n) => (n > 0 ? `+${kc(n)}` : n < 0 ? `−${kc(-n)}` : 'beze změny');
 
-const ikona = (id, sprite) => `<svg class="ikona" aria-hidden="true" focusable="false"><use href="${esc(sprite)}#${esc(id)}"/></svg>`;
+export const ikona = (id, sprite) => `<svg class="ikona" aria-hidden="true" focusable="false"><use href="${esc(sprite)}#${esc(id)}"/></svg>`;
 
 /** Tabulka se stejnými třídami jako makro `tabulka` (komponenty/vysledky.njk). Buňky jsou už hotový text. */
 function tabulka({ caption, popisek, sloupce, radky, stack = true, soucty = [] }) {
@@ -140,6 +140,7 @@ export function rocniOdpoved(model, pravidla) {
     `Jednodušší cesta: do ${rz} podepiš u zaměstnavatele dodatečně prohlášení poplatníka za celý rok a požádej o roční zúčtování. To je přepočet daně, který za tebe udělá mzdová účtárna.`,
     `Druhá možnost: podej daňové přiznání (${priznani}). ${m.mala ? 'Uvést v něm musíš všechny takové dohody z celého roku.' : ''}`.trim(),
   ];
+  if (m.mala && r.prijem > p.priznaniPrijmy) body.push(`Za rok vyděláš přes ${kc(p.priznaniPrijmy)}. Jestli kvůli tomu musíš podat přiznání i z malých dohod, zákon jasně neříká. Když prohlášení nepodepíšeš, ověř si to na finančním úřadě.`);
   if (!m.mala && r.prijem > p.priznaniPrijmy) body.push(`Pozor: když prohlášení nepodepíšeš, přiznání podat musíš, protože příjem přesáhne ${kc(p.priznaniPrijmy)}.`);
   return {
     nadpis: `Ano, můžeš dostat zpět ${kc(r.preplatek)}`,
@@ -189,6 +190,9 @@ export function vysledekHtml(model, pravidla, { sprite, ukazka = false }) {
   <p class="result-expl">${esc(vysvetleni(model))}</p>
   <ul class="stats">${statistiky.map(([h, p]) => `<li class="stat"><b>${esc(h)}</b><span>${esc(p)}</span></li>`).join('')}</ul>
 </section>
+${m.slevaDuchodce ? notice('info', `Počítáme se slevou pro pracující důchodce: ${kc(m.slevaDuchodce)} měsíčně`, [
+    'Patří ti, když máš důchodový věk a starobní důchod ti chodí v plné výši. Musíš o ni požádat zaměstnavatele, zpětně se nepřiznává.',
+  ], sprite) : ''}
 ${m.vlastniZdravotni ? notice('varovani', `Zdravotní pojištění si platíš ze svého, zbude ti ${kc(m.zbude)}`, [
     `Dohoda pod hranicí tě zdravotně nepojistí. Když za tebe neplatí stát ani jiný zaměstnavatel, musíš zdravotní pojišťovně každý měsíc zaplatit ${kc(m.vlastniZdravotni)} (${String(model.p.zdravotniCelkem).replace('.', ',')} % z minimální mzdy).`,
   ], sprite) : ''}

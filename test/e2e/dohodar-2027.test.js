@@ -44,6 +44,27 @@ test('jiná práce: upozornění na hranici, otázka na jiné příjmy zmizí a 
   await page.close();
 });
 
+test('důchod: sleva na pojistném jen u řádného starobního důchodu', async () => {
+  const { page } = await otevri(CESTA);
+  await vypln(page, '#odmena', '13 000');
+  await page.select('#pojisteni', 'duchodce');
+  assert.equal(await text(page, '[data-vysledek-cislo]'), '10 387 Kč');
+  assert.match(await text(page, '#dohodar-vysledek'), /slevou pro pracující důchodce: 845 Kč/);
+  await page.select('#pojisteni', 'jiny-duchod');
+  assert.equal(await text(page, '[data-vysledek-cislo]'), '9 542 Kč');
+  assert.doesNotMatch(await text(page, '#dohodar-vysledek'), /pracující důchodce/);
+  await page.close();
+});
+
+test('malé dohody nad 100 000 Kč za rok: upozornění ověřit si přiznání', async () => {
+  const { page } = await otevri(CESTA);
+  await vypln(page, '#odmena', '12 499');
+  assert.match(await text(page, '#dohodar-rok'), /zákon jasně neříká/);
+  await page.select('#mesice', '8');
+  assert.doesNotMatch(await text(page, '#dohodar-rok'), /zákon jasně neříká/);
+  await page.close();
+});
+
 test('jiné příjmy: žádná částka přeplatku, jen vysvětlení', async () => {
   const { page } = await otevri(CESTA);
   await zvol(page, 'jine', 'ano');
@@ -53,16 +74,20 @@ test('jiné příjmy: žádná částka přeplatku, jen vysvětlení', async () 
   await page.close();
 });
 
-test('chybná odměna: hláška u pole, výsledek zůstane', async () => {
+test('chybná odměna: hláška u pole, starý výsledek řekne, pro co platí', async () => {
   const { page } = await otevri(CESTA);
   for (const spatne of ['', 'abc', '0', '-5', '12,5', '999999']) {
     await vypln(page, '#odmena', spatne);
     assert.equal(await page.$eval('#odmena', (el) => el.getAttribute('aria-invalid')), 'true', spatne);
     assert.ok((await text(page, '#odmena-chyba')).length > 10, spatne);
+    assert.match(await text(page, '[data-stary]'), /platí pro odměnu 12 500 Kč/);
+    assert.equal(await text(page, '[data-lista-cislo]'), '–');
   }
   await vypln(page, '#odmena', '12 499');
   assert.equal(await page.$eval('#odmena', (el) => el.hasAttribute('aria-invalid')), false);
   assert.equal(await text(page, '[data-vysledek-cislo]'), '10 624 Kč');
+  assert.equal(await page.$('[data-stary]'), null);
+  assert.equal(await text(page, '[data-lista-cislo]'), '10 624 Kč');
   await page.close();
 });
 

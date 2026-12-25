@@ -179,8 +179,8 @@
       "termin": "2027-01-31",
       "nastroj": "mam-eet",
       "zdroj": {
-        "nazev": "Finanční správa – Jaký je harmonogram EET 2.0",
-        "url": "https://eet.gov.cz/cs/o-eet/jaky-je-harmonogram-eet-2-0"
+        "nazev": "Finanční správa – Podnikatelé se již mohou přihlásit k evidenci tržeb (tisková zpráva)",
+        "url": "https://eet.gov.cz/cs/pro-media/tiskove-zpravy/2026/eet-2-0-podnikatele-se-jiz-mohou-prihlasit-k-evide-1386"
       }
     },
     {
@@ -421,9 +421,9 @@
         "zamestnanec",
         "zamestnavatel"
       ],
-      "proMe": "Příspěvky na sport, kulturu nebo knihy zůstanou bez daně v jakékoli výši, dovolená a zájezdy jen do 20 000 Kč za rok.",
+      "proMe": "Příspěvky na sport, kulturu nebo knihy zůstanou bez daně bez pevného stropu, dovolená a zájezdy jen do 20 000 Kč za rok.",
       "pred": "Všechno dohromady bez daně do poloviny průměrné mzdy (v roce 2026 do 24 483 Kč)",
-      "po": "Rekreace a zájezdy do 20 000 Kč za rok, ostatní volnočasové benefity bez stropu. Zdravotní benefity dál do výše průměrné mzdy.",
+      "po": "Rekreace a zájezdy do 20 000 Kč za rok, ostatní volnočasové benefity bez pevného stropu. Firemní akce a příspěvky na kulturní a sportovní akce ale musí být obvyklé a přiměřené. Zdravotní benefity dál do výše průměrné mzdy.",
       "ucinnost": "2027-01-01",
       "stavPredpisu": "vyhlaseno",
       "coUdelat": "Zaměstnavatel: uprav vnitřní předpis a hlídej zvlášť limit na rekreaci.",
@@ -505,7 +505,7 @@
     },
     {
       "id": "pausalni-dan",
-      "nazev": "Paušální daň v 1. pásmu roste na 9 661 Kč",
+      "nazev": "Paušální daň v 1. pásmu roste, podle výpočtu na 9 661 Kč",
       "dopad": 3,
       "skupiny": [
         "osvc-hlavni",
@@ -516,9 +516,9 @@
           "pasmo1"
         ]
       },
-      "proMe": "Za paušální daň zaplatíš o 499 Kč měsíčně víc.",
+      "proMe": "Za paušální daň zaplatíš podle našeho výpočtu o 499 Kč měsíčně víc.",
       "pred": "9 162 Kč měsíčně",
-      "po": "9 661 Kč měsíčně (daň 100 Kč, sociální 6 073 Kč, zdravotní 3 488 Kč)",
+      "po": "Podle našeho výpočtu 9 661 Kč měsíčně (daň 100 Kč, sociální 6 073 Kč, zdravotní 3 488 Kč)",
       "ucinnost": "2027-01-01",
       "stavPredpisu": "vyhlaseno",
       "coUdelat": "Změň trvalý příkaz na paušální zálohu.",

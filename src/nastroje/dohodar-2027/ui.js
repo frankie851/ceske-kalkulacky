@@ -2,7 +2,7 @@
 // Výpočet je ve vypocet.js, texty a HTML ve vystup.js. Nic se neukládá ani neodesílá.
 import { prectiCislo } from '../../js/cislo-vstup.js';
 import { kc } from '../../js/format.js';
-import { modelDohody, vysledekHtml, oznameni } from './vystup.js';
+import { modelDohody, vysledekHtml, oznameni, ikona } from './vystup.js';
 
 const $ = (sel) => document.querySelector(sel);
 const pravidla = JSON.parse($('#pravidla').textContent);
@@ -26,6 +26,15 @@ function ukazChybu(zprava) {
   el.querySelector('.error-text').textContent = zprava;
 }
 
+/** Chybné zadání: výsledek zůstane, ale řekne, pro jakou odměnu platí. Správné zadání ho celý překreslí. */
+let platnaOdmena = pravidla.vychozi.odmena;
+function oznacStaryVysledek() {
+  clearTimeout(casovac);
+  $('[data-lista-cislo]').textContent = '–';
+  if ($('[data-stary]')) return;
+  $('#vysledek').insertAdjacentHTML('afterbegin', `<p class="note" data-stary>${ikona('ikona-info', sprite)}<span>Tohle platí pro odměnu ${kc(platnaOdmena)}. Oprav částku a výsledek se přepočítá.</span></p>`);
+}
+
 let casovac = null;
 function prepocitej() {
   const fd = new FormData(form);
@@ -38,7 +47,7 @@ function prepocitej() {
   $('[data-jine]').hidden = jinaPrace;
   const zprava = chybaOdmeny(odmena);
   ukazChybu(zprava);
-  if (zprava) return;
+  if (zprava) { oznacStaryVysledek(); return; }
   const model = modelDohody({
     typ: fd.get('typ'), odmena, student,
     prohlaseni: ano('prohlaseni'),
@@ -47,6 +56,7 @@ function prepocitej() {
     jine: jinaPrace || ano('jine'),
   }, pravidla);
   $('#dohodar-vysledek').innerHTML = vysledekHtml(model, pravidla, { sprite });
+  platnaOdmena = odmena;
   $('[data-lista-cislo]').textContent = kc(model.mesic.cista);
   clearTimeout(casovac);
   casovac = setTimeout(() => { $('[data-oznameni]').textContent = oznameni(model); }, 800);

@@ -2,6 +2,7 @@
 @layer stranky {
   .dohodar [hidden] { display: none !important; }
   .dohodar .calc-main > * { margin: 0; }
+  .dohodar [data-stary] { margin: 0 0 var(--sp-4); }
   /* Vpravo výsledek, upozornění a roční odpověď, tabulky přes celou šířku. */
   @media (min-width: 920px) {
     .calc-layout.dohodar { grid-template-rows: auto auto auto auto 1fr; }

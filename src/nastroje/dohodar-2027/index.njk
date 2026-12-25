@@ -37,8 +37,9 @@ styly: ['/nastroje/dohodar-2027/dohodar-2027.css']
           { hodnota: 'jinde', text: 'Jiná práce nebo podnikání', vybrano: v.pojisteni == 'jinde' },
           { hodnota: 'nikdo', text: 'Nikdo, mám jen dohodu', vybrano: v.pojisteni == 'nikdo' },
           { hodnota: 'stat', text: 'Stát (rodičovská, úřad práce…)', vybrano: v.pojisteni == 'stat' },
-          { hodnota: 'duchodce', text: 'Stát, beru důchod', vybrano: v.pojisteni == 'duchodce' }
-        ], napoveda: 'Každý musí mít zdravotní pojištění zaplacené aspoň z minimální mzdy. Jiná práce se počítá, když minimální mzdy dosáhne. U starobního důchodu počítáme se slevou na pojistném pro pracující důchodce, o kterou požádáš zaměstnavatele.' }) }}
+          { hodnota: 'duchodce', text: 'Stát, řádný starobní důchod', vybrano: v.pojisteni == 'duchodce' },
+          { hodnota: 'jiny-duchod', text: 'Stát, předčasný či jiný důchod', vybrano: v.pojisteni == 'jiny-duchod' }
+        ], napoveda: 'Každý musí mít zdravotní pojištění zaplacené aspoň z minimální mzdy. Jiná práce se počítá, když minimální mzdy dosáhne. Řádný starobní důchod vyber, když máš důchodový věk a důchod ti chodí v plné výši. Jen tehdy ti patří sleva na pojistném pro pracující důchodce. Předčasný důchod před důchodovým věkem, invalidní a vdovský důchod slevu nemají.' }) }}
       </div>
       {{ pole({ id: 'mesice', label: 'Kolik měsíců v roce tuhle odměnu dostaneš?', moznosti: d.mesice }) }}
       <div data-jine>

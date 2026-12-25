@@ -6,7 +6,8 @@
 //     'nikdo'    – nikdo; musí mít zaplacené pojistné aspoň z minimální mzdy
 //     'jinde'    – jiné zaměstnání nebo podnikání s pojistným aspoň z minima
 //     'stat'     – stát (student, rodič na rodičovské, evidence na úřadu práce…)
-//     'duchodce' – stát, a navíc sleva na pojistném pracujícího starobního důchodce
+//     'duchodce' – stát, a navíc sleva na pojistném: starobní důchod v plné výši po dosažení důchodového věku (§ 7d)
+//     'jiny-duchod' – stát, bez slevy: předčasný důchod před důchodovým věkem, invalidní, vdovský…
 
 /** základ × sazba v %, zaokrouhleno na celé koruny. Počítá v celých číslech, aby se nepřidal haléř z desetinných chyb. */
 export function podil(zaklad, sazba, smer = 'nahoru') {
@@ -16,8 +17,8 @@ export function podil(zaklad, sazba, smer = 'nahoru') {
 
 export const hranicePojisteni = (typ, p) => (typ === 'dpp' ? p.dppHranice : p.dpcHranice);
 
-/** Studentem do 26 let platí zdravotní pojištění stát; otázka na pojištění se pak neklade. */
-export const pojisteniVstupu = (vstup) => (vstup.student ? 'stat' : vstup.pojisteni);
+/** Za studenta do 26 let platí zdravotní pojištění stát (otázka se neklade), stejně tak za důchodce bez nároku na slevu. */
+export const pojisteniVstupu = (vstup) => (vstup.student || vstup.pojisteni === 'jiny-duchod' ? 'stat' : vstup.pojisteni);
 
 /** Základ pro zálohu: do 100 Kč na celé koruny nahoru, nad 100 Kč na celá sta nahoru (§ 38h odst. 1). */
 const zakladZalohy = (prijem) => (prijem <= 100 ? Math.ceil(prijem) : Math.ceil(prijem / 100) * 100);
