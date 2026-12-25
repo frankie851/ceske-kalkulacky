@@ -28,7 +28,7 @@
   "parametry": ["2026", "2027"],
   "upozornitNadHraniciDo": 500,
   "maxOdmena": 200000,
-  "vychozi": { "typ": "dpp", "odmena": 12500, "prohlaseni": false, "student": false, "pojisteni": "jinde", "mesice": 12, "jine": false },
+  "vychozi": { "typ": "dpp", "odmena": 12500, "prohlaseni": false, "student": false, "pojisteni": "nikdo", "mesice": 12, "jine": false },
   "terminy": {
     "rocniZuctovani": "2028-02-15",
     "priznaniPapir": "2028-04-03",

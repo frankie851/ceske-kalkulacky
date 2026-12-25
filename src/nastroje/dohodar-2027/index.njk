@@ -34,17 +34,19 @@ styly: ['/nastroje/dohodar-2027/dohodar-2027.css']
       ], napoveda: 'Střední, vyšší odborná nebo vysoká škola. V prezenčním doktorském studiu platí hranice 28 let. Počítáme se studiem po celý rok.' }) }}
       <div data-pojisteni>
         {{ pole({ id: 'pojisteni', label: 'Kdo za tebe jinak platí zdravotní pojištění?', moznosti: [
-          { hodnota: 'jinde', text: 'Jiný zaměstnavatel nebo podnikám', vybrano: v.pojisteni == 'jinde' },
-          { hodnota: 'nikdo', text: 'Nikdo, mám jen tuhle dohodu', vybrano: v.pojisteni == 'nikdo' },
+          { hodnota: 'jinde', text: 'Jiná práce nebo podnikání', vybrano: v.pojisteni == 'jinde' },
+          { hodnota: 'nikdo', text: 'Nikdo, mám jen dohodu', vybrano: v.pojisteni == 'nikdo' },
           { hodnota: 'stat', text: 'Stát (rodičovská, úřad práce…)', vybrano: v.pojisteni == 'stat' },
-          { hodnota: 'duchodce', text: 'Stát, beru starobní důchod', vybrano: v.pojisteni == 'duchodce' }
-        ], napoveda: 'Každý musí mít zdravotní pojištění zaplacené aspoň z minimální mzdy. Jiná práce se počítá, když minimální mzdy dosáhne. U důchodu počítáme se slevou na pojistném pro pracující důchodce, o kterou požádáš zaměstnavatele.' }) }}
+          { hodnota: 'duchodce', text: 'Stát, beru důchod', vybrano: v.pojisteni == 'duchodce' }
+        ], napoveda: 'Každý musí mít zdravotní pojištění zaplacené aspoň z minimální mzdy. Jiná práce se počítá, když minimální mzdy dosáhne. U starobního důchodu počítáme se slevou na pojistném pro pracující důchodce, o kterou požádáš zaměstnavatele.' }) }}
       </div>
       {{ pole({ id: 'mesice', label: 'Kolik měsíců v roce tuhle odměnu dostaneš?', moznosti: d.mesice }) }}
+      <div data-jine>
       {{ segmenty({ id: 'jine', legenda: 'Máš v roce 2027 i jiné zdanitelné příjmy?', moznosti: [
         { hodnota: 'ano', text: 'Ano', vybrano: v.jine },
         { hodnota: 'ne', text: 'Ne', vybrano: not v.jine }
       ], napoveda: 'Třeba mzda, podnikání nebo nájem. Důchod, rodičovský příspěvek ani běžné dávky sem nepatří.' }) }}
+      </div>
       <noscript><p class="note">{{ ikona('ikona-info') }}<span>Přepočet potřebuje JavaScript. Bez něj vidíš ukázku pro DPP {{ v.odmena | kc }}.</span></p></noscript>
     </form>
   </section>

@@ -5,6 +5,9 @@ import { STAVY_PREDPISU, stitekZmeny } from './vyber.js';
 
 export const ikona = (id, sprite) => `<svg class="ikona" aria-hidden="true" focusable="false"><use href="${esc(sprite)}#${esc(id)}"/></svg>`;
 
+/** Text z datového souboru: čísla, data a jednotky se nezalomí. */
+const txt = (t) => esc(t.replace(/(\d\.?) (?=\d|Kč|%|let|roky|měs)/g, '$1\u00a0'));
+
 const zmen = (n) => `${n} ${n === 1 ? 'změna' : n >= 2 && n <= 4 ? 'změny' : 'změn'}`;
 
 /** Jedna změna jako karta. `odkazy` = [{ id nástroje, nazev, url }]. */
@@ -15,15 +18,15 @@ export function zmenaHtml(z, { dnes, sprite, odkazy, uroven = 3 }) {
     ? `${datum(z.ucinnost)} (${STAVY_PREDPISU[z.stavPredpisu]})`
     : `Zatím není jisté (${STAVY_PREDPISU[z.stavPredpisu]})`;
   return `<li class="card zmena" id="zmena-${esc(z.id)}" data-zmena="${esc(z.id)}">
-  <div class="zmena-hlava"><h${uroven}>${esc(z.nazev)}</h${uroven}><span class="badge ${s.trida}">${ikona(s.ikona, sprite)}${esc(s.text)}</span></div>
-  <p class="zmena-pro-me">${esc(z.proMe)}</p>
+  <div class="zmena-hlava"><h${uroven}>${txt(z.nazev)}</h${uroven}><span class="badge ${s.trida}">${ikona(s.ikona, sprite)}${esc(s.text)}</span></div>
+  <p class="zmena-pro-me">${txt(z.proMe)}</p>
   <dl class="zmena-udaje">
-    <div><dt>Dosud</dt><dd>${esc(z.pred)}</dd></div>
-    <div class="zmena-nove"><dt>${z.stavPredpisu === 'v-procesu' ? 'Návrh' : 'Nově'}</dt><dd>${esc(z.po)}</dd></div>
+    <div><dt>Dosud</dt><dd>${txt(z.pred)}</dd></div>
+    <div class="zmena-nove"><dt>${z.stavPredpisu === 'v-procesu' ? 'Návrh' : 'Nově'}</dt><dd>${txt(z.po)}</dd></div>
     <div><dt>Od kdy</dt><dd>${esc(odkdy)}</dd></div>
-    <div><dt>Co udělat</dt><dd>${esc(z.coUdelat ?? 'Nic, změna se tě dotkne sama.')}${z.doKdy ? ` <strong class="zmena-termin">${esc(z.doKdy)}.</strong>` : ''}</dd></div>
+    <div><dt>Co udělat</dt><dd>${txt(z.coUdelat ?? 'Nic, změna se tě dotkne sama.')}${z.doKdy ? ` <strong class="zmena-termin">${txt(z.doKdy)}.</strong>` : ''}</dd></div>
   </dl>
-  ${z.poznamka ? `<p class="note">${ikona('ikona-info', sprite)}<span>${esc(z.poznamka)}</span></p>` : ''}
+  ${z.poznamka ? `<p class="note">${ikona('ikona-info', sprite)}<span>${txt(z.poznamka)}</span></p>` : ''}
   <p class="zmena-odkazy"><span>Zdroj: <a href="${esc(z.zdroj.url)}">${esc(z.zdroj.nazev)}</a></span>${n ? `<a class="zmena-nastroj" href="${esc(n.url)}">Otevřít nástroj ${esc(n.nazev)}</a>` : ''}</p>
 </li>`;
 }

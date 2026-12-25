@@ -32,16 +32,19 @@ function prepocitej() {
   const ano = (nazev) => fd.get(nazev) === 'ano';
   const odmena = prectiCislo(fd.get('odmena'), { zaporne: false });
   const student = ano('student');
+  const pojisteni = fd.get('pojisteni');
+  const jinaPrace = !student && pojisteni === 'jinde'; // jiná práce = jiné příjmy, neptáme se dvakrát
   $('[data-pojisteni]').hidden = student; // za studenty platí stát, otázka by nic nezměnila
+  $('[data-jine]').hidden = jinaPrace;
   const zprava = chybaOdmeny(odmena);
   ukazChybu(zprava);
   if (zprava) return;
   const model = modelDohody({
     typ: fd.get('typ'), odmena, student,
     prohlaseni: ano('prohlaseni'),
-    pojisteni: fd.get('pojisteni'),
+    pojisteni,
     mesice: Number(fd.get('mesice')),
-    jine: ano('jine'),
+    jine: jinaPrace || ano('jine'),
   }, pravidla);
   $('#dohodar-vysledek').innerHTML = vysledekHtml(model, pravidla, { sprite });
   $('[data-lista-cislo]').textContent = kc(model.mesic.cista);

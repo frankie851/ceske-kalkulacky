@@ -87,7 +87,7 @@
       "id": "pausal",
       "kratce": "Paušální daň",
       "nadpis": "Platíš paušální daň?",
-      "napoveda": "Paušální daň je jedna měsíční platba, ve které je daň i sociální a zdravotní pojištění. Pásmo najdeš v oznámení, které dostal finanční úřad. Nejčastější je první.",
+      "napoveda": "Paušální daň je jedna měsíční platba, ve které je daň i sociální a zdravotní pojištění. Pásmo najdeš v oznámení, které dostal finanční úřad.",
       "proSkupiny": [
         "osvc-hlavni",
         "osvc-vedlejsi"

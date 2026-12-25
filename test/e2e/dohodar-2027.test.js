@@ -9,9 +9,11 @@ const zvol = (page, nazev, hodnota) => page.click(`label[for="${nazev}-${hodnota
 
 test('výchozí výsledek, upozornění na hranici a přeplatek', async () => {
   const { page, chyby } = await otevri(CESTA);
-  assert.equal(await text(page, '[data-vysledek-cislo]'), '9 174 Kč');
+  assert.equal(await text(page, '[data-vysledek-cislo]'), '7 500 Kč');
+  // 12 500 − 888 − 563 − doplatek 1 674 − záloha 1 875 = 7 500; pod hranicí 10 624 − 3 362 = 7 262
   const vse = await text(page, '#dohodar-vysledek');
-  assert.match(vse, /při odměně 12 499 Kč ti zbude o 1 450 Kč víc/);
+  assert.match(vse, /takže by ti zbylo o 238 Kč méně/);
+  assert.match(vse, /můžeš dostat zpět 22 500 Kč/);
   assert.match(vse, /16 725 Kč/);
   assert.equal(await page.$eval('#vysledek', (el) => el.hasAttribute('data-ukazka')), false);
   assert.deepEqual(chyby, []);
@@ -29,6 +31,16 @@ test('student s prohlášením 25 000 Kč, 3 měsíce: čistá, přeplatek a skr
   assert.match(await text(page, '#rok-nadpis'), /vrátí se ti 2 535 Kč/);
   assert.equal(await page.$eval('[data-pojisteni]', (el) => el.checkVisibility()), false);
   assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('jiná práce: upozornění na hranici, otázka na jiné příjmy zmizí a přeplatek se neslibuje', async () => {
+  const { page } = await otevri(CESTA);
+  await page.select('#pojisteni', 'jinde');
+  assert.equal(await text(page, '[data-vysledek-cislo]'), '9 174 Kč');
+  assert.match(await text(page, '#dohodar-vysledek'), /při odměně 12 499 Kč ti zbude o 1 450 Kč víc/);
+  assert.equal(await page.$eval('[data-jine]', (el) => el.checkVisibility()), false);
+  assert.match(await text(page, '#rok-nadpis'), /Záleží na tvých dalších příjmech/);
   await page.close();
 });
 
@@ -65,6 +77,6 @@ test('klávesnice: přepnutí na DPČ šipkou', async () => {
 
 test('bez JavaScriptu je vidět ukázka', async () => {
   const { page } = await otevri(CESTA, { js: false });
-  assert.equal(await text(page, '[data-vysledek-cislo]'), '9 174 Kč');
+  assert.equal(await text(page, '[data-vysledek-cislo]'), '7 500 Kč');
   await page.close();
 });
