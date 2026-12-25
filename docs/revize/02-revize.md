@@ -173,3 +173,26 @@ Má smysl až po opravě R-01 až R-04. Soubory nikam neposílej, stačí je nah
 - Nahrát výpis z jiné platformy přes průvodce a zkontrolovat, že prodeje jsou opravdu prodeje a že akcie nejsou označené jako krypto.
 - Projít obě stránky na vlastním mobilu a říct, jestli délka stránky vadí.
 - Rozhodnout, jestli nový vzhled webu zůstane, nebo se zruší (návrh 49). Teprve potom slučovat tuto větev.
+
+### Doplnění kola 1 (2026-12-25)
+
+Po odeslání revize se povolil přístup k nápovědě Krakenu a k EUR-Lexu, proto jsem se vrátil ke dvěma bodům z části „Co se nepodařilo zkontrolovat“. Verdikt **Nepouštět** se nemění. Přibyl jeden nízký nález, celkem jsou tedy 3 kritické, 3 vysoké, 8 středních a 7 nízkých.
+
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-21 | Nízká | `src/js/vypisy/formaty.js`, formát Kraken, typ „transfer“ | Každý připsaný „transfer“ bere nástroj jako odměnu, i když jde o eura. Podle nápovědy Krakenu tak ale vypadají i peníze a krypto z obchodů přes jejich OTC přepážku. Špatná daň z toho nevznikne, u pozdějšího prodeje nástroj napíše, že nejde určit. | Řádek `transfer` s 5 000 EUR se načte jako „odměna 5 000 EUR“, řádek `transfer` s 1 BTC jako „odměna 1 BTC“. | Eura a jiné běžné měny z typu „transfer“ vynechat, u krypta se zeptat, odkud přišlo. |
+
+Nápověda Krakenu ([How to interpret Ledger history fields](https://support.kraken.com/articles/360001169383-how-to-interpret-ledger-history-fields), aktualizace 14. 12. 2026) proti nástroji:
+
+| Pravidlo | Nástroj | Nápověda | Sedí |
+|---|---|---|---|
+| Čas ve výpisu | UTC, převádí na český (31. 12. 2024 23:30 → 1. 1. 2025) | UTC | ano |
+| Znaménko množství | minus = odepsáno, plus = připsáno | totéž | ano |
+| Poplatek | v aktivu daného řádku, snižuje zůstatek | totéž | ano |
+| Nákup tlačítkem Buy Crypto | dvojice „spend“ a „receive“ | totéž | ano |
+| Výměna mimo obchodování („adjustment“) | nepočítá a ukáže ji mezi nerozpoznanými | výměna jedné měny za jinou | ano, uživatel o ní ví |
+
+Co dál zůstává neověřené:
+
+- **Text směrnice DAC8.** EUR-Lex je už povolený, ale automatické čtení odmítá (chce ověřit, že jde o člověka). Obejít jsem to nezkoušel.
+- **Označení „EUR.HOLD“ a sloupce `refid` a `wallet`.** Nápověda o nich nic neříká. Na `refid` přitom stojí spojování obchodů. Když ve výpisu chybí, nástroj řádky ukáže jako nerozpoznané, takže se nic neztratí mlčky.
