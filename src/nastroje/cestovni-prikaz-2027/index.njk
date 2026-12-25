@@ -12,6 +12,7 @@ styly: ['/nastroje/cestovni-prikaz-2027/cestovni-prikaz-2027.css']
 {%- from "komponenty/vysledky.njk" import vysledek, tabulka, lepiva_lista -%}
 {%- from "komponenty/obsah.njk" import upozorneni -%}
 {%- from "komponenty/ikona.njk" import ikona -%}
+{%- from "komponenty/stitky.njk" import stitek -%}
 {%- set p = cp -%}
 
 {%- for x in p.rokyBezSazeb %}
@@ -104,7 +105,7 @@ styly: ['/nastroje/cestovni-prikaz-2027/cestovni-prikaz-2027.css']
   </section>
 
   <div class="calc-main">
-    {%- call vysledek({ id: 'vysledek', kicker: 'Sazby podle vyhlášky č. ' + p.vyhlaska, nadpis: 'Náhrady za cesty', cislo: p.cislo, popis: p.popis, vysvetleni: 'Základní náhrada za auto, pohonné hmoty a stravné dohromady. Rozpis po cestách je ve vyúčtování níž.', ukazka: true }) %}
+    {%- call vysledek({ id: 'vysledek', kicker: p.popisSazeb, nadpis: 'Náhrady za cesty', cislo: p.cislo, popis: p.popis, vysvetleni: 'Základní náhrada za auto, pohonné hmoty a stravné dohromady. Rozpis po cestách je ve vyúčtování níž.', ukazka: true }) %}
       <div data-cp-statistiky>{{ p.statistiky | safe }}</div>
       <p class="sr-only" aria-live="polite" data-cp-vysledek-oznameni></p>
     {%- endcall %}
@@ -136,7 +137,10 @@ styly: ['/nastroje/cestovni-prikaz-2027/cestovni-prikaz-2027.css']
   {%- for s in p.sazby %}
   <section class="card" aria-labelledby="cp-sazby-{{ s.rok }}">
     <h2 id="cp-sazby-{{ s.rok }}">Sazby pro rok {{ s.rok }}</h2>
-    <p class="muted">Podle <a href="{{ p.urlVyhlasky }}">vyhlášky č. {{ s.vyhlaska }}</a>{% if s.novely.length %} ve znění {{ s.novely | join(', ') }}{% endif %}. Rok sazeb se vybere podle data cesty.</p>
+    {%- if s.stav %}
+    <p>{{ stitek(s | stavStitek) }}</p>
+    {%- endif %}
+    <p class="muted">Podle <a href="{{ s.url }}">vyhlášky č. {{ s.vyhlaska }}</a>{% if s.novely.length %} ve znění {{ s.novely | join(', ') }}.{% endif %} Rok sazeb se vybere podle data cesty.</p>
     {{ tabulka({ caption: 'Základní náhrada za vlastní vozidlo', sloupce: ['Vozidlo', 'Sazba'], radky: s.km, vpravo: [1] }) }}
     {{ tabulka({ caption: 'Stravné za jeden kalendářní den', popisek: 'stravné ' + s.rok, sloupce: ['Doba cesty v daném dni', 'Soukromá firma (nejméně)', 'Veřejná sféra (rozpětí)', 'Krácení za jedno jídlo'], radky: s.stravne, vpravo: [1, 2, 3], stack: true, poznamka: 'Pod 5 hodin stravné nenáleží.' }) }}
     {{ tabulka({ caption: 'Průměrné ceny pohonných hmot', popisek: 'ceny pohonných hmot ' + s.rok, sloupce: ['Palivo', 'Cena', 'Platí'], radky: s.phm, vpravo: [1], stack: true, poznamka: 'Použijí se, když cenu nedoložíš dokladem o nákupu.' }) }}
@@ -150,7 +154,7 @@ styly: ['/nastroje/cestovni-prikaz-2027/cestovni-prikaz-2027.css']
       <li>{{ ikona('ikona-vystraha') }}<span>S přívěsem je sazba za km nejméně o {{ p.privesPct }} % vyšší (§ 157 odst. 4 zákoníku práce).</span></li>
       <li>{{ ikona('ikona-vystraha') }}<span>Nižší krácení za jídlo platí, jen když ho firma určí předem. Jinak se krátí nejvyšší zákonnou sazbou.</span></li>
       <li>{{ ikona('ikona-vystraha') }}<span>Cenu paliva z dokladu použij jen s dokladem o nákupu. Jinak platí průměrná cena z vyhlášky ke dni odjezdu.</span></li>
-      <li>{{ ikona('ikona-vystraha') }}<span>Vyhláška se sazbami vychází každý rok, obvykle koncem prosince. Cesty v novém roce spočítáš, až ji doplníme.</span></li>
+      <li>{{ ikona('ikona-vystraha') }}<span>Vyhláška se sazbami vychází každý rok, obvykle koncem prosince. Cesty v roce {{ p.rok | int + 1 }} spočítáš, až ji doplníme.</span></li>
     </ul>
   </section>
 </div>

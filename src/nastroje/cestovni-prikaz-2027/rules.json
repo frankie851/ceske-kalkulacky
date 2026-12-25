@@ -1,6 +1,6 @@
 {
   "meta": {
-    "overeno": "2026-11-12",
+    "overeno": "2026-12-25",
     "zdroje": [
       {
         "nazev": "Zákon č. 262/2006 Sb., zákoník práce, § 157 (základní náhrada, přívěs +15 %)",
@@ -25,7 +25,7 @@
       {
         "nazev": "Vyhláška č. 573/2025 Sb. o změně sazby základní náhrady za používání silničních motorových vozidel a stravného a o stanovení průměrné ceny pohonných hmot pro účely poskytování cestovních náhrad pro rok 2026",
         "url": "https://www.zakonyprolidi.cz/cs/2025-573",
-        "poznamka": "Sazby pro rok 2026: náhrada za km, stravné a průměrné ceny pohonných hmot. Účinnost od 1. 1. 2026."
+        "poznamka": "Sazby pro rok 2026: náhrada za km, stravné a průměrné ceny pohonných hmot. Účinnost od 1. 1. 2026, od 1. 1. 2027 ji ruší vyhláška č. 301/2026 Sb."
       },
       {
         "nazev": "Vyhláška č. 78/2026 Sb., kterou se mění vyhláška č. 573/2025 Sb.",
@@ -36,6 +36,15 @@
         "nazev": "Vyhláška č. 175/2026 Sb., kterou se mění vyhláška č. 573/2025 Sb.",
         "url": "https://www.zakonyprolidi.cz/cs/2026-175",
         "poznamka": "Benzin 95 41,80 Kč/l (místo 34,70 Kč) od 1. 10. 2026."
+      },
+      {
+        "nazev": "Vyhláška č. 301/2026 Sb. o změně sazby základní náhrady za používání silničních motorových vozidel a stravného a o stanovení průměrné ceny pohonných hmot pro účely poskytování cestovních náhrad pro rok 2027",
+        "url": "https://www.zakonyprolidi.cz/cs/2026-301",
+        "poznamka": "Sazby pro rok 2027: náhrada za km, stravné a průměrné ceny pohonných hmot. Účinnost od 1. 1. 2027."
+      },
+      {
+        "nazev": "e-Sbírka: vyhláška č. 301/2026 Sb. (právně závazné znění v PDF)",
+        "url": "https://e-sbirka.gov.cz/sb/2026/301"
       }
     ],
     "neovereno": [
@@ -44,7 +53,7 @@
     ]
   },
   "zakonik": {
-    "overeno": "2026-11-12",
+    "overeno": "2026-12-25",
     "prives": {
       "pct": 15,
       "zdroj": {
@@ -103,5 +112,30 @@
       "elektrina":[ { "od": "2026-01-01", "cena": 7.20 } ]
     }
   },
-  "2027": null
+  "2027": {
+    "vyhlaska": "301/2026 Sb.",
+    "stav": "schvaleno",
+    "platnostOd": "2027-01-01",
+    "zdroj": {
+      "pravniZaklad": "vyhláška č. 301/2026 Sb., § 1 až 4",
+      "url": "https://www.zakonyprolidi.cz/cs/2026-301",
+      "citace": "Sazba základní náhrady za 1 km jízdy … činí nejméně u a) jednostopých vozidel a tříkolek 1,60 Kč, b) osobních silničních motorových vozidel 6 Kč. … Výše průměrné ceny pohonné hmoty … činí a) 39,70 Kč za 1 litr benzinu automobilového 95 oktanů, b) 43,30 Kč za 1 litr benzinu automobilového 98 oktanů, c) 44,90 Kč za 1 litr motorové nafty, d) 6,50 Kč za 1 kilowatthodinu elektřiny."
+    },
+    "novely": [],
+    "overeno": "2026-12-25",
+    "poznamkaOvereni": "Ověřeno 25. 12. 2026 proti právně závaznému PDF vyhlášky č. 301/2026 Sb. z e-sbirka.gov.cz a proti textu na zakonyprolidi.cz. Procenta krácení za jídlo jsou v § 163 odst. 2 a § 176 odst. 3 zákoníku práce ve znění od 1. 1. 2027 stejná jako v roce 2026.",
+    "sazbaKm": { "osobni": 6.00, "jednostope": 1.60 },
+    "stravne": {
+      "soukroma": [162, 245, 385],
+      "verejnaMin": [162, 245, 385],
+      "verejnaMax": [192, 296, 460]
+    },
+    "kraceniMaxPct": [70, 35, 25],
+    "phm": {
+      "benzin95": [ { "od": "2027-01-01", "cena": 39.70 } ],
+      "benzin98": [ { "od": "2027-01-01", "cena": 43.30 } ],
+      "nafta":    [ { "od": "2027-01-01", "cena": 44.90 } ],
+      "elektrina":[ { "od": "2027-01-01", "cena": 6.50 } ]
+    }
+  }
 }
