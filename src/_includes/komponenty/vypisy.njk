@@ -1,0 +1,125 @@
+{#
+  Společná část DAC8 zrcadla a Hlídače časového testu: nahrání výpisů, kontrola a doplnění,
+  volby výpočtu a data pro prohlížeč. Ovládá ji /js/vypisy/ui.js.
+
+  vypisy_import({ vy, rozdily, ulozeniPopis })
+    vy       – tools/vypisy/ukazka.mjs → pripravUkazku().spolecne
+    rozdily  – { metoda: '<html>' }: jak se liší výsledek při druhé volbě (ukázka z buildu)
+  vypisy_data(vy) – pravidla a ukázková data jako <script type="application/json">
+#}
+{% from "komponenty/stitky.njk" import stitek %}
+{% from "komponenty/formular.njk" import ulozeni %}
+
+{% macro vypisy_import(p) %}
+{%- set vy = p.vy -%}
+<div class="vy" data-vy>
+  <section class="card vy-import" aria-labelledby="vy-import-nadpis">
+    <h2 id="vy-import-nadpis">1. Nahraj výpisy</h2>
+    <p class="vy-soukromi"><strong>Soubory čte jen tvůj prohlížeč: nikam se neposílají a neukládají se, dokud sám(a) neklikneš na Uložit.</strong></p>
+    <div class="vy-nahrani" data-vy-drop>
+      <input class="sr-only" type="file" id="vy-soubor" accept=".csv,.txt,text/csv,text/plain" multiple data-vy-vstup aria-describedby="vy-soubor-napoveda">
+      <label class="btn btn-primary btn-big" for="vy-soubor">Vybrat soubory CSV</label>
+      <span class="hint" id="vy-soubor-napoveda">Můžeš vybrat víc souborů najednou, z různých burz a od různých brokerů. Spojíme je do jedné historie.</span>
+    </div>
+    <p class="vy-oznameni" data-vy-oznameni role="status" aria-live="polite"></p>
+    <div data-vy-soubory>{{ vy.souboryHtml | safe }}</div>
+    <div data-vy-mapovani></div>
+    <noscript><p class="small muted">Bez JavaScriptu soubor nahrát nejde. Níže je výsledek pro vymyšlená ukázková data.</p></noscript>
+
+    <details class="vy-napoveda">
+      <summary>Jaký soubor nahrát a kde ho vzít</summary>
+      <h3>Výpis máš v Excelu (XLSX)?</h3>
+      <p>Excel nástroj nepřečte. Otevři soubor v Excelu, LibreOffice nebo Tabulkách Google a ulož ho jako CSV:</p>
+      <ul>
+        <li><strong>Excel:</strong> Soubor → Uložit jako → typ „CSV UTF-8 (s oddělovači)“.</li>
+        <li><strong>LibreOffice:</strong> Soubor → Uložit jako → typ „Text CSV“, znaková sada UTF-8.</li>
+        <li><strong>Tabulky Google:</strong> Soubor → Stáhnout → „Hodnoty oddělené čárkami (.csv)“.</li>
+      </ul>
+      <p class="small muted">Když má sešit víc listů, ulož každý list zvlášť.</p>
+      <h3>Formáty, které poznáme sami</h3>
+      <ul>
+        {%- for f in vy.formaty %}
+        <li><strong>{{ f.nazev }}</strong> {{ stitek({ typ: 'neovereno', text: 'Neověřeno na skutečném exportu' }) }}<br><span class="small muted">Postaveno podle dokumentace{% for d in f.dokumentace %}{% if loop.first %}: {% else %}, {% endif %}<a href="{{ d.url }}">{{ d.nazev }}</a>{% endfor %}. Vyzkoušeno jen na vymyšleném souboru. Po nahrání zkontroluj počty řádků.</span></li>
+        {%- endfor %}
+      </ul>
+      <h3>Jakýkoli jiný výpis</h3>
+      <p>Nahraj ho. Zeptáme se, který sloupec je datum, typ, aktivum, množství a cena. Řádky, kterým nerozumíme, ti ukážeme.</p>
+      <h3>Vzorová šablona</h3>
+      <p>Když výpis nemáš nebo je nepoužitelný, přepiš obchody do naší šablony. <a href="{{ '/js/vypisy/vzory/sablona.csv' | url }}" download="spocitano-sablona.csv">Stáhnout vzorovou šablonu (CSV)</a></p>
+      <p class="small muted">Sloupce: {{ vy.sloupce }}. Typy: {{ vy.typy }}. U směny krypto za krypto je „aktivum“ to, co odevzdáváš, „protihodnota“ a „mena“ to, co dostáváš, a „hodnota“ je cena směny v korunách nebo jiné měně.</p>
+      <h3>Co nástroj nepočítá</h3>
+      <ul>
+        {%- for m in vy.mimoRozsah %}<li>{{ m }}</li>{% endfor %}
+      </ul>
+      <p class="small muted">Když takové řádky ve výpisu najdeme, ukážeme je v kontrole a do výsledku je nezapočítáme.</p>
+    </details>
+  </section>
+
+  <section class="card vy-kontrola-karta" aria-labelledby="vy-kontrola-nadpis">
+    <h2 id="vy-kontrola-nadpis">2. Zkontroluj a doplň</h2>
+    <div class="vy-kontrola" data-vy-kontrola>{{ vy.kontrolaHtml | safe }}</div>
+
+    <details class="vy-blok vy-rucni-form" data-vy-rucni>
+      <summary><span class="vy-blok-nadpis">Doplnit nákup ručně</span></summary>
+      <form class="vy-blok-telo" data-vy-rucni-form novalidate>
+        <p class="small">Jeden konkrétní nákup, který ve výpisech chybí. Třeba starší nákup z burzy, která už nefunguje.</p>
+        <div class="vy-map-mrizka">
+          <div class="field"><label for="vy-rucni-druh">Co se kupovalo</label><div class="input input-select"><select id="vy-rucni-druh" name="druh">{% for d in vy.druhy %}<option value="{{ d.hodnota }}"{% if d.hodnota == 'kryptoaktivum' %} selected{% endif %}>{{ d.text }}</option>{% endfor %}</select></div></div>
+          <div class="field"><label for="vy-rucni-aktivum">Zkratka</label><div class="input"><input id="vy-rucni-aktivum" name="aktivum" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" aria-describedby="vy-rucni-aktivum-napoveda"></div><span class="hint" id="vy-rucni-aktivum-napoveda">Stejná jako ve výpisu, například BTC nebo VWCE.</span></div>
+          <div class="field"><label for="vy-rucni-datum">Datum nákupu</label><div class="input"><input id="vy-rucni-datum" name="datum" type="date" autocomplete="off"></div></div>
+          <div class="field"><label for="vy-rucni-mnozstvi">Množství</label><div class="input"><input id="vy-rucni-mnozstvi" name="mnozstvi" type="text" inputmode="decimal" autocomplete="off"><span class="unit" aria-hidden="true">ks</span></div></div>
+          <div class="field"><label for="vy-rucni-cena">Cena celkem</label><div class="input"><input id="vy-rucni-cena" name="cenaKc" type="text" inputmode="decimal" autocomplete="off" aria-describedby="vy-rucni-cena-napoveda"><span class="unit" aria-hidden="true">Kč</span></div><span class="hint" id="vy-rucni-cena-napoveda">Kolik jsi za celý nákup zaplatil(a), včetně poplatku.</span></div>
+        </div>
+        <ul class="vy-map-chyby" data-vy-rucni-chyby role="alert" hidden></ul>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Přidat nákup</button></div>
+      </form>
+    </details>
+  </section>
+
+  <section class="card vy-nastaveni" aria-labelledby="vy-nastaveni-nadpis">
+    <h2 id="vy-nastaveni-nadpis">3. Zvol, jak počítat</h2>
+    <p class="small muted">Kde zákon dává na výběr nebo mlčí, vybíráš ty. U každé volby vidíš, jak by se výsledek změnil.</p>
+
+    <fieldset class="field vy-volba" data-vy-volba="metoda">
+      <legend>Který nákup se prodal, když prodáváš jen část {{ stitek(vy.prirazeni | stavStitek) }}</legend>
+      <div class="seg">
+        {%- for m in vy.metody %}
+        <input type="radio" name="vy-metoda" id="vy-metoda-{{ m.hodnota }}" value="{{ m.hodnota }}"{% if m.vybrano %} checked{% endif %}><label for="vy-metoda-{{ m.hodnota }}">{{ m.text }}</label>
+        {%- endfor %}
+      </div>
+      <span class="hint">{{ vy.prirazeni.text }} {% for m in vy.metody %}<strong>{{ m.text }}:</strong> {{ m.popis }} {% endfor %}Zvolený způsob drž u všech prodejů a ve všech letech stejně.</span>
+      <p class="vy-rozdil" data-vy-rozdil="metoda">{{ (p.rozdily.metoda if p.rozdily else '') | safe }}</p>
+    </fieldset>
+
+    <fieldset class="field vy-volba" data-vy-volba="zpusobKurzu" hidden>
+      <legend>Kurz pro přepočet cizích měn {{ stitek(vy.kurzy | stavStitek) }}</legend>
+      <div class="seg">
+        {%- for z in vy.zpusoby %}
+        <input type="radio" name="vy-kurz" id="vy-kurz-{{ z.hodnota }}" value="{{ z.hodnota }}"{% if z.vybrano %} checked{% endif %}><label for="vy-kurz-{{ z.hodnota }}">{{ z.text }}</label>
+        {%- endfor %}
+      </div>
+      <span class="hint">Zákon dovoluje denní kurz ČNB ke dni obchodu, nebo jeden jednotný kurz za celý rok. V jednom roce je nejde míchat. <span data-vy-kurzy-info></span></span>
+      <p class="vy-rozdil" data-vy-rozdil="zpusobKurzu"></p>
+    </fieldset>
+
+    <div class="field vy-volba" data-vy-volba="stablecoiny" hidden>
+      <p class="label">Stablecoiny {{ stitek(vy.stablecoiny | stavStitek) }}</p>
+      <label class="vy-check" for="vy-emt"><input type="checkbox" id="vy-emt" data-vy-emt checked><span>Stablecoiny navázané na jednu měnu ber jako elektronický peněžní token</span></label>
+      <span class="hint">{{ vy.stablecoiny.text }} {{ vy.stablecoiny.emtText }} Týká se: {{ vy.tokeny }}. <a href="{{ vy.stablecoiny.zdroj.url }}">Zdroj</a></span>
+      <p class="vy-rozdil" data-vy-rozdil="stablecoinyEmt"></p>
+      <label class="vy-check" for="vy-parita"><input type="checkbox" id="vy-parita" data-vy-parita><span>Směny za stablecoin oceň 1 : 1 k jeho měně, když ve výpisu chybí hodnota</span></label>
+      <span class="hint">{{ vy.stablecoiny.paritaText }}</span>
+    </div>
+  </section>
+</div>
+{% endmacro %}
+
+{% macro vypisy_ulozeni(p) %}
+{{ ulozeni({ id: 'vypisy', popis: p.popis or 'Uloží nahrané transakce a tvoje doplnění jen v tomhle prohlížeči. Nikam je neposíláme. Bez kliknutí se nic neukládá.' }) }}
+{% endmacro %}
+
+{% macro vypisy_data(vy) %}
+<script type="application/json" id="pravidla-dane">{{ vy.daneProStranku | json | safe }}</script>
+<script type="application/json" id="pravidla-vypisy">{{ vy.vypisy | json | safe }}</script>
+<script type="application/json" id="vypisy-ukazka">{{ { nazev: 'ukazka.csv', text: vy.csv, zdanimTo: vy.zdanimTo } | json | safe }}</script>
+{% endmacro %}
