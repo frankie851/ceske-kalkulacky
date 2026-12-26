@@ -1,0 +1,92 @@
+---
+layout: layouty/nastroj.njk
+nastroj: dac8-zrcadlo
+title: DAC8 zrcadlo
+description: Nahraj výpis z kryptoburzy a uvidíš roční součty, jaké o tobě burza pošle finančnímu úřadu podle DAC8, a co z nich plyne pro daně.
+permalink: /penize/dac8-zrcadlo/
+uvod: Nahraj výpis z burzy. Uvidíš roční součty, jaké o tobě burza pošle úřadu, a co z nich plyne pro daně.
+skripty: ['/nastroje/dac8-zrcadlo/ui.js']
+styly: ['/css/vypisy.css']
+stitkyNavic: ['Kryptoaktiva']
+---
+{%- from "komponenty/vysledky.njk" import vysledek, lepiva_lista, kontrolni_seznam -%}
+{%- from "komponenty/obsah.njk" import upozorneni -%}
+{%- from "komponenty/stitky.njk" import stitek -%}
+{%- from "komponenty/ikona.njk" import ikona -%}
+{%- from "komponenty/vypisy.njk" import vypisy_import, vypisy_ulozeni, vypisy_data -%}
+<div class="vy-stranka dz">
+  <div class="dz-stav-zakona" id="stav-zakona-pruh">
+  {% call upozorneni({ typ: dz.pruh.typ, titulek: dz.pruh.titulek }) %}
+    <p>{{ dz.pruh.kratce }}</p>
+    <p class="small">{{ dz.pruh.lhuta }} {{ dz.pruh.smernice }}</p>
+    <p class="small">Zdroj: <a href="{{ dz.pruh.zdroj.url }}">{{ dz.pruh.zdroj.nazev }}</a>. Průběh sledujeme i v přehledu <a href="{{ '/co-se-meni-2027/' | url }}">Co se mění v roce 2027</a>.</p>
+  {% endcall %}
+  </div>
+
+  {{ vypisy_import({ vy: dz.vy, rozdily: dz.rozdily }) }}
+
+  {% call vysledek({ kicker: 'Výstup A · Co uvidí úřad', nadpis: dz.hlava.nadpis, cislo: dz.hlava.cislo, popis: dz.hlava.popis, vysvetleni: dz.hlava.vysvetleni, ilustrace: 'nastroj-dac8-zrcadlo', ukazka: true }) %}
+    <div class="field dz-rok">
+      <label for="dz-rok">Rok</label>
+      <div class="input input-select"><select id="dz-rok" data-dz-rok>{% for r in dz.roky %}<option value="{{ r.hodnota }}"{% if r.vybrano %} selected{% endif %}>{{ r.text }}</option>{% endfor %}</select></div>
+    </div>
+    <div data-dz-a>{{ dz.a | safe }}</div>
+    <p class="note">{{ ikona('ikona-info') }}<span>Orientační přehled, ne daňové poradenství. Skutečné hlášení sestavuje burza a může se lišit, hlavně v korunách. Proč, je popsané níž.</span></p>
+  {% endcall %}
+
+  <section class="card" aria-labelledby="dz-b-nadpis" id="pro-me">
+    <h2 id="dz-b-nadpis">Výstup B · Co z toho plyne pro mě</h2>
+    <p class="small muted">Porovnání s podmínkami osvobození. Počítáme jen z nahraných dat a jen kryptoaktiva.</p>
+    <div data-dz-b>{{ dz.b | safe }}</div>
+  </section>
+
+  <section class="card" aria-labelledby="dz-c-nadpis" id="seznam">
+    <h2 id="dz-c-nadpis">Výstup C · Co si nachystat před přiznáním</h2>
+    {{ kontrolni_seznam({ id: 'dz-ukol', polozky: dz.seznam }) }}
+    <h3>Na co zrcadlo nevidí</h3>
+    <ul class="dz-nevidi">
+      <li>burzy, směnárny a brokeři, jejichž výpis jsi nenahrál(a)</li>
+      <li>vlastní peněženky a obchody mimo burzy (z ruky do ruky, platby kryptem)</li>
+      <li>roky a obchody, které v nahraném souboru nejsou</li>
+      <li>řádky, kterým nástroj nerozuměl (jsou vypsané v kroku 2)</li>
+      <li>co burza úřadu doopravdy pošle: zrcadlo to jen odhaduje z tvého výpisu</li>
+    </ul>
+  </section>
+
+  {{ vypisy_ulozeni({ popis: 'Uloží nahrané transakce a tvoje doplnění jen v tomhle prohlížeči. Nikam je neposíláme. Bez kliknutí se nic neukládá. Uložené výpisy si načte i Hlídač časového testu.' }) }}
+
+  <section class="card" aria-labelledby="dz-hlaseni-nadpis">
+    <h2 id="dz-hlaseni-nadpis">Co přesně burza hlásí</h2>
+    <p>{{ stitek(dz.hlaseni.stitek) }} {{ dz.hlaseni.uvod }} {{ dz.hlaseni.poznamka }}</p>
+    <ul class="dz-kategorie">
+      {%- for k in dz.hlaseni.kategorie %}
+      <li><strong>{{ k.nazev }}</strong><span>{{ k.popis }}</span><span class="small muted">{{ k.bod }} výčtu{% if not k.vZrcadle %} · v zrcadle není{% endif %}</span></li>
+      {%- endfor %}
+    </ul>
+    <p class="small muted">Zdroj: <a href="{{ dz.hlaseni.zdroj.url }}">{{ dz.hlaseni.zdroj.pravniZaklad }}</a></p>
+
+    <h3>Co úřad z hlášení nepozná</h3>
+    <ul class="dz-nevidi">
+      {%- for t in dz.nevidi.polozky %}<li>{{ t }}</li>{% endfor %}
+    </ul>
+
+    <h3>Proč se zrcadlo může lišit od hlášení burzy</h3>
+    <ul class="dz-nevidi">
+      {%- for t in dz.rozdilyHlaseni.polozky %}<li>{{ t }}</li>{% endfor %}
+    </ul>
+    <p class="small muted">Zdroj: <a href="{{ dz.rozdilyHlaseni.zdroj.url }}">{{ dz.rozdilyHlaseni.zdroj.pravniZaklad }}</a></p>
+
+    <h3>Dostaneš to i ty</h3>
+    <p>{{ stitek(dz.sdeleni.stitek) }} {{ dz.sdeleni.text }} <span class="small muted">Zdroj: <a href="{{ dz.sdeleni.zdroj.url }}">{{ dz.sdeleni.zdroj.pravniZaklad }}</a></span></p>
+
+    <h3>Koho se hlášení týká</h3>
+    <p>{{ stitek(dz.koho.stitek) }} {{ dz.koho.text }} <span class="small muted">Zdroj: <a href="{{ dz.koho.zdroj.url }}">{{ dz.koho.zdroj.pravniZaklad }}</a></span></p>
+
+    <h3>A co akcie a ETF?</h3>
+    <p>{{ stitek(dz.cennePapiry.stitek) }} {{ dz.cennePapiry.text }} <span class="small muted">Zdroj: <a href="{{ dz.cennePapiry.zdroj.url }}">{{ dz.cennePapiry.zdroj.pravniZaklad }}</a></span></p>
+    <p class="small">Kdy je prodej osvobozený, hlídá <a href="{{ '/penize/hlidac-casoveho-testu/' | url }}">Hlídač časového testu</a>. Daň z prodejů za celý rok spočítá <a href="{{ '/penize/zdanim-to/' | url }}">Zdaním to?</a>.</p>
+  </section>
+</div>
+{{ lepiva_lista({ cislo: dz.hlava.lista.cislo, popis: dz.hlava.lista.popis, cil: '#vysledek' }) }}
+{{ vypisy_data(dz.vy) }}
+<script type="application/json" id="stav-zakona">{{ dz.stavZakona | json | safe }}</script>

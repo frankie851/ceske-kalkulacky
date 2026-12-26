@@ -1,0 +1,69 @@
+---
+layout: layouty/nastroj.njk
+nastroj: hlidac-casoveho-testu
+title: Hlídač časového testu
+description: Nahraj výpis od brokera nebo z burzy a uvidíš, od kterého dne prodáš každý nákup akcií, ETF nebo krypta bez daně a kolik by stál prodej dnes.
+permalink: /penize/hlidac-casoveho-testu/
+uvod: Nahraj výpis. U každého nákupu uvidíš den, od kterého je prodej osvobozený, a vyzkoušíš si prodej nanečisto.
+skripty: ['/nastroje/hlidac-casoveho-testu/ui.js']
+styly: ['/css/vypisy.css']
+stitkyNavic: ['Akcie, ETF i krypto']
+---
+{%- from "komponenty/vysledky.njk" import vysledek, lepiva_lista, tabulka -%}
+{%- from "komponenty/obsah.njk" import upozorneni -%}
+{%- from "komponenty/stitky.njk" import stitek -%}
+{%- from "komponenty/ikona.njk" import ikona -%}
+{%- from "komponenty/vypisy.njk" import vypisy_import, vypisy_ulozeni, vypisy_data -%}
+{%- set s = hc.simulace -%}
+<div class="vy-stranka hc">
+  {% call upozorneni({ typ: 'info', titulek: 'Orientační výpočet, ne daňové poradenství. Pravidla ověřena k ' + (hc.overeno | datum) }) %}
+    <p class="small">Daňová pravidla bere hlídač z kalkulačky <a href="{{ '/penize/zdanim-to/' | url }}">Zdaním to?</a>, kde najdeš i jejich zdroje. Místa, která zákon ani úřad jasně neřeší, označujeme štítkem <strong>Nejasné</strong>.</p>
+  {% endcall %}
+
+  {{ vypisy_import({ vy: hc.vy, rozdily: hc.rozdily }) }}
+
+  {% call vysledek({ kicker: 'Tvoje nákupy a časový test', nadpis: hc.vysledek.nadpis, cislo: hc.vysledek.cislo, popis: hc.vysledek.popis, vysvetleni: hc.vysledek.vysvetleni, ilustrace: 'nastroj-hlidac', ukazka: true }) %}
+    <div data-hc-detail>{{ hc.vysledek.detail | safe }}</div>
+  {% endcall %}
+
+  <section class="card hc-simulace" aria-labelledby="hc-sim-nadpis" id="simulace">
+    <h2 id="hc-sim-nadpis">Co když prodám?</h2>
+    <p class="small muted">Vyzkoušej si prodej nanečisto. Ukážeme, které nákupy by se použily, kolik z toho je osvobozené a jaká daň vychází.</p>
+    <form data-hc-sim-form novalidate>
+      <div class="vy-map-mrizka">
+        <div class="field"><label for="hc-sim-aktivum">Co prodávám</label><div class="input input-select"><select id="hc-sim-aktivum" name="aktivum">{% for m in s.moznosti %}<option value="{{ m.hodnota }}"{% if m.vybrano %} selected{% endif %}>{{ m.text }}</option>{% endfor %}</select></div></div>
+        <div class="field"><label for="hc-sim-mnozstvi">Kolik kusů</label><div class="input"><input id="hc-sim-mnozstvi" name="mnozstvi" type="text" inputmode="decimal" autocomplete="off" value="{{ s.mnozstvi }}" aria-describedby="hc-sim-mnozstvi-napoveda"><span class="unit" aria-hidden="true">ks</span></div><span class="hint" id="hc-sim-mnozstvi-napoveda" data-hc-sim-drzeno>Předvyplněno vše, co držíš.</span></div>
+        <div class="field"><label for="hc-sim-cena">Cena za kus</label><div class="input"><input id="hc-sim-cena" name="cena" type="text" inputmode="decimal" autocomplete="off" value="{{ s.cena }}" aria-describedby="hc-sim-cena-napoveda"><span class="unit" aria-hidden="true">Kč</span></div><span class="hint" id="hc-sim-cena-napoveda" data-hc-sim-cena-napoveda>{{ s.napovedaCeny }}</span></div>
+        <div class="field"><label for="hc-sim-datum">Den prodeje</label><div class="input"><input id="hc-sim-datum" name="datum" type="date" autocomplete="off" value="{{ s.datum }}" min="{{ s.datum }}"></div></div>
+      </div>
+      <noscript><p class="small muted">Bez JavaScriptu se simulace nepřepočítá. Níže je spočítaná pro ukázková data.</p></noscript>
+    </form>
+    <div class="hc-sim-vysledek" data-hc-sim aria-live="polite">{{ s.html | safe }}</div>
+  </section>
+
+  <section class="card" aria-labelledby="hc-limit-nadpis" id="limit">
+    <h2 id="hc-limit-nadpis">Roční limit <span data-hc-rok>{{ hc.rok }}</span></h2>
+    <p class="small muted">Kolik z limitu pro osvobození malých příjmů už letos vyčerpaly prodeje v nahraných datech.</p>
+    <div data-hc-limity>{{ hc.limity | safe }}</div>
+  </section>
+
+  {{ vypisy_ulozeni({ popis: 'Uloží nahrané transakce a tvoje doplnění jen v tomhle prohlížeči. Nikam je neposíláme. Bez kliknutí se nic neukládá. Uložené výpisy si načte i DAC8 zrcadlo.' }) }}
+
+  <section class="card" aria-labelledby="hc-rozdily-nadpis">
+    <h2 id="hc-rozdily-nadpis">Akcie a krypto: kde se pravidla liší</h2>
+    {{ tabulka({ caption: 'Rozdíly v pravidlech pro cenné papíry a kryptoaktiva', sloupce: hc.rozdilyDruhu.sloupce, radky: hc.rozdilyDruhu.radky, stack: true }) }}
+    <p class="small">Co o tobě burzy pošlou úřadu, ukáže <a href="{{ '/penize/dac8-zrcadlo/' | url }}">DAC8 zrcadlo</a>.</p>
+  </section>
+
+  <section class="card" aria-labelledby="hc-postup-nadpis">
+    <h2 id="hc-postup-nadpis">Jak počítáme</h2>
+    <ol class="vy-kroky">
+      {%- for k in hc.kroky %}
+      <li>{{ stitek(k.stav) }}<span>{{ k.text }}{% if k.zdroj %} <span class="src-meta">Zdroj: <a href="{{ k.zdroj.url }}">{{ k.zdroj.pravniZaklad }}</a></span>{% endif %}</span></li>
+      {%- endfor %}
+    </ol>
+    <p class="note">{{ ikona('ikona-info') }}<span>Skutečné prodeje za celý rok si spočítej ve <a href="{{ '/penize/zdanim-to/' | url }}">Zdaním to?</a>. Hlídač hlídá data, přiznání za tebe nevyplní.</span></p>
+  </section>
+</div>
+{{ lepiva_lista({ cislo: hc.vysledek.lista.cislo, popis: hc.vysledek.lista.popis, cil: '#vysledek' }) }}
+{{ vypisy_data(hc.vy) }}

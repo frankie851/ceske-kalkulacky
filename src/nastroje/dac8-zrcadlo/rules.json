@@ -1,0 +1,92 @@
+{
+  "meta": {
+    "overeno": "2026-12-25",
+    "poznamka": "Stav zákona k DAC8 (kdo ho schválil, co mu chybí, lhůty a první hlášený rok) tu není. Je na jednom místě v src/_data/zmeny2027.json (záznam dac8) a čte ho odtud tento nástroj, Hlídač časového testu i průvodce „Co se mění v roce 2027“. Daňová pravidla (limit, časový test, sazby, kurzy) bere nástroj z kalkulačky Zdaním to?.",
+    "zdroje": [
+      { "nazev": "Vládní návrh novely zákona o mezinárodní spolupráci při správě daní (sněmovní tisk 98/0) s důvodovou zprávou", "url": "https://www.psp.cz/sqw/text/orig2.sqw?idd=267359", "poznamka": "návrh § 15zf (co burza hlásí), § 15zg (lhůta), § 15zc (sdělení uživateli), § 15k (koho se hlášení týká)" },
+      { "nazev": "Sněmovní tisk 98 – průběh projednávání", "url": "https://www.psp.cz/sqw/historie.sqw?o=10&t=98", "poznamka": "stav zákona; ověřeno 25. 12. 2026" },
+      { "nazev": "Rozdílová tabulka k návrhu (znění směrnice Rady (EU) 2023/2226 vedle českého návrhu)", "url": "https://www.psp.cz/sqw/text/orig2.sqw?idd=267367", "poznamka": "příloha VI oddíl II směrnice jen zprostředkovaně; Úřední věstník EU se nepodařilo otevřít" },
+      { "nazev": "Finanční správa – Aktuální informace k implementaci DAC8", "url": "https://financnisprava.gov.cz/cs/mezinarodni-spoluprace/mezinarodni-zdanovani-prime-dane/dac8-carf/aktualni-informace-k-implementaci-dac8", "poznamka": "stránka ze 17. 12. 2025" },
+      { "nazev": "Zákon č. 164/2013 Sb., o mezinárodní spolupráci při správě daní", "url": "https://www.zakonyprolidi.cz/cs/2013-164", "poznamka": "§ 13k: co už dnes hlásí banky a brokeři (CRS)" },
+      { "nazev": "Česká národní banka – kurzy devizového trhu", "url": "https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/", "poznamka": "kurzy pro přepočet na koruny jsou přiložené k webu, poslední den je vidět u výsledku" },
+      { "nazev": "Kalkulačka Zdaním to? – pravidla osvobození a jejich zdroje", "url": "/penize/zdanim-to/", "poznamka": "limit, časový test, sazba a kurzy se berou odtud" }
+    ],
+    "neoverenoNadpis": "Co jsme neověřili a co nástroj nepočítá",
+    "neovereno": [
+      "Znění zákona po hlasování Sněmovny (dvě technické úpravy) a znění směrnice v Úředním věstníku EU jsme nečetli přímo. Výčet hlášených údajů je z vládního návrhu a z rozdílové tabulky ke směrnici.",
+      "Zda burza hlásí částky před poplatky, nebo po nich. Zrcadlo ukazuje částky z výpisu bez poplatků.",
+      "Které stablecoiny budou burzy pro hlášení brát jako elektronické peníze. Směna za ně by se pak hlásila jako prodej za běžnou měnu.",
+      "Jak a kdy začnou hlásit burzy se sídlem mimo Evropskou unii.",
+      "Dva různé tokeny se stejnou zkratkou nástroj nerozliší, bere je jako jedno kryptoaktivum. Výpis často uvádí jen zkratku.",
+      "Přednastavené formáty výpisů (Kraken, Interactive Brokers) jsou postavené podle dokumentace a vyzkoušené jen na vymyšleném souboru. Na skutečném exportu ověřené nejsou.",
+      "Nástroj nepočítá štěpení akcií, deriváty, staking, půjčování ani dividendy. Takové řádky ukáže, ale do součtů je nebere."
+    ]
+  },
+  "hlaseni": {
+    "stav": "navrh",
+    "poznamka": "Výčet údajů podle vládního návrhu zákona. Platit začne, až zákon vyjde ve Sbírce zákonů.",
+    "zdroj": { "pravniZaklad": "návrh § 15zf odst. 1 písm. h) zákona č. 164/2013 Sb. (sněmovní tisk 98)", "url": "https://www.psp.cz/sqw/text/orig2.sqw?idd=267359", "citace": "úhrnnou hrubou zaplacenou částku, úhrn počtů jednotek tohoto kryptoaktiva a počet směnných transakcí u nabytí tohoto kryptoaktiva za peněžní prostředky vyjádřené v úřední měně" },
+    "uvod": "Burza neposílá jednotlivé obchody. Za každé kryptoaktivum pošle roční součty: částku nebo hodnotu, počet jednotek a počet transakcí.",
+    "kategorie": [
+      { "id": "nakupFiat", "nazev": "Nákupy za běžnou měnu", "kratce": "Nákupy za měnu", "popis": "Kolik se za rok celkem zaplatilo, kolik jednotek se koupilo a kolik to bylo obchodů.", "bod": "bod 2", "vZrcadle": true },
+      { "id": "prodejFiat", "nazev": "Prodeje za běžnou měnu", "kratce": "Prodeje za měnu", "popis": "Kolik se za rok celkem dostalo, kolik jednotek se prodalo a kolik to bylo obchodů.", "bod": "bod 3", "vZrcadle": true },
+      { "id": "nakupSmena", "nazev": "Získáno směnou za jiné kryptoaktivum", "kratce": "Získáno směnou", "popis": "Tržní hodnota, počet jednotek a počet směn, kterými kryptoaktivum přišlo.", "bod": "bod 4", "vZrcadle": true },
+      { "id": "prodejSmena", "nazev": "Odevzdáno směnou za jiné kryptoaktivum", "kratce": "Odevzdáno směnou", "popis": "Tržní hodnota, počet jednotek a počet směn, kterými kryptoaktivum odešlo.", "bod": "bod 5", "vZrcadle": true },
+      { "id": "prevodDovnitr", "nazev": "Převody na účet", "kratce": "Převody dovnitř", "popis": "Vklady kryptoaktiv z jiných burz a peněženek, odměny a podobné přírůstky. Burza hlásí tržní hodnotu, počet jednotek a počet převodů.", "bod": "bod 7", "vZrcadle": true },
+      { "id": "prevodVen", "nazev": "Převody z účtu", "kratce": "Převody ven", "popis": "Výběry kryptoaktiv na jiné burzy a peněženky. Burza hlásí tržní hodnotu, počet jednotek a počet převodů.", "bod": "bod 8", "vZrcadle": true },
+      { "id": "platby", "nazev": "Větší platby kryptoaktivem u obchodníka", "kratce": "Platby", "popis": "Platby za zboží a služby přes poskytovatele nad hranici, kterou návrh stanoví v amerických dolarech. Z výpisu je nepoznáme, zrcadlo je neukazuje.", "bod": "bod 6", "vZrcadle": false },
+      { "id": "prevodyMimo", "nazev": "Převody na adresy mimo burzy", "kratce": "Mimo burzy", "popis": "Z převodů ven burza zvlášť hlásí ty, které šly na adresu, u které neví, že patří jiné burze nebo bance. Typicky tvoje vlastní peněženka. Z výpisu to nepoznáme.", "bod": "bod 9", "vZrcadle": false }
+    ]
+  },
+  "rozdily": {
+    "stav": "navrh",
+    "zdroj": { "pravniZaklad": "návrh § 15zf odst. 3 až 6 zákona č. 164/2013 Sb. (sněmovní tisk 98)", "url": "https://www.psp.cz/sqw/text/orig2.sqw?idd=267359", "citace": "Jsou-li tyto částky zaplaceny ve více úředních měnách, přepočtou se na jedinou úřední měnu k okamžiku provedení oznamované transakce způsobem, který si oznamující poskytovatel služeb souvisejících s kryptoaktivy trvale určí." },
+    "polozky": [
+      "Burza hlásí částky v měně, ve které se platilo. Když se platilo ve víc měnách, přepočte je na jednu měnu svým vlastním způsobem. Koruny v zrcadle jsou přepočet kurzem ČNB, na korunu sedět nemusí.",
+      "Tržní hodnotu směn a převodů si burza určuje sama. Zrcadlo ji u směn bere z výpisu, u převodů ji neukazuje.",
+      "Burza může rok počítat v jiném časovém pásmu. Obchod těsně kolem půlnoci na Silvestra může skončit v jiném roce.",
+      "Poplatky může burza do částek zahrnout jinak než zrcadlo."
+    ]
+  },
+  "coUradNevidi": {
+    "stav": "navrh",
+    "zdroj": { "pravniZaklad": "návrh § 15zf odst. 1 zákona č. 164/2013 Sb. (sněmovní tisk 98)", "url": "https://www.psp.cz/sqw/text/orig2.sqw?idd=267359" },
+    "polozky": [
+      "za kolik se kryptoaktivum koupilo, když nákup proběhl jinde nebo dřív, než se začalo hlásit",
+      "jaký je zisk nebo ztráta",
+      "jak dlouho se kryptoaktivum drželo, tedy jestli je prodej po časovém testu",
+      "že výběr šel na tvoji vlastní peněženku nebo na tvůj účet u jiné burzy"
+    ]
+  },
+  "stablecoiny": {
+    "stav": "nejasne",
+    "poznamka": "Které stablecoiny burza za elektronické peníze označí, předem nevíme. Seznam tokenů je v src/js/vypisy/pravidla.json.",
+    "text": "Stablecoin navázaný na jednu měnu může burza brát jako elektronické peníze, a ty se jako kryptoaktivum nehlásí. Tahle tabulka by pak v hlášení nebyla.",
+    "smena": "burza je může nahlásit jako obchod za měnu, ne jako směnu",
+    "zdroj": { "pravniZaklad": "návrh § 15b odst. 1 písm. b) zákona č. 164/2013 Sb. a přílohy č. 1 bodu 9 (sněmovní tisk 98)", "url": "https://www.psp.cz/sqw/text/orig2.sqw?idd=267359", "citace": "Tento pojem zahrnuje rovněž peníze komerčních bank a elektronické peníze podle bodu 8." }
+  },
+  "sdeleniUzivateli": {
+    "stav": "navrh",
+    "text": "Burza má stejné údaje, jaké posílá úřadu, ve stejné lhůtě sdělit i tobě.",
+    "zdroj": { "pravniZaklad": "návrh § 15zc odst. 2 zákona č. 164/2013 Sb. (sněmovní tisk 98)", "url": "https://www.psp.cz/sqw/text/orig2.sqw?idd=267359" }
+  },
+  "kohoSeTyka": {
+    "stav": "navrh",
+    "text": "Hlášení se týká zákazníků, kteří jsou daňovými rezidenty Česka, jiného státu Evropské unie nebo státu, se kterým si Česko tyto údaje vyměňuje. Státy si údaje posílají mezi sebou, takže česká finanční správa dostane i data od burz z jiných zemí unie.",
+    "zdroj": { "pravniZaklad": "návrh § 15k zákona č. 164/2013 Sb. (sněmovní tisk 98)", "url": "https://www.psp.cz/sqw/text/orig2.sqw?idd=267359" }
+  },
+  "cennePapiry": {
+    "stav": "plati",
+    "text": "Akcií a ETF se DAC8 netýká. Brokeři a banky ale finančním úřadům hlásí už roky podle jiných pravidel (CRS): zůstatek účtu, hrubé dividendy a úroky a hrubé výnosy z prodeje. Cenné papíry proto zrcadlo neukazuje, v Hlídači časového testu a ve Zdaním to? s nimi počítat můžeš.",
+    "zdroj": { "pravniZaklad": "§ 13k zákona č. 164/2013 Sb.", "url": "https://www.zakonyprolidi.cz/cs/2013-164#p13k" }
+  },
+  "kontrolniSeznam": [
+    { "ukol": "Stáhni si z každé burzy výpis za celý rok a nahraj ho sem. Chybějící burza znamená chybějící řádky v zrcadle.", "typ": "doporuceny" },
+    { "ukol": "Až ti burza pošle roční přehled údajů, které hlásí úřadu, porovnej ho se zrcadlem. Rozdíly v korunách jsou běžné, rozdíly v počtu jednotek nebo obchodů dohledej.", "typ": "doporuceny", "zdroj": { "nazev": "návrh § 15zc odst. 2 zákona č. 164/2013 Sb.", "url": "https://www.psp.cz/sqw/text/orig2.sqw?idd=267359" } },
+    { "ukol": "Ke každému prodeji a směně si dohledej nákup: datum a cenu. Úřad uvidí jen příjem, náklady dokládáš ty.", "typ": "doporuceny", "zdroj": { "nazev": "§ 10 odst. 5 zákona o daních z příjmů", "url": "https://www.zakonyprolidi.cz/cs/1992-586#p10" } },
+    { "ukol": "U každého převodu ven si poznamenej, kam šel: vlastní peněženka, jiná burza, nebo platba někomu jinému.", "typ": "doporuceny" },
+    { "ukol": "U směn krypto za krypto si zapiš hodnotu v korunách ke dni směny. Směna je prodej, i když jsi koruny neviděl(a).", "typ": "doporuceny", "zdroj": { "nazev": "Informace GFŘ ke zdanění kryptoměn", "url": "https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/Info_kryptomeny_GFR.pdf" } },
+    { "ukol": "Spočítej si, jestli z prodejů vychází daň, a zkontroluj, jestli musíš podat přiznání. Pomůže kalkulačka Zdaním to?.", "typ": "doporuceny", "zdroj": { "nazev": "Zdaním to?", "url": "/penize/zdanim-to/" } },
+    { "ukol": "Výpisy z burz a doklady o nákupech si ulož mimo burzu. Burza může skončit nebo historii zkrátit.", "typ": "doporuceny" }
+  ]
+}

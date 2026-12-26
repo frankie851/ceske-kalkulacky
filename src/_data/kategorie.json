@@ -10,6 +10,8 @@
       { "text": "Chci ušetřit na daních do konce roku", "nastroj": "plan48" },
       { "text": "Vybírám penzijní fond", "nastroj": "penzijko-kompas" },
       { "text": "Prodávám akcie nebo krypto", "nastroj": "zdanim-to" },
+      { "text": "Kdy prodám bez daně?", "nastroj": "hlidac-casoveho-testu" },
+      { "text": "Co o mém kryptu uvidí úřad?", "nastroj": "dac8-zrcadlo" },
       { "text": "Kolik mi sežrala inflace?", "nastroj": "inflacni-kalkulacka" }
     ]
   },
