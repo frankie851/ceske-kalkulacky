@@ -437,3 +437,60 @@ Soubory nikam neposílej, stačí je nahrát ve svém prohlížeči.
 - Activity Statement z Interactive Brokers (CSV, anglicky): počet obchodů, data a zisk proti vlastnímu přehledu.
 - Výpis z jiné burzy nebo brokera přes průvodce. Po načtení zkontroluj tři věci: že prodeje jsou vedené jako prodeje, že počet držených kusů odpovídá skutečnosti a že příjem z prodeje je částka před poplatkem.
 - Projít obě stránky na vlastním mobilu a rozhodnout, jestli délka stránky vadí (R-20).
+
+## Stav oprav po kole 2 (2026-12-26)
+
+Opravoval jiný model než ten, který dělal kolo 2 (přesný název je v chatu). Text zadání `07-opravy-po-revizi` jsem ani tentokrát neměl, postup je stejný jako po kole 1. Verdikt **Pustit po opravách** platí dál, změnit ho může až další kolo revize.
+
+Opraveno je 6 z 8 nálezů (vysoký, všechny střední a dva nízké). Nesouhlas nemám s žádným. Zůstávají R-19 a R-20, důvod je v tabulce. Při opravách jsem našel další tři věci (R-30 až R-32). Dvě jsou opravené, třetí je kolísavý test cizí kalkulačky.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-25 | Opraveno | Jako typ průvodce navrhne sloupec, ve kterém jsou slova pro nákup a prodej, i když má neznámý název. Když člověk zvolí sloupec bez nich a jiný sloupec je má, tlačítko zůstane zamčené, dokud nevybere, který platí. Totéž u souboru, kde by podle ručně určených hodnot byly jen nákupy, nebo jen prodeje: průvodce chce potvrzení. | Vstup F v prohlížeči: navržený je sloupec „Side“, zisk 1 000 000 Kč, daň 150 000 Kč. Po přepnutí na „Type“ a volbě „MARKET = Nákup“ nejde mapování bez další volby použít. Testy „R-25“ (4 výpočtové, 1 v prohlížeči). |
+| R-26 | Opraveno | V poli „Typ transakce“ jde zvolit „Není, podle znaménka množství“ nebo „Není, podle znaménka částky“. Když ve zvoleném sloupci žádné minus není, průvodce to řekne a nepustí dál. Řádek s nulou nebo s rozporem mezi množstvím a částkou je mezi nerozpoznanými. | Vstup G v Hlídači: 2 transakce, prodáno za 150 000 Kč. Z obou znamének vychází stejná daň 18 735 Kč. Testy „R-26“ (2 výpočtové, 1 v prohlížeči). |
+| R-27 | Opraveno | Pole se jmenuje „Protihodnota celkem (částka před odečtením poplatku)“. Když je přiřazená částka i poplatek, průvodce se zeptá, jestli je poplatek v částce už započítaný, a ukáže příklad ze souboru. U odpovědi Ano si částku před poplatkem dopočítá. Poplatek v jiné měně z částky neodděluje a řádek ukáže mezi nerozpoznanými. Význam sloupce je doplněný i u vzorové šablony. | Vstup H: příjem 100 400 Kč, zisk 49 900 Kč, daň 7 485 Kč. Testy „R-27“ (5 výpočtových, 1 v prohlížeči). |
+| R-28 | Opraveno | ETP a ETN jsou cenný papír. Za krypto se bere jen druh, ve kterém kromě krypta nic dalšího není. „Crypto trust“, „Crypto tracker“, „Tokenized stock“ a podobné jsou mezi nerozpoznanými s radou, co do sloupce napsat. ETC zůstává mezi nerozpoznanými, protože je to i zkratka kryptoměny Ethereum Classic. | Vstup I: produkt i ETH mají vlastní limit, daň 0 Kč, v DAC8 zrcadle je jen ETH za 80 000 Kč. Testy „R-28“ (2 výpočtové, 1 v prohlížeči). |
+| R-15 | Opraveno | Lišta u ukázky začíná slovem „Ukázka“ a popisek je kratší: „Ukázka: úřad uvidí“ a „Ukázka: do osvobození“. | Změřeno na šířkách 360, 375, 390 a 412 px, vejde se celý. Na 320 px se v Hlídači uřízne konec, slovo „Ukázka“ je vidět. Test v prohlížeči to hlídá na 360 a 375 px. |
+| R-29 | Opraveno | Jedna měna pro celý soubor se vybírá ze seznamu. Slova „korun“ a „euro“ ve sloupci s měnou se čtou jako CZK a EUR. Nejasná měna („dolar“, „libra“, „zł“) je mezi nerozpoznanými s radou napsat zkratku. | Testy „R-29“ (2). |
+| R-19 | Neopraveno | Kolísavý test patří kalkulačce Slevy 2027 a s tímto krokem nesouvisí. Řešit zvlášť. | V běhu po opravách prošel. |
+| R-20 | Neopraveno, čeká na rozhodnutí | Rozdělení stránek do kroků je změna návrhu. Rozhodnout má David, až stránky vyzkouší na mobilu. | – |
+
+### Co se našlo při opravách
+
+| ID | Závažnost | Co bylo špatně | Stav |
+|---|---|---|---|
+| R-30 | Střední | Sloupec s delším názvem, třeba „Transakční a/nebo poplatky třetích stran“ ze vstupu G, průvodce nenavrhl jako poplatek a neřekl to. Kdo si toho nevšiml, měl výpočet bez poplatků. | Opraveno. Stačí, když je v názvu slovo poplatek nebo fee. „Celkem včetně poplatků“, „Měna poplatku“ ani „Fee rate“ se za poplatek neberou. Test „R-27: sloupec s poplatkem…“. |
+| R-31 | Nízká | Test „tentýž soubor podruhé se nenačte“ občas neprošel, i když stránka fungovala. Pomocná funkce testu čekala na hlášku, která tam zbyla z prvního nahrání. | Opraveno, funkce starou hlášku před nahráním smaže. |
+| R-32 | Nízká | Testy kalkulačky Mám EET? (`test/e2e/mam-eet.test.js`) občas neprojdou, když je počítač zatížený. Jde o stejný druh kolísání jako R-19. | Neopraveno, s tímto krokem nesouvisí. Sestavené soubory té stránky jsou před opravami a po nich stejné na bajt a samostatně test prošel 19 z 19. |
+
+### Změněná očekávání v dřívějších testech
+
+Žádný test se nevypnul ani nesmazal. Upravily se čtyři:
+
+| Test | Změna | Důvod |
+|---|---|---|
+| `dac8.test.js`: R-15 | „úřad uvidí za rok 2026 (ukázka)“ → „Ukázka: úřad uvidí“ | R-15, slovo má být na začátku |
+| `hlidac.test.js`: R-15 | „(ukázka)“ na konci → „Ukázka:“ na začátku | R-15 |
+| `vypisy.test.js`: R-15 | totéž, navíc se měří, že se popisek na 360 a 375 px vejde celý | R-15 |
+| `vypisy.test.js`: průvodce mapováním | měna se vybírá ze seznamu, dřív se psala | R-29 |
+
+Vedle toho se změnila pomocná funkce `nahraj` ve `vypisy.test.js` (R-31).
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 977 z 977, před opravami jich bylo 962 |
+| `npm run build` | v pořádku, 32 souborů |
+| Testy v prohlížeči | 229 z 229 na konečném kódu, před opravami jich bylo 225. Ve dvou dřívějších bězích, při kterých jsem počítač zatížil i jinou prací, neprošly testy z R-19, R-31 a R-32. |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, ukázka bez JavaScriptu | 31 stránek bez chyby |
+| Vstupy F až I nahrané v prohlížeči na šířce 375 px | výsledky sedí s výpočty z kola 2, stránka nepřetéká |
+| Vstupy A až E z kola 1 znovu | výsledky stejné jako po kole 1 |
+
+Nekontrolovalo se: skutečné výpisy (žádné nemám) a rychlost stránek (Lighthouse). Jestli přesně takhle vypadají výpisy konkrétních brokerů bez sloupce s typem, jsem z jejich dokumentace neověřoval.
+
+### Na co se zaměřit v kole 3
+
+- Otázka na poplatek: jestli jí člověk porozumí a odpoví správně. Špatná odpověď posune příjem i zisk o výši poplatku.
+- Výpis, ve kterém jsou vedle obchodů i vklady a výběry a směr je jen u obchodů. Vklady a výběry pak nemají typ a skončí mezi nerozpoznanými.
+- Kolo 3 má dělat jiný model než ten, který opravoval, a v nové session.

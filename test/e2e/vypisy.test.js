@@ -37,6 +37,8 @@ function soubor(nazev, obsah) {
 
 /** Nahraje soubory přes pole pro výběr a počká na přepočet. */
 async function nahraj(page, ...cesty) {
+  // Hláška z předchozího nahrání by čekání ukončila dřív, než se nový soubor zpracuje.
+  await page.$eval('[data-vy-oznameni]', (e) => { e.textContent = ''; });
   const vstup = await page.$('#vy-soubor');
   await vstup.uploadFile(...cesty);
   await page.waitForFunction(() => /Načteno|sešit Excelu|prázdný|nepodařilo/.test(document.querySelector('[data-vy-oznameni]').textContent), { timeout: 10000 });
@@ -156,7 +158,8 @@ test('průvodce mapováním: neznámý formát se zeptá na sloupce a po potvrze
   await page.select(`${pruvodce} [data-map-sloupec="aktivum"]`, 'Coin');
   await page.select(`${pruvodce} [data-map-sloupec="mnozstvi"]`, 'Kolik');
   await page.select(`${pruvodce} [data-map-sloupec="protihodnota"]`, 'Zaplaceno');
-  await vypln(page, `${pruvodce} [data-map-pevne="mena"]`, 'CZK');
+  // Měna se vybírá ze seznamu, psané „korun“ by nástroj vzal jako neznámé krypto (revize R-29)
+  await page.select(`${pruvodce} [data-map-pevne="mena"]`, 'CZK');
   // BUY a SELL pozná sám, XQZ je potřeba určit
   assert.match(await text(page, `${pruvodce} .vy-map-chyby`), /XQZ/);
   await page.select(`${pruvodce} [data-map-typ="XQZ"]`, 'odmena');
@@ -441,14 +444,98 @@ test('R-03: akcie a krypto DASH jdou v simulaci vybrat zvlášť', async () => {
   await page.close();
 });
 
-test('R-15: spodní lišta říká „ukázka“, dokud není nahraný vlastní soubor', async () => {
+test('R-15: spodní lišta říká „ukázka“, dokud není nahraný vlastní soubor, a na mobilu se neuřízne', async () => {
   for (const cesta of [HLIDAC, ZRCADLO]) {
     const { page } = await otevri(cesta, { sirka: 375, vyska: 800 });
-    assert.match(await text(page, '[data-lista-popis]'), /\(ukázka\)/);
+    assert.match(await text(page, '[data-lista-popis]'), /^Ukázka: /);
+    for (const width of [360, 375]) {
+      await page.setViewport({ width, height: 800 });
+      assert.ok(await page.$eval('[data-lista-popis]', (e) => e.scrollWidth <= e.clientWidth), `${cesta} ${width} px: popisek se vejde celý`);
+    }
     await nahraj(page, soubor(`lista-${cesta.split('/')[1]}.csv`, `${H}2026-01-10;nakup;krypto;BTC;0,01;20000;CZK;;;;;Burza X;\n`));
     assert.doesNotMatch(await text(page, '[data-lista-popis]'), /ukázka/);
     await page.close();
   }
+});
+
+/** Je tlačítko průvodce zamčené? */
+const zamcene = (page) => page.$eval('[data-akce="pouzit-mapovani"]', (e) => e.disabled);
+async function pouzijMapovani(page) {
+  await page.click('[data-akce="pouzit-mapovani"]');
+  await page.waitForFunction(() => /Vlastní mapování sloupců/.test(document.querySelector('[data-vy-soubory]').textContent));
+}
+
+test('R-25: směr obchodu ve sloupci „Side“: průvodce ho navrhne a špatný sloupec nepustí bez volby', async () => {
+  const { page, chyby } = await otevri(ZRCADLO, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('side.csv', 'Date,Pair,Asset,Type,Side,Quantity,Total,Currency,Status\n'
+    + '2025-02-01 10:00:00,BTC/CZK,BTC,MARKET,BUY,1,1000000,CZK,FILLED\n2026-02-01 10:00:00,BTC/CZK,BTC,MARKET,SELL,1,2000000,CZK,FILLED\n'));
+  await page.select('[data-map-pevne="druh"]', 'kryptoaktivum');
+  assert.equal(await page.$eval('[data-map-sloupec="typ"]', (e) => e.value), 'Side');
+  assert.equal(await zamcene(page), false);
+  // Kdo přepne na „Type“ a řekne, že MARKET je nákup, musí nejdřív rozhodnout, který sloupec platí
+  await page.select('[data-map-sloupec="typ"]', 'Type');
+  await page.select('[data-map-typ="MARKET"]', 'nakup');
+  assert.match(await text(page, '.vy-map-chyby'), /Ve sloupci „Type“ není napsané, jestli jde o nákup, nebo prodej/);
+  assert.equal(await zamcene(page), true);
+  await page.select('[data-map-smer]', 'Type');
+  assert.equal(await zamcene(page), false);
+  await page.select('[data-map-smer]', 'Side');
+  assert.equal(await page.$eval('[data-map-sloupec="typ"]', (e) => e.value), 'Side');
+  assert.equal(await page.$('[data-map-smer]'), null);
+  assert.equal(await pretek(page), 0);
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-dz-b]'), /zisk z nich 1 000 000 Kč a orientační daň 150 000 Kč/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-26: výpis bez sloupce s typem se načte podle znaménka', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('bez-typu.csv', 'Datum,Produkt,ISIN,Počet,Cena,,Poplatky,,Celkem,\n'
+    + '15-01-2025,ETF SVET,IE00BK5BQT80,10,100.00,EUR,-50.00,CZK,-25050.00,CZK\n10-06-2026,ETF SVET,IE00BK5BQT80,-10,600.00,EUR,-50.00,CZK,149950.00,CZK\n'));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  await page.select('[data-map-pevne="mena"]', 'CZK');
+  assert.match(await text(page, '.vy-map-chyby'), /Typ transakce\. Když ve výpisu není, zvol tam, že se nákup a prodej pozná podle znaménka/);
+  await page.select('[data-map-sloupec="typ"]', ' znamenko-mnozstvi');
+  assert.match(await text(page, '[data-map="0"]'), /Řádek se záporným množstvím je prodej, s kladným nákup/);
+  assert.equal(await zamcene(page), true, 'zbývá otázka na poplatek');
+  await page.select('[data-map-volba="poplatekVCastce"]', 'ano');
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-vy-soubory]'), /2 řádky: 2 transakce/);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 150 000 Kč/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-27: „Celkem“ po odečtení poplatku: průvodce se zeptá a příjem počítá před poplatkem', async () => {
+  const { page, chyby } = await otevri(ZRCADLO, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('celkem.csv', 'Datum;Typ;Aktivum;Mnozstvi;Celkem;Mena;Poplatek\n2025-01-10;BUY;ETH;1;50000;CZK;0\n2026-03-10;SELL;ETH;1;99900;CZK;500\n'));
+  await page.select('[data-map-pevne="druh"]', 'kryptoaktivum');
+  assert.match(await text(page, '[data-map="0"]'), /Když ti přišlo 99 900, zvol Ano\. Když ti přišlo 99 400, zvol Ne\./);
+  assert.equal(await zamcene(page), true);
+  await page.select('[data-map-volba="poplatekVCastce"]', 'ano');
+  assert.equal(await zamcene(page), false);
+  // jiný sloupec s částkou = odpověď už neplatí
+  await page.select('[data-map-sloupec="protihodnota"]', 'Mnozstvi');
+  await page.select('[data-map-sloupec="protihodnota"]', 'Celkem');
+  assert.equal(await zamcene(page), true);
+  await page.select('[data-map-volba="poplatekVCastce"]', 'ano');
+  await pouzijMapovani(page);
+  assert.equal(await text(page, '[data-vysledek-cislo]'), '100 400 Kč');
+  assert.match(await text(page, '[data-dz-b]'), /zisk z nich 49 900 Kč a orientační daň 7 485 Kč/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-28: Crypto ETP má vlastní limit a do DAC8 zrcadla nepatří', async () => {
+  const { page } = await otevri(ZRCADLO);
+  await nahraj(page, soubor('etp.csv', `${H}`
+    + '2025-01-01;nakup;Crypto ETP;BTCE;10;70000;CZK;;;;;XTB;\n2026-02-01;prodej;Crypto ETP;BTCE;10;90000;CZK;;;;;XTB;\n'
+    + '2025-01-01;nakup;krypto;ETH;1;50000;CZK;;;;;A;\n2026-02-01;prodej;krypto;ETH;1;80000;CZK;;;;;A;\n'));
+  assert.equal(await text(page, '[data-vysledek-cislo]'), '80 000 Kč');
+  assert.match(await text(page, '[data-dz-b]'), /Vejdeš se do ročního limitu/);
+  assert.doesNotMatch(await text(page, '[data-dz-a]'), /BTCE/);
+  await page.close();
 });
 
 test('R-22: ručně psaná cena „150.000“ je 150 tisíc a dvojznačné množství „1.250“ se nehádá', async () => {

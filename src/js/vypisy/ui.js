@@ -3,9 +3,9 @@
 // Soubory se čtou jen v prohlížeči (File API). Nic se nikam neposílá a nic se neukládá,
 // dokud uživatel neklikne na „Uložit v tomto prohlížeči“ (src/js/uloziste.js).
 import { dekodujSoubor } from './csv.js';
-import { nactiSoubor, navrhniTyp, pripravMapovani } from './formaty.js';
+import { nactiSoubor, typySloupce, pripravMapovani } from './formaty.js';
 import { vychoziStav, spocitej, pripravKurzy, zkontrolujRucniNakup, ciziMeny } from './jadro.js';
-import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml } from './vystup-import.js';
+import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml, TYP_ZE_ZNAMENKA } from './vystup-import.js';
 import { prectiKusy, dnes } from './hodnoty.js';
 import { prectiCislo } from '../cislo-vstup.js';
 import { datum } from '../format.js';
@@ -242,21 +242,29 @@ export function spustVypisy({ priZmene }) {
       const s = stav.soubory[Number(sekce.dataset.map)];
       const n = s?.vysledek?.navrh;
       if (!n) return;
+      const nastavTyp = (sloupec) => {
+        n.typZeZnamenka = TYP_ZE_ZNAMENKA[sloupec]?.pole ?? null;
+        n.sloupce.typ = n.typZeZnamenka ? null : sloupec || null;
+        n.typy = typySloupce(s.vysledek.tabulka, n.sloupce.typ);
+        n.znamenka = {};
+        n.typPotvrzen = null;
+      };
       if ('mapHlavicka' in d) {
         // Jiný řádek s názvy = jiné sloupce i typy, návrh se proto dělá znovu.
         s.vysledek = pripravMapovani(s.text, Number(t.value));
-      } else if (d.mapSloupec) {
+      } else if (d.mapSloupec === 'typ') nastavTyp(t.value);
+      else if (d.mapSloupec) {
         n.sloupce[d.mapSloupec] = t.value || null;
-        if (d.mapSloupec === 'typ') {
-          const i = s.vysledek.tabulka.hlavicka.indexOf(t.value);
-          const hodnoty = i < 0 ? [] : [...new Set(s.vysledek.tabulka.radky.map((r) => (r.bunky[i] ?? '').trim()).filter(Boolean))];
-          n.typy = Object.fromEntries(hodnoty.map((h) => [h, navrhniTyp(h)]));
-          n.znamenka = {};
-        }
+        // Jiná částka nebo jiný poplatek = jiná otázka, jestli je jedno započítané v druhém.
+        if (d.mapSloupec === 'protihodnota' || d.mapSloupec === 'poplatek') n.poplatekVCastce = null;
+      } else if ('mapSmer' in d) {
+        if (t.value && t.value !== n.sloupce.typ) nastavTyp(t.value);
+        else n.typPotvrzen = t.value || null;
       } else if (d.mapPevne) n.pevne[d.mapPevne] = t.value.trim() || null;
       else if (d.mapTyp != null) {
         n.typy[d.mapTyp] = t.value || null;
         if (n.znamenka) delete n.znamenka[d.mapTyp]; // jiný typ = jiná otázka na minus
+        n.typPotvrzen = null;
       } else if (d.mapZnamenko != null) (n.znamenka ??= {})[d.mapZnamenko] = t.value || null;
       else if (d.mapVolba) n[d.mapVolba] = t.value;
       prepocitej();

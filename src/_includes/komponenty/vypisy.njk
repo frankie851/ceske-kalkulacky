@@ -46,7 +46,7 @@
       <p>Nahraj ho. Zeptáme se, který sloupec je datum, typ, aktivum, množství a cena. Řádky, kterým nerozumíme, ti ukážeme.</p>
       <h3>Vzorová šablona</h3>
       <p>Když výpis nemáš nebo je nepoužitelný, přepiš obchody do naší šablony. <a href="{{ '/js/vypisy/vzory/sablona.csv' | url }}" download="spocitano-sablona.csv">Stáhnout vzorovou šablonu (CSV)</a></p>
-      <p class="small muted">Sloupce: {{ vy.sloupce }}. Typy: {{ vy.typy }}. U směny krypto za krypto je „aktivum“ to, co odevzdáváš, „protihodnota“ a „mena“ to, co dostáváš, a „hodnota“ je cena směny v korunách nebo jiné měně.</p>
+      <p class="small muted">Sloupce: {{ vy.sloupce }}. Typy: {{ vy.typy }}. „Protihodnota“ je částka obchodu před odečtením poplatku, poplatek patří do svého sloupce. U směny krypto za krypto je „aktivum“ to, co odevzdáváš, „protihodnota“ a „mena“ to, co dostáváš, a „hodnota“ je cena směny v korunách nebo jiné měně.</p>
       <h3>Co nástroj nepočítá</h3>
       <ul>
         {%- for m in vy.mimoRozsah %}<li>{{ m }}</li>{% endfor %}

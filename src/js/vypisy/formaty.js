@@ -8,7 +8,7 @@
 //                  směna běžných měn, přehledové části výpisu), také s důvodem.
 import { rozdelCsv, detekujOddelovac, nactiTabulku, radekJakoObjekt } from './csv.js';
 import { prectiCislo, prectiCas, odhadniDesetinnou, odhadniPoradiData, jeDvojznacneCislo, dnes } from './hodnoty.js';
-import { novaTransakce, normalizujKod, jeFiat, TYPY } from './transakce.js';
+import { novaTransakce, normalizujKod, prectiMenu, jeFiat, TYPY, KRYPTO_MENY } from './transakce.js';
 import { datum as datumText } from '../format.js';
 
 /* ================= Pomůcky ================= */
@@ -29,7 +29,7 @@ export const POLE = Object.freeze({
   typ: { nazev: 'Typ transakce', povinne: true },
   aktivum: { nazev: 'Aktivum (co se kupovalo nebo prodávalo)', povinne: true },
   mnozstvi: { nazev: 'Množství (počet kusů)', povinne: true },
-  protihodnota: { nazev: 'Protihodnota celkem (kolik se zaplatilo nebo dostalo)', povinne: false },
+  protihodnota: { nazev: 'Protihodnota celkem (částka před odečtením poplatku)', povinne: false },
   cenaZaKus: { nazev: 'Cena za kus (když chybí protihodnota celkem)', povinne: false },
   mena: { nazev: 'Měna protihodnoty', povinne: false, pevne: true },
   poplatek: { nazev: 'Poplatek', povinne: false },
@@ -50,7 +50,7 @@ const SABLONA_NA_POLE = { mena_poplatku: 'menaPoplatku', mena_hodnoty: 'menaHodn
 /** Jak se názvy sloupců v cizích výpisech obvykle jmenují (jen návrh, uživatel ho potvrzuje). */
 const SYNONYMA = {
   datum: ['datum', 'datum a cas', 'cas', 'date', 'time', 'timestamp', 'date utc', 'utc time', 'time utc', 'date time', 'datetime', 'created', 'created at', 'trade date'],
-  typ: ['typ', 'typ transakce', 'type', 'transaction type', 'action', 'operation', 'side', 'operace', 'smer'],
+  typ: ['typ', 'typ transakce', 'type', 'transaction type', 'action', 'operation', 'side', 'operace', 'smer', 'direction', 'buy sell', 'nakup prodej', 'typ obchodu', 'typ operace', 'trade type'],
   aktivum: ['aktivum', 'asset', 'coin', 'ticker', 'symbol', 'kryptomena', 'instrument', 'mena aktiva', 'mena castky', 'amount currency', 'isin'],
   mnozstvi: ['mnozstvi', 'quantity', 'quantity transacted', 'amount', 'no of shares', 'shares', 'pocet', 'pocet kusu', 'objem', 'volume', 'units', 'castka', 'change', 'executed', 'vol'],
   protihodnota: ['protihodnota', 'subtotal', 'total', 'celkem', 'value', 'proceeds', 'cost', 'hodnota obchodu', 'gross amount'],
@@ -74,8 +74,8 @@ const TYPY_PODLE_SLOV = [
   ['prevod-ven', /prevod ven|\bsend\b|transfer out|odeslan/],
   ['vyber', /withdraw|vyber/],
   ['vklad', /deposit|vklad|receive|transfer in|prijat/],
-  ['nakup', /buy|nakup|koupe|purchase|\bbought\b/],
-  ['prodej', /sell|prodej|\bsale\b|\bsold\b/],
+  ['nakup', /buy|nakup|nakoup|koup|purchase|\bbought\b/],
+  ['prodej', /sell|proda|prodej|\bsale\b|\bsold\b/],
 ];
 
 /** Návrh typu pro hodnotu ze sloupce typu, nebo null. */
@@ -88,7 +88,12 @@ export function navrhniTyp(hodnota) {
   return null;
 }
 
-const DRUHY_PODLE_SLOV = [['cenny-papir', /cenn|akci|etf|stock|share|equity|fond|fund|podilov|securit|^cp$/], ['kryptoaktivum', /krypto|crypto|coin|token/]];
+// Burzovní produkt na krypto (Crypto ETP, ETN) je cenný papír obchodovaný na burze, ne kryptoaktivum. Samotné
+// „ETC“ nepoznáme: může to být burzovní produkt i zkratka Ethereum Classic.
+const CENNY_PAPIR = /cenn|akci|etf|\bet[pn]s?\b|exchange traded (product|note|fund)|stock|share|equity|fond|fund|podilov|securit|^cp$/;
+// Krypto jen tehdy, když tam kromě krypta nic dalšího není: „Crypto trust“ nebo „Crypto tracker“ může být cenný papír.
+const KRYPTO = /krypto|crypto|coin|token/;
+const SLOVO_KRYPTA = /^(krypto\w*|crypto\w*|\w*coins?|tokens?|aktiv\w*|assets?|men[ay]|currenc(y|ies)|digital\w*|virtual\w*|spot|a|and|or|nebo)$/;
 // Dluhopisy a deriváty nástroj nepočítá, i když mají v názvu „akcie“ nebo „crypto“ (Stock option, Crypto CFD).
 const DRUHY_MIMO = /dluhopis|bond|opce|option|future|cfd|warrant|derivat|certifik|forex/;
 
@@ -96,8 +101,36 @@ const DRUHY_MIMO = /dluhopis|bond|opce|option|future|cfd|warrant|derivat|certifi
 function prectiDruh(hodnota) {
   const k = klic(hodnota);
   if (DRUHY_MIMO.test(k)) return null;
-  for (const [druh, vzor] of DRUHY_PODLE_SLOV) if (vzor.test(k)) return druh;
-  return null;
+  if (CENNY_PAPIR.test(k)) return /token/.test(k) ? null : 'cenny-papir'; // „tokenizovaná akcie“ je obojí
+  return KRYPTO.test(k) && k.split(' ').every((s) => SLOVO_KRYPTA.test(s)) ? 'kryptoaktivum' : null;
+}
+
+/* ---------- Který sloupec říká, jestli jde o nákup, nebo prodej ---------- */
+
+const jeSmer = (typ) => typ === 'nakup' || typ === 'prodej';
+const NEJVIC_HODNOT = 20; // sloupec s víc různými texty je popis, ne typ
+
+/** Různé neprázdné hodnoty jednoho sloupce v pořadí, v jakém v souboru jsou. */
+function hodnotySloupce(hlavicka, radky, sloupec) {
+  const i = sloupec ? hlavicka.indexOf(sloupec) : -1;
+  return i < 0 ? [] : [...new Set(radky.map((r) => (r.bunky[i] ?? '').trim()).filter(Boolean))];
+}
+
+/** Návrh, co znamenají hodnoty ve sloupci s typem: { hodnota: typ | null }. */
+export const typySloupce = (tabulka, sloupec) => Object.fromEntries(hodnotySloupce(tabulka.hlavicka, tabulka.radky, sloupec).map((h) => [h, navrhniTyp(h)]));
+
+/**
+ * Sloupce, ve kterých je slovy napsaný nákup nebo prodej (BUY, SELL, nákup, prodej). U sloupců s neznámým názvem
+ * musí být typem transakce každá hodnota a nákup nebo prodej musí být první slovo, jinak by se chytil název akcie „Best Buy“.
+ */
+const ZACINA_SMEREM = /^(buy|bought|purchase|sell|sold|sale|nakup|nakoup|koup|prodej|proda)/;
+function sloupceSeSmerem(hlavicka, radky) {
+  return [...new Set(hlavicka)].filter((h) => {
+    if (h === '') return false;
+    const hodnoty = hodnotySloupce(hlavicka, radky, h);
+    if (hodnoty.length > NEJVIC_HODNOT || !hodnoty.some((x) => jeSmer(navrhniTyp(x)))) return false;
+    return SYNONYMA.typ.includes(klic(h)) || hodnoty.every((x) => { const typ = navrhniTyp(x); return typ && (!jeSmer(typ) || ZACINA_SMEREM.test(klic(x))); });
+  });
 }
 
 const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
@@ -118,22 +151,35 @@ export function navrhniMapovani(hlavicka, radky = []) {
   const pouzite = new Set();
   const jeSablona = SABLONA_HLAVICKA.filter((s) => ['datum', 'typ', 'aktivum', 'mnozstvi'].includes(s)).every((s) => klice.includes(klic(s)))
     && klice.includes('protihodnota');
+  const seSmerem = sloupceSeSmerem(hlavicka, radky);
+  const jinePole = (h) => Object.entries(SYNONYMA).some(([pole, slova]) => pole !== 'typ' && slova.includes(klic(h)));
   for (const pole of Object.keys(POLE)) {
     sloupce[pole] = null;
+    // Druh pokynu (MARKET, LIMIT) a směr obchodu (BUY, SELL) bývají ve dvou sloupcích. Typ je ten, kde je nákup a prodej.
+    const smer = pole === 'typ' && (SYNONYMA.typ.map((syn) => seSmerem.find((h) => klic(h) === syn)).find(Boolean) ?? seSmerem.find((h) => !jinePole(h)));
+    if (smer) { sloupce.typ = smer; pouzite.add(hlavicka.indexOf(smer)); continue; }
     for (const syn of SYNONYMA[pole]) {
       const i = klice.findIndex((k, j) => k === syn && !pouzite.has(j));
       if (i >= 0) { sloupce[pole] = hlavicka[i]; pouzite.add(i); break; }
     }
   }
+  if (!sloupce.poplatek) {
+    // Názvy poplatků bývají dlouhé („Transakční a/nebo poplatky třetích stran“), stačí v nich slovo poplatek.
+    // „Celkem včetně poplatků“, „Měna poplatku“ nebo „Sazba poplatku“ poplatek nejsou.
+    const jineNez = /\b(mena|currency|coin|asset|total|celkem|castka|amount|value|incl\w*|excl\w*|vcetne|bez|po|pred|net\w*|gross|after|before|rate|sazba|percent\w*|procent\w*|typ|type)\b/;
+    const i = klice.findIndex((k, j) => !pouzite.has(j) && /\b(poplat\w+|fees?|commissions?)\b/.test(k) && !jineNez.test(k));
+    if (i >= 0) { sloupce.poplatek = hlavicka[i]; pouzite.add(i); }
+  }
   const sloupec = (nazev) => { const i = hlavicka.indexOf(nazev); return i < 0 ? [] : radky.map((r) => r.bunky[i] ?? ''); };
-  const typy = {};
-  if (sloupce.typ) for (const h of new Set(sloupec(sloupce.typ).map((x) => x.trim()).filter(Boolean))) typy[h] = navrhniTyp(h);
   const cisla = CISELNA_POLE.flatMap((p) => (sloupce[p] ? sloupec(sloupce[p]) : []));
   return {
     sloupce,
     // Druh se nepředvoluje: špatný druh znamená špatný limit, proto ho musí vybrat uživatel.
     pevne: { mena: null, menaPoplatku: null, menaHodnoty: null, druh: null, platforma: null },
-    typy,
+    typy: typySloupce({ hlavicka, radky }, sloupce.typ),
+    typZeZnamenka: null, // 'mnozstvi' | 'protihodnota': typ ve výpisu není, nákup a prodej se pozná podle znaménka
+    typPotvrzen: null, // název sloupce s typem, u kterého uživatel potvrdil, že směr obchodu opravdu říká (viz otazkaNaSmer)
+    poplatekVCastce: null, // 'ano' | 'ne': je poplatek už započítaný v protihodnotě (viz otazkaNaPoplatek)
     znamenka: {}, // hodnota ze sloupce typu → co znamená minus: 'smer' | 'storno' (viz smisenaZnamenka)
     desetinna: odhadniDesetinnou(cisla) ?? 'auto',
     poradiData: (sloupce.datum && odhadniPoradiData(sloupec(sloupce.datum))) || 'auto',
@@ -277,6 +323,70 @@ function typSeZnamenkem(typ, typText, { mnozstvi, protihodnota }, smisene, odpov
   return { typ };
 }
 
+/** Čísla z jednoho sloupce podle mapování (nečitelná a prázdná vynechá). */
+function cislaSloupce(tabulka, mapovani, pole) {
+  const i = mapovani.sloupce[pole] ? tabulka.hlavicka.indexOf(mapovani.sloupce[pole]) : -1;
+  if (i < 0) return [];
+  const desetinna = znackySloupcu(tabulka, mapovani)[pole];
+  return tabulka.radky.map((r) => prectiCislo(r.bunky[i], { desetinna })).filter((n) => n != null && !Number.isNaN(n));
+}
+const maMinus = (tabulka, mapovani, pole) => cislaSloupce(tabulka, mapovani, pole).some((n) => n < 0);
+
+/**
+ * Musí se průvodce zeptat, jestli zvolený sloupec typu opravdu říká, co je nákup a co prodej?
+ * Ano, když (1) ve zvoleném sloupci takové slovo není a v jiném ano (Type = MARKET, Side = BUY/SELL), nebo
+ * (2) směr určil jen uživatel a všechny obchody by šly stejným směrem („MARKET“ = nákup, prodej nikde).
+ * @returns {null | { sloupec: string, jine: Array<{ sloupec: string, hodnoty: string[] }>, smer: 'nakup'|'prodej'|null }}
+ */
+export function otazkaNaSmer(tabulka, mapovani) {
+  const { sloupce, typy = {}, znamenka = {} } = mapovani;
+  if (!sloupce.typ || mapovani.typZeZnamenka) return null;
+  const hodnoty = Object.keys(typy);
+  if (hodnoty.some((h) => jeSmer(navrhniTyp(h)))) return null;
+  const jina = new Set(Object.entries(sloupce).filter(([pole]) => pole !== 'poznamka').map(([, s]) => s));
+  const jine = sloupceSeSmerem(tabulka.hlavicka, tabulka.radky).filter((h) => !jina.has(h))
+    .map((h) => ({ sloupec: h, hodnoty: hodnotySloupce(tabulka.hlavicka, tabulka.radky, h) }));
+  const podleZnamenka = smisenaZnamenka(tabulka, mapovani);
+  const smery = new Set(hodnoty.flatMap((h) => {
+    if (!jeSmer(typy[h])) return [];
+    return podleZnamenka[h] && znamenka[h] === 'smer' ? ['nakup', 'prodej'] : [typy[h]];
+  }));
+  const smer = smery.size === 1 ? [...smery][0] : null;
+  // Dokud je otevřená otázka na minus, nejde říct, že jsou všechny obchody stejným směrem.
+  const cekaNaMinus = hodnoty.some((h) => jeSmer(typy[h]) && podleZnamenka[h] && !znamenka[h]);
+  return jine.length || (smer && !cekaNaMinus) ? { sloupec: sloupce.typ, jine, smer } : null;
+}
+
+/**
+ * Musí se průvodce zeptat, jestli je poplatek už započítaný v protihodnotě? Sloupec „Celkem“ bývá před poplatkem
+ * i po něm a z názvu to nejde poznat. Naše šablona to má dané (před poplatkem), tam se neptáme.
+ * @returns {null | { sloupec: string, radek: number, typ: string|null, castka: number, poplatek: number }} příklad ze souboru
+ */
+export function otazkaNaPoplatek(tabulka, mapovani) {
+  const { sloupce, pevne = {}, typy = {}, znamenka = {}, typZeZnamenka } = mapovani;
+  if (!sloupce.protihodnota || !sloupce.poplatek || (mapovani.jeSablona && klic(sloupce.protihodnota) === 'protihodnota')) return null;
+  const znacky = znackySloupcu(tabulka, mapovani);
+  const smisene = smisenaZnamenka(tabulka, mapovani);
+  const priklady = [];
+  for (const r of tabulka.radky) {
+    const o = radekJakoObjekt(tabulka.hlavicka, r.bunky);
+    const h = (pole) => (sloupce[pole] ? (o[sloupce[pole]] ?? '') : '');
+    const castka = prectiCislo(h('protihodnota'), { desetinna: znacky.protihodnota });
+    const poplatek = prectiCislo(h('poplatek'), { desetinna: znacky.poplatek });
+    if (!castka || !poplatek) continue; // prázdné, nula nebo nečitelné
+    const mena = h('mena') || pevne.mena || '';
+    if (prectiMenu(h('menaPoplatku') || pevne.menaPoplatku || mena) !== prectiMenu(mena)) continue;
+    const mnozstvi = prectiCislo(h('mnozstvi'), { desetinna: znacky.mnozstvi });
+    const text = h('typ');
+    let typ = typy[text] ?? null;
+    if (typZeZnamenka) typ = (typZeZnamenka === 'mnozstvi') === ((typZeZnamenka === 'mnozstvi' ? mnozstvi : castka) < 0) ? 'prodej' : 'nakup';
+    else if (TYPY[typ] && smisene[text]) typ = znamenka[text] ? typSeZnamenkem(typ, text, { mnozstvi, protihodnota: castka }, smisene[text], znamenka[text]).typ ?? null : null;
+    if (typ && !jeSmer(typ) && typ !== 'smena') continue;
+    priklady.push({ sloupec: sloupce.protihodnota, radek: r.cislo, typ, castka: Math.abs(castka), poplatek: Math.abs(poplatek) });
+  }
+  return priklady.find((p) => p.typ === 'prodej') ?? priklady[0] ?? null;
+}
+
 /**
  * Co v mapování ještě chybí, aby šel soubor převést (texty pro uživatele).
  * @param {object} mapovani
@@ -292,15 +402,41 @@ export function chybyMapovani(mapovani, tabulka = null) {
   if (data.length) {
     chyby.push(`U dat jako ${data.map((h) => `„${h}“`).join(', ')} nejde poznat, jestli je první den, nebo měsíc. Vyber dole pořadí v datu.`);
   }
-  for (const [pole, def] of Object.entries(POLE)) if (def.povinne && !mapovani.sloupce[pole]) chyby.push(`Vyber sloupec pro: ${def.nazev}.`);
+  for (const [pole, def] of Object.entries(POLE)) {
+    if (!def.povinne || mapovani.sloupce[pole] || (pole === 'typ' && mapovani.typZeZnamenka)) continue;
+    chyby.push(`Vyber sloupec pro: ${def.nazev}.${pole === 'typ' ? ' Když ve výpisu není, zvol tam, že se nákup a prodej pozná podle znaménka. Nebo si do souboru doplň sloupec „typ“ se slovy nákup a prodej.' : ''}`);
+  }
+  if (tabulka && mapovani.typZeZnamenka) {
+    const pole = mapovani.typZeZnamenka;
+    const slovem = sloupceSeSmerem(tabulka.hlavicka, tabulka.radky).find((h) => !Object.values(mapovani.sloupce).includes(h));
+    if (slovem) chyby.push(`Nákup a prodej je ve sloupci „${slovem}“ napsaný slovem. Vyber ho jako typ transakce.`);
+    else if (!mapovani.sloupce[pole]) { if (pole === 'protihodnota') chyby.push('Vyber sloupec s částkou, podle které se má nákup a prodej poznat.'); }
+    else if (!maMinus(tabulka, mapovani, pole)) {
+      chyby.push(`Ve sloupci „${mapovani.sloupce[pole]}“ není žádné minus, nákup a prodej podle něj nepoznáme. Zkus znaménko ${pole === 'mnozstvi' ? 'částky' : 'množství'}, nebo si do souboru doplň sloupec „typ“ se slovy nákup a prodej.`);
+    }
+  }
   if (!mapovani.sloupce.mena && !mapovani.pevne.mena && (mapovani.sloupce.protihodnota || mapovani.sloupce.cenaZaKus)) {
-    chyby.push('Vyber sloupec s měnou protihodnoty, nebo napiš jednu měnu pro celý soubor.');
+    chyby.push('Vyber sloupec s měnou protihodnoty, nebo jednu měnu pro celý soubor.');
+  }
+  for (const pole of ['mena', 'menaPoplatku', 'menaHodnoty']) {
+    const kod = mapovani.pevne[pole];
+    if (kod && !jeFiat(prectiMenu(kod)) && !KRYPTO_MENY.includes(prectiMenu(kod))) chyby.push(`Měnu „${kod}“ neznáme. Vyber ji ze seznamu, například CZK nebo EUR.`);
   }
   if (!mapovani.sloupce.druh && !mapovani.pevne.druh) chyby.push('Vyber, jestli jsou v souboru kryptoaktiva, nebo cenné papíry. Každý druh má vlastní limit.');
   const bezTypu = Object.entries(mapovani.typy).filter(([, t]) => !t).map(([h]) => h);
   if (bezTypu.length) chyby.push(`Urči, co znamená: ${bezTypu.map((h) => `„${h}“`).join(', ')}.`);
   const bezZnamenka = tabulka ? otazkyNaZnamenko(tabulka, mapovani).filter((o) => !mapovani.znamenka?.[o.text]).map((o) => `„${o.text}“`) : [];
   if (bezZnamenka.length) chyby.push(`Řádky ${bezZnamenka.join(', ')} mají plus i minus. Vyber, co znamená minus.`);
+  const smer = tabulka ? otazkaNaSmer(tabulka, mapovani) : null;
+  if (smer && mapovani.typPotvrzen !== smer.sloupec) {
+    chyby.push(smer.jine.length
+      ? `Ve sloupci „${smer.sloupec}“ není napsané, jestli jde o nákup, nebo prodej. Ve sloupci ${smer.jine.map((j) => `„${j.sloupec}“`).join(' nebo ')} ano. Vyber, který platí.`
+      : `Podle sloupce „${smer.sloupec}“ by v souboru byly jen ${smer.smer === 'nakup' ? 'nákupy a žádný prodej' : 'prodeje a žádný nákup'}. Potvrď to, nebo vyber jiný sloupec s typem.`);
+  }
+  if (tabulka && !mapovani.poplatekVCastce) {
+    const p = otazkaNaPoplatek(tabulka, mapovani);
+    if (p) chyby.push(`Vyber, jestli je poplatek už započítaný ve sloupci „${p.sloupec}“.`);
+  }
   return chyby;
 }
 
@@ -312,15 +448,16 @@ export function chybyMapovani(mapovani, tabulka = null) {
  */
 export function prevedMapovanim(tabulka, mapovani) {
   const surove = []; const nerozpoznane = []; const vynechane = [];
-  const { sloupce, pevne = {}, typy = {}, znamenka = {} } = mapovani;
+  const { sloupce, pevne = {}, typy = {}, znamenka = {}, typZeZnamenka = null, poplatekVCastce = null } = mapovani;
   const znacky = znackySloupcu(tabulka, mapovani);
   const smisene = smisenaZnamenka(tabulka, mapovani);
+  const obojiSeZnamenkem = Boolean(typZeZnamenka) && maMinus(tabulka, mapovani, 'mnozstvi') && maMinus(tabulka, mapovani, 'protihodnota');
   for (const r of tabulka.radky) {
     const o = radekJakoObjekt(tabulka.hlavicka, r.bunky);
     const h = (pole) => (sloupce[pole] ? (o[sloupce[pole]] ?? '') : '');
     const zamitni = (duvod) => nerozpoznane.push({ radek: r.cislo, text: textRadku(r.bunky), duvod });
     const typText = h('typ');
-    let typ = typy[typText] ?? (TYPY[typText] ? typText : null);
+    let typ = typZeZnamenka ? 'nakup' : typy[typText] ?? (TYPY[typText] ? typText : null); // směr podle znaménka se určí níž
     if (typ === 'preskocit') { vynechane.push({ radek: r.cislo, text: textRadku(r.bunky), duvod: `Typ „${typText}“ se podle tvého nastavení přeskakuje.` }); continue; }
     if (!typ) { zamitni(typText ? `Neznámý typ „${typText}“.` : 'Chybí typ transakce.'); continue; }
     const cas = prectiCas(h('datum'), { poradi: mapovani.poradiData || 'auto', zona: mapovani.zona || 'mistni' });
@@ -330,9 +467,27 @@ export function prevedMapovanim(tabulka, mapovani) {
     if (necitelne) { zamitni(`Číslo „${h(necitelne)}“ se nepodařilo přečíst.`); continue; }
     const { mnozstvi, cenaZaKus: cena, poplatek, hodnota } = cisla;
     let { protihodnota } = cisla;
-    const smer = typSeZnamenkem(typ, typText, { mnozstvi, protihodnota }, smisene[typText], znamenka[typText]);
-    if (smer.duvod) { zamitni(smer.duvod); continue; }
-    typ = smer.typ;
+    if (typZeZnamenka) {
+      const cislo = typZeZnamenka === 'mnozstvi' ? mnozstvi : protihodnota;
+      if (!cislo) { zamitni('Nákup a prodej se pozná podle znaménka, ale tady číslo chybí nebo je nulové.'); continue; }
+      if (obojiSeZnamenkem && mnozstvi && protihodnota && Math.sign(mnozstvi) === Math.sign(protihodnota)) {
+        zamitni('Množství a částka mají stejné znaménko, takže nejde poznat, jestli jde o nákup, nebo prodej.');
+        continue;
+      }
+      typ = (typZeZnamenka === 'mnozstvi') === (cislo < 0) ? 'prodej' : 'nakup';
+    } else {
+      const smer = typSeZnamenkem(typ, typText, { mnozstvi, protihodnota }, smisene[typText], znamenka[typText]);
+      if (smer.duvod) { zamitni(smer.duvod); continue; }
+      typ = smer.typ;
+    }
+    if (poplatekVCastce === 'ano' && protihodnota != null && poplatek && (jeSmer(typ) || typ === 'smena')) {
+      // Částka po poplatku → částka před poplatkem: u nákupu se poplatek zaplatil navíc, u prodeje a směny se strhl.
+      const mena = h('mena') || pevne.mena || '';
+      const stejnaMena = prectiMenu(h('menaPoplatku') || pevne.menaPoplatku || mena) === prectiMenu(mena);
+      if (stejnaMena) protihodnota = zaokr(Math.abs(protihodnota) + (typ === 'nakup' ? -1 : 1) * Math.abs(poplatek));
+      else if (typ !== 'smena') { zamitni('Poplatek má být podle tvého nastavení započítaný v částce, ale je v jiné měně, takže ho z ní nejde oddělit.'); continue; }
+      if (protihodnota < 0) { zamitni('Poplatek je větší než částka, ve které má být započítaný.'); continue; }
+    }
     if (protihodnota == null && cena != null && mnozstvi != null) protihodnota = Math.abs(mnozstvi) * Math.abs(cena);
     const druhText = h('druh');
     const druh = druhText ? prectiDruh(druhText) : pevne.druh;
@@ -363,7 +518,7 @@ function mapovaniSablony(hlavicka, radky) {
     const pole = SABLONA_NA_POLE[k] ?? k;
     if (pole in sloupce) sloupce[pole] = h;
   }
-  return { ...navrh, sloupce };
+  return { ...navrh, sloupce, typy: typySloupce({ hlavicka, radky }, sloupce.typ) };
 }
 
 /* ================= Kraken – export Ledger ================= */

@@ -123,10 +123,11 @@ export function vysledekHlidace(ctx) {
   const cp = prehled.some((l) => l.druh === 'cenny-papir')
     ? `<p class="vy-varovani">${stitek(ctx.pravidla.prodejNaHrane.stav)} ${esc(ctx.pravidla.prodejNaHrane.text)} <a href="${esc(dn.zdroj.url)}">Zdroj</a></p>` : '';
   const krypto = prehled.some((l) => l.druh === 'kryptoaktivum') ? `<p class="vy-varovani">${rozsahOsvobozeni(dane)}</p>` : '';
-  const lista = prehled.length && cekajici.length ? 'do dalšího osvobození' : 'časový test';
+  // Slovo „ukázka“ je v liště první a popis krátký, aby ho úzký displej neuřízl.
+  const lista = prehled.length && cekajici.length ? (ctx.ukazka ? 'do osvobození' : 'do dalšího osvobození') : 'časový test';
   return {
     nadpis, cislo: hlavni, popis, vysvetleni,
-    lista: { cislo: hlavni, popis: ctx.ukazka ? `${lista} (ukázka)` : lista },
+    lista: { cislo: hlavni, popis: ctx.ukazka ? `Ukázka: ${lista}` : lista },
     detail: tabulkaNakupu(prehled, ctx) + cp + krypto + osaHtml(prehled),
     prehled,
   };

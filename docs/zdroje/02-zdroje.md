@@ -133,7 +133,7 @@ Kde se hledalo: support.kraken.com, docs.kraken.com, help.coinbase.com, docs.cdp
 
 ## 10. Co se nepodařilo ověřit
 
-- **Text směrnice DAC8** v Úředním věstníku EU (eur-lex.europa.eu odmítá automatické čtení). Výčet hlášených údajů je z českého návrhu a z rozdílové tabulky.
+- **Text směrnice DAC8** v Úředním věstníku EU (eur-lex.europa.eu odmítá automatické čtení). Výčet hlášených údajů je z českého návrhu a z rozdílové tabulky. Doplněno 26. 12. 2026: kolo 2 revize text otevřelo a výčet i lhůty souhlasí (`docs/revize/02-revize.md`, „Ověřená fakta“).
 - **Znění zákona po třetím čtení.** Sněmovna přijala dva technické pozměňovací návrhy (C5, C8); jejich text jsme nečetli.
 - **Senát.** Stránky senat.cz jsou blokované; že Senát o návrhu nejednal, plyne z průběhu tisku na psp.cz. V historii tisku je i zmínka „navrženo na pořad 41. schůze (od 12. 1. 2027)“, kterou neumíme vysvětlit.
 - **Definice elektronického peněžního tokenu** v nařízení MiCA (EU) 2023/1114 a to, zda ji konkrétní stablecoin splňuje.

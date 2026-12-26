@@ -2,8 +2,8 @@
 // sloupců a rozdíly mezi volbami (čistý ES modul bez DOM; build i prohlížeč).
 import { kc, cislo, datum } from '../format.js';
 import { esc, kusy, mnozstvi, denCas, pocet, tvar, seznam, stitek } from './html.js';
-import { TYPY } from './transakce.js';
-import { POLE, chybyMapovani, otazkyNaZnamenko, maIsin, nejednoznacnaCisla, nejednoznacnaData } from './formaty.js';
+import { TYPY, MENY, KRYPTO_MENY } from './transakce.js';
+import { POLE, chybyMapovani, otazkyNaZnamenko, otazkaNaSmer, otazkaNaPoplatek, maIsin, nejednoznacnaCisla, nejednoznacnaData } from './formaty.js';
 import { spocitej } from './jadro.js';
 import { vyhodnotRok, rokDne } from './dan.js';
 
@@ -263,6 +263,53 @@ function odpovediZnamenka({ typ, zdroj }) {
 }
 
 const moznost = (hodnota, text, vybrana) => `<option value="${esc(hodnota)}"${vybrana ? ' selected' : ''}>${esc(text)}</option>`;
+const vyber = (id, data, moznosti, popis = '') => `<span class="input input-select"><select id="${id}" ${data}${popis ? ` aria-describedby="${popis}"` : ''}>${moznosti}</select></span>`;
+
+/**
+ * Volby v poli „Typ transakce“ pro výpis, ve kterém sloupec s typem není. Hodnota začíná mezerou, názvy sloupců
+ * jsou oříznuté, takže se s žádným nesplete.
+ */
+export const TYP_ZE_ZNAMENKA = Object.freeze({
+  ' znamenko-mnozstvi': { pole: 'mnozstvi', text: 'Není, podle znaménka množství', hint: 'Řádek se záporným množstvím je prodej, s kladným nákup.' },
+  ' znamenko-castky': { pole: 'protihodnota', text: 'Není, podle znaménka částky', hint: 'Řádek se zápornou částkou je nákup (peníze odešly), s kladnou prodej.' },
+});
+
+/** Výběr jedné měny pro celý soubor. Ze seznamu, aby se „korun“ nebo „euro“ nevzalo jako neznámé krypto. */
+function vyberMeny(id, pole, zvolena) {
+  const popisek = 'Jedna měna pro celý soubor';
+  const kod = zvolena ? String(zvolena).toUpperCase() : '';
+  const bezne = MENY.map(([k, nazev]) => moznost(k, `${k} – ${nazev}`, k === kod)).join('');
+  const krypto = pole === 'menaHodnoty' ? '' : `<optgroup label="Kryptoměny">${KRYPTO_MENY.map((k) => moznost(k, k, k === kod)).join('')}</optgroup>`;
+  return `<span class="input input-select vy-map-pevne"><select id="${id}" data-map-pevne="${pole}" aria-label="${popisek}">`
+    + `${moznost('', 'Nebo vyber měnu', !kod)}<optgroup label="Běžné měny">${bezne}</optgroup>${krypto}</select></span>`;
+}
+
+/** Otázka, jestli je poplatek už započítaný v částce, s příkladem ze souboru. */
+function otazkaPoplatku(o, zvoleno, id) {
+  const c = (n) => mnozstvi(n);
+  const [ano, ne] = [o.castka, o.typ === 'nakup' ? o.castka + o.poplatek : Math.max(0, o.castka - o.poplatek)];
+  const slovo = o.typ === 'nakup' ? 'jsi celkem zaplatil(a)' : 'ti přišlo';
+  const priklad = o.typ
+    ? `Podívej se na řádek ${o.radek} (${TYPY[o.typ].nazev.toLowerCase()}): částka ${c(o.castka)}, poplatek ${c(o.poplatek)}. Když ${slovo} ${c(ano)}, zvol Ano. Když ${slovo} ${c(ne)}, zvol Ne.`
+    : `Například řádek ${o.radek}: částka ${c(o.castka)}, poplatek ${c(o.poplatek)}.`;
+  return `<label class="vy-map-minus" for="${id}">Je poplatek už započítaný ve sloupci „${esc(o.sloupec)}“?</label>`
+    + vyber(id, 'data-map-volba="poplatekVCastce"', moznost('', 'Vyber', !zvoleno) + moznost('ano', 'Ano, částka je po poplatku', zvoleno === 'ano') + moznost('ne', 'Ne, poplatek se platil navíc', zvoleno === 'ne'), `${id}-hint`)
+    + `<span class="hint" id="${id}-hint">${priklad}</span>`;
+}
+
+/** Otázka, který sloupec říká, co je nákup a co prodej (viz otazkaNaSmer). */
+function otazkaSmeru(o, potvrzeny, id) {
+  const popisek = o.jine.length ? 'Který sloupec říká, jestli jde o nákup, nebo prodej?' : `Jsou v souboru opravdu jen ${o.smer === 'nakup' ? 'nákupy' : 'prodeje'}?`;
+  const nechat = o.jine.length ? `„${o.sloupec}“, platí, co jsem určil(a) výše` : `Ano, žádný ${o.smer === 'nakup' ? 'prodej' : 'nákup'} v něm není`;
+  const napoveda = o.jine.length
+    ? `Ve sloupci „${o.sloupec}“ není slovo nákup ani prodej. Bývá tam druh pokynu (tržní, limitní).`
+    : `Hodnoty ve sloupci „${o.sloupec}“ samy neříkají, jestli jde o nákup, nebo prodej. Když jsou v souboru i ${o.smer === 'nakup' ? 'prodeje' : 'nákupy'}, vyber výš jiný sloupec s typem.`;
+  return `<div class="field vy-map-pole vy-map-smer"><label for="${id}">${popisek}</label>`
+    + vyber(id, 'data-map-smer', moznost('', 'Vyber', potvrzeny !== o.sloupec)
+      + o.jine.map((j) => moznost(j.sloupec, `„${j.sloupec}“ (${zkrat(j.hodnoty.join(', '), 40)})`, false)).join('')
+      + moznost(o.sloupec, nechat, potvrzeny === o.sloupec), `${id}-hint`)
+    + `<span class="hint" id="${id}-hint">${esc(napoveda)}</span></div>`;
+}
 
 /**
  * Formulář mapování pro jeden soubor, jehož formát jsme nepoznali.
@@ -274,18 +321,24 @@ export function mapovaniHtml(soubor, i) {
   const id = (co) => `vy-map-${i}-${co}`;
   const sloupce = t.hlavicka.filter((h) => h !== '');
   const pole = Object.entries(POLE).map(([klic, def]) => {
-    const vyber = `<span class="input input-select"><select id="${id(klic)}" data-map-sloupec="${klic}">${moznost('', def.povinne ? 'Vyber sloupec' : 'V souboru není', !n.sloupce[klic])}`
-      + `${sloupce.map((s) => moznost(s, s, n.sloupce[klic] === s)).join('')}</select></span>`;
+    const bezTypu = klic === 'typ' ? Object.entries(TYP_ZE_ZNAMENKA).map(([hodnota, v]) => moznost(hodnota, v.text, n.typZeZnamenka === v.pole)).join('') : '';
+    const sloupec = vyber(id(klic), `data-map-sloupec="${klic}"`, moznost('', def.povinne ? 'Vyber sloupec' : 'V souboru není', !n.sloupce[klic] && !(bezTypu && n.typZeZnamenka))
+      + sloupce.map((s) => moznost(s, s, n.sloupce[klic] === s)).join('') + bezTypu);
+    const znamenko = klic === 'typ' && n.typZeZnamenka ? `<span class="hint">${Object.values(TYP_ZE_ZNAMENKA).find((v) => v.pole === n.typZeZnamenka).hint}</span>` : '';
+    const poplatek = klic === 'poplatek' ? otazkaNaPoplatek(t, n) : null;
+    const dotaz = poplatek ? otazkaPoplatku(poplatek, n.poplatekVCastce, id('poplatek-v-castce')) : '';
     let pevne = '';
     if (def.pevne && klic === 'druh') {
       pevne = `<span class="input input-select vy-map-pevne"><select id="${id('pevne-druh')}" data-map-pevne="druh" aria-label="Druh pro celý soubor">`
         + `${moznost('', 'Vyber druh pro celý soubor', !n.pevne.druh)}${moznost('kryptoaktivum', 'Celý soubor: kryptoaktiva', n.pevne.druh === 'kryptoaktivum')}${moznost('cenny-papir', 'Celý soubor: cenné papíry', n.pevne.druh === 'cenny-papir')}</select></span>`
         + (maIsin(t) ? '<span class="hint">V souboru jsou kódy ISIN. Ty mívají akcie a ETF, ne krypto.</span>' : '');
+    } else if (def.pevne && klic !== 'platforma') {
+      pevne = vyberMeny(id(`pevne-${klic}`), klic, n.pevne[klic]);
     } else if (def.pevne) {
-      const popisek = klic === 'platforma' ? 'Název burzy pro celý soubor' : 'Jedna měna pro celý soubor (například CZK)';
+      const popisek = 'Název burzy pro celý soubor';
       pevne = `<span class="input vy-map-pevne"><input type="text" inputmode="text" autocomplete="off" id="${id(`pevne-${klic}`)}" data-map-pevne="${klic}" value="${esc(n.pevne[klic] ?? '')}" placeholder="${esc(popisek)}" aria-label="${esc(popisek)}"></span>`;
     }
-    return `<div class="field vy-map-pole"><label for="${id(klic)}">${esc(def.nazev)}${def.povinne ? ' <span class="vy-povinne">(povinné)</span>' : ''}</label>${vyber}${pevne}</div>`;
+    return `<div class="field vy-map-pole"><label for="${id(klic)}">${esc(def.nazev)}${def.povinne ? ' <span class="vy-povinne">(povinné)</span>' : ''}</label>${sloupec}${znamenko}${pevne}${dotaz}</div>`;
   });
   const znamenka = Object.fromEntries(otazkyNaZnamenko(t, n).map((o) => [o.text, o]));
   const minus = (hodnota, j) => {
@@ -299,6 +352,8 @@ export function mapovaniHtml(soubor, i) {
   const typy = Object.entries(n.typy).map(([hodnota, typ], j) => `<div class="field vy-map-pole"><label for="${id(`typ-${j}`)}">„${esc(hodnota)}“ znamená</label>`
     + `<span class="input input-select"><select id="${id(`typ-${j}`)}" data-map-typ="${esc(hodnota)}">${moznost('', 'Vyber', !typ)}`
     + `${Object.entries(TYPY).map(([k, d]) => moznost(k, d.nazev, typ === k)).join('')}${moznost('preskocit', 'Přeskočit (na daň nemá vliv)', typ === 'preskocit')}</select></span>${minus(hodnota, j)}</div>`);
+  const smer = otazkaNaSmer(t, n);
+  if (smer) typy.push(otazkaSmeru(smer, n.typPotvrzen, id('smer')));
   const nahled = t.radky.slice(0, 3).map((r) => `<tr>${t.hlavicka.map((_, k) => `<td>${esc(r.bunky[k] ?? '')}</td>`).join('')}</tr>`).join('');
   const chyby = chybyMapovani(n, t);
   const dvojznacne = nejednoznacnaCisla(t, n).length > 0 || nejednoznacnaData(t, n).length > 0;

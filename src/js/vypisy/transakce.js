@@ -35,11 +35,19 @@ export const DRUHY = Object.freeze({
   'cenny-papir': { nazev: 'Cenné papíry' },
 });
 
-/** Běžné (státní) měny. Všechno ostatní ve výpisu z kryptoburzy je kryptoaktivum. */
-const FIAT = new Set([
-  'CZK', 'USD', 'EUR', 'GBP', 'CHF', 'PLN', 'CAD', 'AUD', 'JPY', 'SEK', 'NOK', 'DKK', 'HUF', 'RON', 'BGN', 'TRY',
-  'NZD', 'SGD', 'HKD', 'CNY', 'BRL', 'MXN', 'ZAR', 'ILS', 'INR', 'KRW', 'ISK', 'UAH', 'AED', 'THB', 'PHP', 'IDR', 'MYR',
+/** Běžné (státní) měny [kód, název]. Všechno ostatní ve výpisu z kryptoburzy je kryptoaktivum. */
+export const MENY = Object.freeze([
+  ['CZK', 'česká koruna'], ['EUR', 'euro'], ['USD', 'americký dolar'], ['GBP', 'britská libra'], ['PLN', 'polský zlotý'], ['CHF', 'švýcarský frank'],
+  ['AED', 'emirátský dirham'], ['AUD', 'australský dolar'], ['BGN', 'bulharský lev'], ['BRL', 'brazilský real'], ['CAD', 'kanadský dolar'], ['CNY', 'čínský jüan'],
+  ['DKK', 'dánská koruna'], ['HKD', 'hongkongský dolar'], ['HUF', 'maďarský forint'], ['IDR', 'indonéská rupie'], ['ILS', 'izraelský šekel'], ['INR', 'indická rupie'],
+  ['ISK', 'islandská koruna'], ['JPY', 'japonský jen'], ['KRW', 'jihokorejský won'], ['MXN', 'mexické peso'], ['MYR', 'malajsijský ringgit'], ['NOK', 'norská koruna'],
+  ['NZD', 'novozélandský dolar'], ['PHP', 'filipínské peso'], ['RON', 'rumunský lei'], ['SEK', 'švédská koruna'], ['SGD', 'singapurský dolar'], ['THB', 'thajský baht'],
+  ['TRY', 'turecká lira'], ['UAH', 'ukrajinská hřivna'], ['ZAR', 'jihoafrický rand'],
 ]);
+const FIAT = new Set(MENY.map(([kod]) => kod));
+
+/** Kryptoměny, za které se na burzách běžně obchoduje (výběr jedné měny pro celý soubor v průvodci). */
+export const KRYPTO_MENY = Object.freeze(['USDT', 'USDC', 'EURC', 'BTC', 'ETH', 'BNB']);
 
 export const jeFiat = (kod) => FIAT.has(String(kod ?? '').toUpperCase());
 
@@ -57,6 +65,24 @@ export function normalizujKod(kod) {
   return ALIASY[k] ?? k;
 }
 
+// Měna napsaná slovem. „Korun“ nebo „euro“ je běžná měna, ne neznámé krypto. Dolarů, liber nebo franků je
+// víc druhů a u jiných zápisů nevíme nic, proto se neodhadují a řádek patří mezi nerozpoznané.
+const MENA_SLOVEM = [[/^(cesk(a|e|ych))?korun(a|y|ach)?(cesk(a|e|ych))?$/, 'CZK'], [/^eur(o|a|ach)$/, 'EUR']];
+const MENA_NEJASNA = /^(us|americk\w*)?(dolar(y|u|ech)?|dollars?)$|^(britsk\w*)?(liber|libr[ay]|pounds?)$|^(svycarsk\w*)?(frank(y|u)?|francs?)$|^(polsk\w*)?(zlot(y|e|ych))$/;
+// Tyhle kódy velkými písmeny jsou názvy tokenů, ne slova.
+const TOKEN_JAKO_SLOVO = new Set(['EURA', 'LIBRA', 'FRANK']);
+const bezDiakritiky = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s.]+/g, '');
+
+/** Kód měny nebo kryptoaktiva, za které se obchodovalo. null = z textu nejde poznat, která měna to je. */
+export function prectiMenu(text) {
+  if (TOKEN_JAKO_SLOVO.has(String(text ?? '').trim())) return String(text).trim();
+  const slovo = bezDiakritiky(text);
+  const znama = MENA_SLOVEM.find(([vzor]) => vzor.test(slovo));
+  if (znama) return znama[1];
+  const kod = normalizujKod(text);
+  return MENA_NEJASNA.test(slovo) || /[\u00c0-\u024f]/.test(kod) ? null : kod;
+}
+
 const jeCislo = (n) => typeof n === 'number' && Number.isFinite(n);
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -72,6 +98,9 @@ export function novaTransakce(s) {
   const aktivum = s.druh === 'cenny-papir' ? String(s.aktivum ?? '').trim().toUpperCase() : normalizujKod(s.aktivum);
   if (!aktivum) return { ok: false, duvod: 'Chybí aktivum (kód kryptoměny nebo cenného papíru).' };
   if (s.druh != null && !DRUHY[s.druh]) return { ok: false, duvod: 'Neznámý druh: nástroj počítá jen kryptoaktiva a cenné papíry.' };
+  for (const pole of ['mena', 'menaHodnoty', 'menaPoplatku']) {
+    if (s[pole] && !prectiMenu(s[pole])) return { ok: false, duvod: `Měnu „${String(s[pole]).trim()}“ neznáme. Napiš ji zkratkou, například CZK, EUR nebo USD.` };
+  }
   const tx = {
     id: String(s.id ?? ''),
     platforma: String(s.platforma ?? '').trim() || 'Neuvedeno',
@@ -84,11 +113,11 @@ export function novaTransakce(s) {
     aktivum,
     mnozstvi: s.mnozstvi ?? null,
     protihodnota: s.protihodnota ?? null,
-    mena: s.mena ? normalizujKod(s.mena) : null,
+    mena: s.mena ? prectiMenu(s.mena) : null,
     hodnota: s.hodnota ?? null,
-    menaHodnoty: s.menaHodnoty ? normalizujKod(s.menaHodnoty) : null,
+    menaHodnoty: s.menaHodnoty ? prectiMenu(s.menaHodnoty) : null,
     poplatek: s.poplatek ?? null,
-    menaPoplatku: s.menaPoplatku ? normalizujKod(s.menaPoplatku) : null,
+    menaPoplatku: s.menaPoplatku ? prectiMenu(s.menaPoplatku) : null,
     nazev: s.nazev ?? null,
     poznamka: s.poznamka ?? null,
     rucni: Boolean(s.rucni),
