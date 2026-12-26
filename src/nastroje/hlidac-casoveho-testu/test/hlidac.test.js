@@ -185,6 +185,7 @@ test('R-07: neúplná daň v simulaci je „zatím“, ne „nejméně“: dopln
 });
 
 test('R-15: spodní lišta u ukázky říká, že je to ukázka', () => {
-  assert.match(vysledekHlidace(stranka(PORTFOLIO, {}, { ukazka: true })).lista.popis, /\(ukázka\)$/);
+  // Slovo „ukázka“ je na začátku: lišta na šířce 375 px ořezává popisek zprava (kolo 2 revize).
+  assert.match(vysledekHlidace(stranka(PORTFOLIO, {}, { ukazka: true })).lista.popis, /^ukázka: /);
   assert.doesNotMatch(vysledekHlidace(stranka(PORTFOLIO)).lista.popis, /ukázka/);
 });

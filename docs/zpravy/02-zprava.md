@@ -10,6 +10,8 @@ Zadání chtělo větev `feature/02-dac8-a-casovy-test`. Prostředí, ve kterém
 
 Nezávislá revize (`docs/revize/02-revize.md`, kolo 1) skončila verdiktem **Nepouštět**. Co se opravilo, co ne a proč, je na jejím konci v části „Stav oprav“. Závěrečná zpráva níže popisuje stav před revizí. Změněné jsou v ní jen věty o stablecoinech (R-14) a důvod, proč nešel přečíst text směrnice. Aktuální počty testů jsou ve „Stavu oprav“.
 
+Druhé kolo revize skončilo verdiktem **Pustit po opravách** s jedním vysokým nálezem v průvodci mapováním (směr obchodu v jiném sloupci). Opravy jsou z 26. 12. 2026: šest z osmi nálezů kola 2 je opravených, dva čekají na Davidovo rozhodnutí nebo s krokem nesouvisí. Podrobnosti jsou v `docs/revize/02-revize.md`, část „Stav oprav po kole 2“.
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.

@@ -5,7 +5,7 @@
 import { dekodujSoubor } from './csv.js';
 import { nactiSoubor, navrhniTyp, pripravMapovani } from './formaty.js';
 import { vychoziStav, spocitej, pripravKurzy, zkontrolujRucniNakup, ciziMeny } from './jadro.js';
-import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml } from './vystup-import.js';
+import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml, TYP_ZE_ZNAMENKA } from './vystup-import.js';
 import { prectiKusy, dnes } from './hodnoty.js';
 import { prectiCislo } from '../cislo-vstup.js';
 import { datum } from '../format.js';
@@ -246,8 +246,10 @@ export function spustVypisy({ priZmene }) {
         // Jiný řádek s názvy = jiné sloupce i typy, návrh se proto dělá znovu.
         s.vysledek = pripravMapovani(s.text, Number(t.value));
       } else if (d.mapSloupec) {
-        n.sloupce[d.mapSloupec] = t.value || null;
+        const podleZnamenka = d.mapSloupec === 'typ' && t.value === TYP_ZE_ZNAMENKA;
+        n.sloupce[d.mapSloupec] = podleZnamenka ? null : t.value || null;
         if (d.mapSloupec === 'typ') {
+          n.typZeZnamenka = podleZnamenka;
           const i = s.vysledek.tabulka.hlavicka.indexOf(t.value);
           const hodnoty = i < 0 ? [] : [...new Set(s.vysledek.tabulka.radky.map((r) => (r.bunky[i] ?? '').trim()).filter(Boolean))];
           n.typy = Object.fromEntries(hodnoty.map((h) => [h, navrhniTyp(h)]));
@@ -258,7 +260,7 @@ export function spustVypisy({ priZmene }) {
         n.typy[d.mapTyp] = t.value || null;
         if (n.znamenka) delete n.znamenka[d.mapTyp]; // jiný typ = jiná otázka na minus
       } else if (d.mapZnamenko != null) (n.znamenka ??= {})[d.mapZnamenko] = t.value || null;
-      else if (d.mapVolba) n[d.mapVolba] = t.value;
+      else if (d.mapVolba) n[d.mapVolba] = t.value || null;
       prepocitej();
       return;
     }

@@ -437,3 +437,48 @@ Soubory nikam neposílej, stačí je nahrát ve svém prohlížeči.
 - Activity Statement z Interactive Brokers (CSV, anglicky): počet obchodů, data a zisk proti vlastnímu přehledu.
 - Výpis z jiné burzy nebo brokera přes průvodce. Po načtení zkontroluj tři věci: že prodeje jsou vedené jako prodeje, že počet držených kusů odpovídá skutečnosti a že příjem z prodeje je částka před poplatkem.
 - Projít obě stránky na vlastním mobilu a rozhodnout, jestli délka stránky vadí (R-20).
+
+## Stav oprav po kole 2 (2026-12-26)
+
+Opravovala session, která krok původně stavěla, na Davidův pokyn. Kolo 2 nekontrolovala. Verdikt **Pustit po opravách** platí dál, změnit ho může až další kolo revize.
+
+Opraveno je 6 z 8 nálezů (vysoký, všechny tři střední a dva nízké). Nesouhlas nemám s žádným. R-19 a R-20 zůstávají ze stejných důvodů jako po kole 1.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-25 | Opraveno | Když se jako typ nabízí víc sloupců („Type“ a „Side“), průvodce navrhne ten, jehož hodnotám rozumí. Když člověk přesto zvolí sloupec, se kterým jiný sloupec nesouhlasí ve směru obchodu, průvodce mapování nepustí a řekne, který sloupec vybrat. Pojistka je i ve čtení souboru: takový řádek skončí mezi nerozpoznanými, nikdy se nenačte opačným směrem. | Vstup F v prohlížeči na šířce 375 px: průvodce sám vybere „Side“, daň 150 000 Kč. Po přepnutí na „Type“ a volbě „MARKET = Nákup“ je tlačítko zamčené. Testy „R-25“ (3 výpočtové, 1 v prohlížeči). |
+| R-26 | Opraveno | U typu transakce přibyla volba „Sloupec není: plus je nákup, minus prodej“. Nepředvybírá se (sloupec s typem se může jen jmenovat nezvykle a výběry by se načetly jako prodeje), ale průvodce na ni v hlášce ukáže. Řádek s nulovým množstvím je mezi nerozpoznanými. Když jsou všechna množství kladná, průvodce upozorní, že se vše načte jedním směrem. | Vstup G: nákup 10 kusů a prodej 10 kusů, zisk 124 900 Kč, daň 18 735 Kč. Testy „R-26“ (3 výpočtové, 1 v prohlížeči). |
+| R-27 | Opraveno | Pole se jmenuje „Protihodnota celkem (… před poplatkem)“. Když je přiřazená protihodnota i poplatek a ve výpisu nějaký poplatek je, průvodce se zeptá, jestli je v částce už započítaný, a bez odpovědi mapování nepustí. Po odpovědi „ano“ se částka vrátí na hodnotu před poplatkem (u prodeje se o poplatek zvýší, u nákupu sníží). Ve vzorové šabloně se neptá, tam je protihodnota před poplatkem podle návodu. | Vstup H: s odpovědí „ano“ příjem 100 400 Kč, zisk 49 900 Kč, daň 7 485 Kč; s odpovědí „ne“ 99 900 Kč a daň 0 Kč. Testy „R-27“ (5 výpočtových, 1 v prohlížeči). |
+| R-28 | Opraveno | Druh se slovem ETP, ETN nebo „exchange traded“ je cenný papír, i když obsahuje „crypto“. Samotné „ETC“ se neodhaduje (může to být burzovní produkt i Ethereum Classic), takový řádek je mezi nerozpoznanými. Tím zůstává v platnosti i rozhodnutí z kola 1 (test R-04). | Vstup I: produkt má vlastní limit, daň 0 Kč, v DAC8 zrcadle není. Testy „R-28“ (2 výpočtové, 1 v prohlížeči). |
+| R-29 | Opraveno | Měna pro celý soubor rozumí i slovům (korun, Kč, euro, dolary). Co není kód ani známé slovo, průvodce odmítne s radou napsat CZK, EUR nebo USD. Když je zadaný kód krypta (například USDT), průvodce upozorní, že ho bere jako kryptoaktivum. | „korun“: nákup 1 ETH za 50 000 Kč místo směny bez ocenění. Testy „R-29“ (1 výpočtový, 1 v prohlížeči). |
+| R-15 | Opraveno | Slovo „ukázka“ je na začátku popisku („ukázka: úřad uvidí za 2026“), takže se na úzkém displeji neořízne. | Test v prohlížeči na šířce 375 px měří, že se slovo vejde do lišty. |
+| R-19 | Neopraveno | Test patří kalkulačce Slevy 2027 a s tímto krokem nesouvisí. | V bězích po opravách prošel. |
+| R-20 | Neopraveno, čeká na rozhodnutí | Délka stránek je rozhodnutí o návrhu, ne chyba. Průvodce je po opravách delší nejvýš o jednu otázku. | – |
+
+### Změněná očekávání v dřívějších testech
+
+Žádný test se nevypnul ani nesmazal. U tří se změnilo očekávání, všechna kvůli R-15:
+
+| Test | Změna | Důvod |
+|---|---|---|
+| `dac8.test.js`: R-15 | „úřad uvidí za rok 2026 (ukázka)“ → „ukázka: úřad uvidí za 2026“ | slovo „ukázka“ muselo na začátek, popisek je proto i kratší |
+| `hlidac.test.js`: R-15 | popisek má „ukázka:“ na začátku místo „(ukázka)“ na konci | totéž |
+| `vypisy.test.js`: R-15 | totéž, navíc se měří, že je slovo na šířce 375 px celé vidět | totéž |
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 976 z 976, před opravami jich bylo 962 |
+| `npm run build` | v pořádku, 32 souborů |
+| Testy v prohlížeči (s adresou `/ceske-kalkulacky/`) | 229 z 229, před opravami jich bylo 225 |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, ukázka bez JavaScriptu | 31 stránek bez chyby |
+| Průvodce mapováním na šířce 375 px se vstupy F a G | prohlédnuto na snímcích, stránka nepřetéká |
+
+Nekontrolovalo se: skutečné výpisy (žádné nemám) a rychlost stránek (Lighthouse) po opravách.
+
+### Na co se zaměřit v dalším kole
+
+- Pojistka proti opačnému směru (R-25) hledá sloupec, jehož všechny hodnoty znamenají nákup nebo prodej. Na skutečném výpisu může narazit na sloupec s poznámkami typu „Bought…“ a „Sold…“; pokud se zvoleným typem souhlasí, nic se neděje, ale stojí to za vyzkoušení.
+- Otázka na poplatek (R-27) se ptá jednou pro celý soubor. Výpis, kde je poplatek v částce započítaný jen u některých řádků, správně načíst nejde.
+- Čtení podle znaménka (R-26) umí jen nákup a prodej. Vklady, výběry a dividendy ve výpisu bez sloupce typu se načtou jako nákup nebo prodej; průvodce to u volby říká.

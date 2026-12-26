@@ -88,13 +88,14 @@ export function hlavaZrcadla(ctx, rok) {
   const { hlasene } = rokyZrcadla(ctx);
   const r = hlasene.find((x) => x.rok === rok);
   const navrh = ctx.stavZakona.stav === 'navrh' ? ' Podle návrhu zákona, který zatím neplatí.' : '';
-  const ukazka = ctx.ukazka ? ' (ukázka)' : '';
+  // Na úzkém displeji se popisek ve spodní liště ořízne zprava, proto je slovo „ukázka“ na začátku.
+  const ukazka = ctx.ukazka ? 'ukázka: ' : '';
   if (!r) {
     return {
       nadpis: `Za rok ${ctx.stavZakona.prvniObdobi} a pozdější tu nic k hlášení není`, cislo: '–',
       popis: 'Nahraj výpis z burzy za hlášený rok.',
       vysvetleni: `Burzy mají poprvé hlásit za rok ${ctx.stavZakona.prvniObdobi}.${navrh}`,
-      lista: { cislo: '–', popis: `úřad uvidí${ukazka}` },
+      lista: { cislo: '–', popis: `${ukazka}úřad uvidí` },
     };
   }
   const { prodejFiat: p, prodejSmena: s } = r.soucet;
@@ -105,7 +106,7 @@ export function hlavaZrcadla(ctx, rok) {
     cislo: celkem,
     popis: `prodeje a směny krypta, které úřad uvidí${bezHodnotyText(vse)}`,
     vysvetleni: `Úřad dostane roční součty za každé kryptoaktivum, ne jednotlivé obchody. Nákupní ceny ani zisk v nich nejsou.${navrh}`,
-    lista: { cislo: celkem, popis: `úřad uvidí za rok ${rok}${ukazka}` },
+    lista: { cislo: celkem, popis: `${ukazka}úřad uvidí za ${rok}` },
   };
 }
 

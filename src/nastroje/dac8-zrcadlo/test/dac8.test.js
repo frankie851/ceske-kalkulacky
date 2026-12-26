@@ -182,6 +182,7 @@ test('R-09: směna za stablecoin má výhradu přímo u řádku i u tabulky stab
 
 test('R-15: spodní lišta u ukázky říká, že je to ukázka', () => {
   const stav = stavZ(SMENA_BEZ_HODNOTY.slice(0, 2));
-  assert.equal(hlavaZrcadla(stranka(stav, { ukazka: true }), 2026).lista.popis, 'úřad uvidí za rok 2026 (ukázka)');
-  assert.equal(hlavaZrcadla(stranka(stav), 2026).lista.popis, 'úřad uvidí za rok 2026');
+  // Slovo „ukázka“ je na začátku: lišta na šířce 375 px ořezává popisek zprava (kolo 2 revize).
+  assert.equal(hlavaZrcadla(stranka(stav, { ukazka: true }), 2026).lista.popis, 'ukázka: úřad uvidí za 2026');
+  assert.equal(hlavaZrcadla(stranka(stav), 2026).lista.popis, 'úřad uvidí za 2026');
 });
