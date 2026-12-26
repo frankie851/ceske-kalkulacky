@@ -10,7 +10,7 @@ Zadání chtělo větev `feature/02-dac8-a-casovy-test`. Prostředí, ve kterém
 
 Nezávislá revize (`docs/revize/02-revize.md`, kolo 1) skončila verdiktem **Nepouštět**. Co se opravilo, co ne a proč, je na jejím konci v části „Stav oprav“. Závěrečná zpráva níže popisuje stav před revizí. Změněné jsou v ní jen věty o stablecoinech (R-14) a důvod, proč nešel přečíst text směrnice. Aktuální počty testů jsou ve „Stavu oprav“.
 
-Kolo 2 skončilo verdiktem **Pustit po opravách**. Jeho nálezy se opravovaly 26. 12. 2026, přehled je v části „Stav oprav po kole 2“. Změnil se hlavně průvodce mapováním: pozná směr obchodu ve sloupci „Side“, zvládne výpis bez sloupce s typem a zeptá se, jestli je poplatek už v částce.
+Druhé kolo revize skončilo verdiktem **Pustit po opravách** s jedním vysokým nálezem v průvodci mapováním (směr obchodu v jiném sloupci). Opravy jsou z 26. 12. 2026: šest z osmi nálezů kola 2 je opravených, dva čekají na Davidovo rozhodnutí nebo s krokem nesouvisí. Podrobnosti jsou v `docs/revize/02-revize.md`, část „Stav oprav po kole 2“. Tytéž nálezy opravila souběžně i jiná session. Obě verze jsou spojené, konečný stav popisuje část „Druhé opravy kola 2 a jejich spojení“.
 
 ## Závěrečná zpráva
 

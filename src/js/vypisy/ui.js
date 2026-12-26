@@ -258,7 +258,8 @@ export function spustVypisy({ priZmene }) {
         // Jiná částka nebo jiný poplatek = jiná otázka, jestli je jedno započítané v druhém.
         if (d.mapSloupec === 'protihodnota' || d.mapSloupec === 'poplatek') n.poplatekVCastce = null;
       } else if ('mapSmer' in d) {
-        if (t.value && t.value !== n.sloupce.typ) nastavTyp(t.value);
+        // Hodnota atributu je sloupec, na který se průvodce ptá: jeho volba je potvrzení, jiná volba ho mění.
+        if (t.value && t.value !== d.mapSmer) nastavTyp(t.value);
         else n.typPotvrzen = t.value || null;
       } else if (d.mapPevne) n.pevne[d.mapPevne] = t.value.trim() || null;
       else if (d.mapTyp != null) {

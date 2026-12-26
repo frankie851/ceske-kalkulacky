@@ -380,7 +380,7 @@ test('R-25: kdo ručně zvolí sloupec bez nákupu a prodeje, bez výslovné vol
   const typ = { ...KRYPTO, sloupce: { typ: 'Type' } };
   assert.match(pruvodce(VSTUP_F, typ).chyby, /Urči, co znamená: „MARKET“.*Ve sloupci „Type“ není napsané, jestli jde o nákup, nebo prodej\. Ve sloupci „Side“ ano/);
   const p = pruvodce(VSTUP_F, { ...typ, typy: { MARKET: 'nakup' } });
-  assert.match(p.chyby, /^Ve sloupci „Type“ není napsané/);
+  assert.match(p.chyby, /^Ve sloupci „Side“ je u 1 řádku jiný směr obchodu/);
   assert.deepEqual(otazkaNaSmer(p.tabulka, p.m).jine, [{ sloupec: 'Side', hodnoty: ['BUY', 'SELL'] }]);
   const html = mapovaniHtml({ nazev: 'f.csv', tabulka: p.tabulka, navrh: p.m }, 0);
   assert.match(html, /Který sloupec říká, jestli jde o nákup, nebo prodej\?/);
@@ -390,7 +390,27 @@ test('R-25: kdo ručně zvolí sloupec bez nákupu a prodeje, bez výslovné vol
   // prázdný sloupec typu směr také neříká
   assert.match(pruvodce(VSTUP_F.replaceAll('MARKET', ''), typ).chyby, /^Ve sloupci „Type“ není napsané/);
   // potvrzení platí jen pro ten sloupec, u kterého zaznělo
-  assert.match(pruvodce(VSTUP_F, { ...typ, typy: { MARKET: 'nakup' }, typPotvrzen: 'Status' }).chyby, /^Ve sloupci „Type“/);
+  assert.match(pruvodce(VSTUP_F, { ...typ, typy: { MARKET: 'nakup' }, typPotvrzen: 'Status' }).chyby, /^Ve sloupci „Side“/);
+});
+
+test('R-25: když si dva sloupce ve směru odporují, průvodce se zeptá, i když je v obou slovo pro nákup', () => {
+  const rozpor = VSTUP_F.replaceAll('MARKET', 'Market buy');
+  const p = pruvodce(rozpor, KRYPTO);
+  assert.equal(p.m.sloupce.typ, 'Type');
+  assert.match(p.chyby, /^Ve sloupci „Side“ je u 1 řádku jiný směr obchodu .* než podle sloupce „Type“/);
+  // bez potvrzení se sporný řádek nenačte, po výslovném potvrzení platí zvolený sloupec
+  assert.deepEqual([p.spocti().v.transakce.length, p.spocti().v.nerozpoznane.length], [1, 1]);
+  const potvrzeno = pruvodce(rozpor, { ...KRYPTO, typPotvrzen: 'Type' });
+  assert.equal(potvrzeno.chyby, '');
+  assert.equal(potvrzeno.spocti().v.transakce.length, 2);
+});
+
+test('R-25: směr zapsaný písmeny B a S nástroj nehádá, ale samé nákupy bez potvrzení nepustí', () => {
+  const pismena = VSTUP_F.replace(',BUY,', ',B,').replace(',SELL,', ',S,');
+  assert.match(pruvodce(pismena, { ...KRYPTO, typy: { MARKET: 'nakup' } }).chyby, /by v souboru byly jen nákupy a žádný prodej/);
+  const spravne = pruvodce(pismena, { ...KRYPTO, sloupce: { typ: 'Side' }, typy: { B: 'nakup', S: 'prodej' } });
+  assert.equal(spravne.chyby, '');
+  assert.equal(spravne.spocti().r.vysledek.orientacniDan, 150000);
 });
 
 test('R-25: sloupec se směrem se pozná i podle obsahu, název „Best Buy“ ho nesplete', () => {
@@ -445,7 +465,9 @@ test('R-26: průvodce poradí, co s výpisem bez sloupce typu, a nákup s prodej
 
 test('R-26: bez jediného minus průvodce neodhaduje a řádky s rozporem nebo nulou nezmizí', () => {
   const samePlus = VSTUP_G.replace('XETA,-10', 'XETA,10');
-  assert.match(pruvodce(samePlus, { ...CP_CZK, typZeZnamenka: 'mnozstvi', poplatekVCastce: 'ano' }).chyby, /Ve sloupci „Počet“ není žádné minus, nákup a prodej podle něj nepoznáme\. Zkus znaménko částky/);
+  const plus = { ...CP_CZK, typZeZnamenka: 'mnozstvi', poplatekVCastce: 'ano' };
+  assert.match(pruvodce(samePlus, plus).chyby, /^Ve sloupci „Počet“ není žádné minus, takže by v souboru byly jen nákupy a žádný prodej\. Potvrď to, zkus znaménko částky/);
+  assert.equal(pruvodce(samePlus, { ...plus, typZeZnamenka: 'protihodnota' }).chyby, '', 'částka minus má, podle ní to jde');
   const rozpor = `${VSTUP_G}11-06-2026,15:45,X,IE00BK5BQT80,XET,XETA,-1,1.00,EUR,-1.00,CZK,1.00,EUR,25.0,0,CZK,-1.00,CZK,ghi\n12-06-2026,15:45,X,IE00BK5BQT80,XET,XETA,0,1.00,EUR,0,CZK,1.00,EUR,25.0,0,CZK,5.00,CZK,jkl\n`;
   const { v } = pruvodce(rozpor, { ...CP_CZK, typZeZnamenka: 'mnozstvi', poplatekVCastce: 'ano' }).spocti();
   assert.deepEqual([v.transakce.length, v.nerozpoznane.length], [2, 2]);
@@ -484,7 +506,7 @@ test('R-27: u nákupu se poplatek z částky odečte, u směny přičte, cizí m
   const jina = nacti('2026-01-10;SELL;ETH;1;50000;CZK;0.001;BNB');
   assert.deepEqual([jina.transakce.length, jina.nerozpoznane.length], [0, 1]);
   assert.match(duvody(jina), /je v jiné měně, takže ho z ní nejde oddělit/);
-  assert.match(duvody(nacti('2026-01-10;BUY;ETH;1;50;CZK;100;CZK')), /Poplatek je větší než částka/);
+  assert.match(duvody(nacti('2026-01-10;BUY;ETH;1;50;CZK;100;CZK')), /Poplatek je stejný nebo větší než částka/);
 });
 
 test('R-27: příklad u otázky na poplatek respektuje, co znamená minus', () => {

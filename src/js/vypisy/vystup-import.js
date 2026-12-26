@@ -3,7 +3,7 @@
 import { kc, cislo, datum } from '../format.js';
 import { esc, kusy, mnozstvi, denCas, pocet, tvar, seznam, stitek } from './html.js';
 import { TYPY, MENY, KRYPTO_MENY } from './transakce.js';
-import { POLE, chybyMapovani, otazkyNaZnamenko, otazkaNaSmer, otazkaNaPoplatek, maIsin, nejednoznacnaCisla, nejednoznacnaData } from './formaty.js';
+import { POLE, chybyMapovani, otazkyNaZnamenko, otazkaNaSmer, otazkaNaPoplatek, poznamkyMapovani, maIsin, nejednoznacnaCisla, nejednoznacnaData } from './formaty.js';
 import { spocitej } from './jadro.js';
 import { vyhodnotRok, rokDne } from './dan.js';
 
@@ -302,10 +302,11 @@ function otazkaSmeru(o, potvrzeny, id) {
   const popisek = o.jine.length ? 'Který sloupec říká, jestli jde o nákup, nebo prodej?' : `Jsou v souboru opravdu jen ${o.smer === 'nakup' ? 'nákupy' : 'prodeje'}?`;
   const nechat = o.jine.length ? `„${o.sloupec}“, platí, co jsem určil(a) výše` : `Ano, žádný ${o.smer === 'nakup' ? 'prodej' : 'nákup'} v něm není`;
   const napoveda = o.jine.length
-    ? `Ve sloupci „${o.sloupec}“ není slovo nákup ani prodej. Bývá tam druh pokynu (tržní, limitní).`
+    ? (o.rozpor ? `U některých řádků říkají sloupce „${o.sloupec}“ a „${o.jine[0].sloupec}“ opak.` : `Ve sloupci „${o.sloupec}“ není slovo nákup ani prodej. Bývá tam druh pokynu (tržní, limitní).`)
+    : o.podleZnamenka ? `Ve sloupci „${o.sloupec}“ není žádné minus. Když jsou v souboru i ${o.smer === 'nakup' ? 'prodeje' : 'nákupy'}, podle znaménka je tu nepoznáme.`
     : `Hodnoty ve sloupci „${o.sloupec}“ samy neříkají, jestli jde o nákup, nebo prodej. Když jsou v souboru i ${o.smer === 'nakup' ? 'prodeje' : 'nákupy'}, vyber výš jiný sloupec s typem.`;
   return `<div class="field vy-map-pole vy-map-smer"><label for="${id}">${popisek}</label>`
-    + vyber(id, 'data-map-smer', moznost('', 'Vyber', potvrzeny !== o.sloupec)
+    + vyber(id, `data-map-smer="${esc(o.sloupec)}"`, moznost('', 'Vyber', potvrzeny !== o.sloupec)
       + o.jine.map((j) => moznost(j.sloupec, `„${j.sloupec}“ (${zkrat(j.hodnoty.join(', '), 40)})`, false)).join('')
       + moznost(o.sloupec, nechat, potvrzeny === o.sloupec), `${id}-hint`)
     + `<span class="hint" id="${id}-hint">${esc(napoveda)}</span></div>`;
@@ -354,6 +355,7 @@ export function mapovaniHtml(soubor, i) {
     + `${Object.entries(TYPY).map(([k, d]) => moznost(k, d.nazev, typ === k)).join('')}${moznost('preskocit', 'Přeskočit (na daň nemá vliv)', typ === 'preskocit')}</select></span>${minus(hodnota, j)}</div>`);
   const smer = otazkaNaSmer(t, n);
   if (smer) typy.push(otazkaSmeru(smer, n.typPotvrzen, id('smer')));
+  const poznamky = poznamkyMapovani(n);
   const nahled = t.radky.slice(0, 3).map((r) => `<tr>${t.hlavicka.map((_, k) => `<td>${esc(r.bunky[k] ?? '')}</td>`).join('')}</tr>`).join('');
   const chyby = chybyMapovani(n, t);
   const dvojznacne = nejednoznacnaCisla(t, n).length > 0 || nejednoznacnaData(t, n).length > 0;
@@ -374,7 +376,7 @@ export function mapovaniHtml(soubor, i) {
     + `<div class="table-wrap vy-nahled" role="region" aria-label="Náhled souboru ${esc(soubor.nazev)}" tabindex="0"><table><caption>${['Soubor nemá další řádky', 'První řádek souboru', 'První 2 řádky souboru', 'První 3 řádky souboru'][Math.min(3, t.radky.length)]}</caption>`
     + `<thead><tr>${t.hlavicka.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${nahled}</tbody></table></div>`
     + `<div class="vy-map-mrizka">${pole.join('')}</div>`
-    + (typy.length ? `<h4>Co znamenají hodnoty ve sloupci typu</h4><div class="vy-map-mrizka">${typy.join('')}</div>` : '')
+    + (typy.length ? `<h4>${Object.keys(n.typy).length ? 'Co znamenají hodnoty ve sloupci typu' : 'Nákup, nebo prodej'}</h4><div class="vy-map-mrizka">${typy.join('')}</div>` : '')
     + '<h4>Jak jsou zapsaná čísla a data</h4><div class="vy-map-mrizka">'
     + `<div class="field vy-map-pole"><label for="${id('desetinna')}">Desetinná značka</label><span class="input input-select"><select id="${id('desetinna')}" data-map-volba="desetinna">`
     + `${moznost('auto', 'Poznat samo', n.desetinna === 'auto')}${moznost(',', 'Čárka (1 234,56)', n.desetinna === ',')}${moznost('.', 'Tečka (1,234.56)', n.desetinna === '.')}</select></span></div>`
@@ -382,6 +384,7 @@ export function mapovaniHtml(soubor, i) {
     + `${moznost('auto', 'Poznat samo', n.poradiData === 'auto')}${moznost('dmy', 'Den/měsíc/rok', n.poradiData === 'dmy')}${moznost('mdy', 'Měsíc/den/rok', n.poradiData === 'mdy')}</select></span></div>`
     + `<div class="field vy-map-pole"><label for="${id('zona')}">Čas ve výpisu je</label><span class="input input-select"><select id="${id('zona')}" data-map-volba="zona">`
     + `${moznost('mistni', 'český čas', n.zona !== 'utc')}${moznost('utc', 'světový čas (UTC)', n.zona === 'utc')}</select></span></div></div>`
+    + (poznamky.length ? `<ul class="vy-map-poznamky">${poznamky.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : '')
     + (chyby.length ? `<ul class="vy-map-chyby" role="status">${chyby.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : '')
     + `<div class="form-actions"><button type="button" class="btn btn-primary" data-akce="pouzit-mapovani" data-i="${i}"${chyby.length ? ' disabled' : ''}>Použít tohle mapování</button></div>`
     + '</section>';

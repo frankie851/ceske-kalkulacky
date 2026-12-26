@@ -475,7 +475,7 @@ test('R-25: směr obchodu ve sloupci „Side“: průvodce ho navrhne a špatný
   // Kdo přepne na „Type“ a řekne, že MARKET je nákup, musí nejdřív rozhodnout, který sloupec platí
   await page.select('[data-map-sloupec="typ"]', 'Type');
   await page.select('[data-map-typ="MARKET"]', 'nakup');
-  assert.match(await text(page, '.vy-map-chyby'), /Ve sloupci „Type“ není napsané, jestli jde o nákup, nebo prodej/);
+  assert.match(await text(page, '.vy-map-chyby'), /Ve sloupci „Side“ je u 1 řádku jiný směr obchodu .* než podle sloupce „Type“/);
   assert.equal(await zamcene(page), true);
   await page.select('[data-map-smer]', 'Type');
   assert.equal(await zamcene(page), false);
@@ -504,6 +504,47 @@ test('R-26: výpis bez sloupce s typem se načte podle znaménka', async () => {
   assert.match(await text(page, '[data-vy-soubory]'), /2 řádky: 2 transakce/);
   assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 150 000 Kč/);
   assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-26: celý vstup G: prodej se spáruje s nákupem; samé plus chce potvrzení', async () => {
+  const { page, chyby } = await otevri(HLIDAC);
+  const g = 'Datum,Čas,Produkt,ISIN,Reference,Venue,Počet,Cena,,Hodnota v domácí měně,,Hodnota,,Směnný kurz,Transakční a/nebo poplatky třetích stran,,Celkem,,ID objednávky\n'
+    + '15-01-2025,10:30,VANGUARD FTSE ALL-WORLD UCITS ETF,IE00BK5BQT80,XET,XETA,10,100.00,EUR,-25000.00,CZK,-1000.00,EUR,25.0,-50.00,CZK,-25050.00,CZK,abc\n'
+    + '10-06-2026,15:45,VANGUARD FTSE ALL-WORLD UCITS ETF,IE00BK5BQT80,XET,XETA,-10,600.00,EUR,150000.00,CZK,6000.00,EUR,25.0,-50.00,CZK,149950.00,CZK,def\n';
+  await nahraj(page, soubor('znamenko.csv', g));
+  // Volba „není“ se nepředvybírá, sloupec s typem se může jen jmenovat nezvykle
+  assert.equal(await page.$eval('[data-map-sloupec="typ"]', (e) => e.value), '');
+  await page.select('[data-map-sloupec="typ"]', ' znamenko-mnozstvi');
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  await page.select('[data-map-pevne="mena"]', 'CZK');
+  await page.select('[data-map-sloupec="protihodnota"]', 'Hodnota v domácí měně');
+  await page.select('[data-map-volba="poplatekVCastce"]', 'ne');
+  // Sloupec bez jediného minus: potvrzení je výslovná volba a po změně sloupce přestane platit
+  await page.select('[data-map-sloupec="mnozstvi"]', 'Cena');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '.vy-map-smer'), /Jsou v souboru opravdu jen nákupy\?/);
+  await page.select('[data-map-smer]', 'Cena');
+  assert.equal(await zamcene(page), false);
+  await page.select('[data-map-sloupec="mnozstvi"]', 'Počet');
+  assert.equal(await page.$('[data-map-smer]'), null);
+  assert.equal(await zamcene(page), false);
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-vy-soubory]'), /2 řádky: 2 transakce/);
+  assert.doesNotMatch(await text(page, '[data-vy-kontrola]'), /chybí nákup/i);
+  assert.equal(await text(page, '#vysledek-nadpis'), 'Žádné držené nákupy');
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-29: krypto jako měnu celého souboru průvodce ohlásí', async () => {
+  const { page } = await otevri(ZRCADLO, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('mena.csv', 'Datum;Typ;Aktivum;Mnozstvi;Celkem\n2025-01-10;BUY;SOL;1;50000\n'));
+  await page.select('[data-map-pevne="mena"]', 'USDT');
+  assert.match(await text(page, '.vy-map-poznamky'), /„USDT“ bereme jako kryptoaktivum, ne jako běžnou měnu/);
+  await page.select('[data-map-pevne="mena"]', 'CZK');
+  assert.equal(await page.$('.vy-map-poznamky'), null);
+  assert.equal(await pretek(page), 0);
   await page.close();
 });
 
