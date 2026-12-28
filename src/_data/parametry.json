@@ -1,0 +1,378 @@
+{
+  "meta": {
+    "overeno": "2026-12-25",
+    "popis": "Společné parametry daní a pojistného podle roku pro celý web. Nástroj si je vyžádá v rules.json polem \"parametry\": [\"2026\", \"2027\"]. Nový rok = zkopírovat poslední blok, přepsat hodnoty, zdroje, stav předpisu a datum účinnosti. Návod: docs/jak-pridat-nastroj.md, část 9."
+  },
+  "zdroje": {
+    "zdp-2026": {
+      "nazev": "Zákon č. 586/1992 Sb., o daních z příjmů, znění od 1. 1. 2026",
+      "url": "https://e-sbirka.gov.cz/sb/1992/586/2026-01-01"
+    },
+    "zdp-2027": {
+      "nazev": "Zákon č. 586/1992 Sb., o daních z příjmů, znění od 1. 1. 2027",
+      "url": "https://e-sbirka.gov.cz/sb/1992/586/2027-01-01"
+    },
+    "soc-2026": {
+      "nazev": "Zákon č. 589/1992 Sb., o pojistném na sociální zabezpečení, znění od 1. 1. 2026",
+      "url": "https://e-sbirka.gov.cz/sb/1992/589/2026-01-01"
+    },
+    "soc-2027": {
+      "nazev": "Zákon č. 589/1992 Sb., o pojistném na sociální zabezpečení, znění od 1. 1. 2027",
+      "url": "https://e-sbirka.gov.cz/sb/1992/589/2027-01-01"
+    },
+    "zdr-2026": {
+      "nazev": "Zákon č. 592/1992 Sb., o pojistném na veřejné zdravotní pojištění, znění od 1. 1. 2026",
+      "url": "https://e-sbirka.gov.cz/sb/1992/592/2026-01-01"
+    },
+    "zdr-2027": {
+      "nazev": "Zákon č. 592/1992 Sb., o pojistném na veřejné zdravotní pojištění, znění od 1. 1. 2027",
+      "url": "https://e-sbirka.gov.cz/sb/1992/592/2027-01-01"
+    },
+    "vzp-48": {
+      "nazev": "Zákon č. 48/1997 Sb., o veřejném zdravotním pojištění, § 9 odst. 2",
+      "url": "https://e-sbirka.gov.cz/sb/1997/48/2027-01-01"
+    },
+    "nem-187": {
+      "nazev": "Zákon č. 187/2006 Sb., o nemocenském pojištění, § 6 a 7",
+      "url": "https://e-sbirka.gov.cz/sb/2006/187/2026-01-01"
+    },
+    "mpsv-396-2025": {
+      "nazev": "Sdělení MPSV č. 396/2025 Sb. (rozhodná částka u DPP pro rok 2026)",
+      "url": "https://e-sbirka.gov.cz/sb/2025/396"
+    },
+    "mpsv-356-2025": {
+      "nazev": "Sdělení MPSV č. 356/2025 Sb. (minimální mzda pro rok 2026)",
+      "url": "https://e-sbirka.gov.cz/sb/2025/356"
+    },
+    "nv-365-2025": {
+      "nazev": "Nařízení vlády č. 365/2025 Sb. (průměrná mzda pro rok 2026: 46 278 × 1,0581)",
+      "url": "https://e-sbirka.gov.cz/sb/2025/365"
+    },
+    "mpsv-184-2026": {
+      "nazev": "Sdělení MPSV č. 184/2026 Sb. (rozhodná částka u DPP pro rok 2027)",
+      "url": "https://e-sbirka.gov.cz/sb/2026/184"
+    },
+    "mpsv-186-2026": {
+      "nazev": "Sdělení MPSV č. 186/2026 Sb. (rozhodný příjem pro rok 2027)",
+      "url": "https://e-sbirka.gov.cz/sb/2026/186"
+    },
+    "mpsv-171-2026": {
+      "nazev": "Sdělení MPSV č. 171/2026 Sb. (minimální mzda pro rok 2027)",
+      "url": "https://e-sbirka.gov.cz/sb/2026/171"
+    },
+    "nv-177-2026": {
+      "nazev": "Nařízení vlády č. 177/2026 Sb. (průměrná mzda pro rok 2027: 48 900 × 1,0565)",
+      "url": "https://e-sbirka.gov.cz/sb/2026/177"
+    }
+  },
+  "roky": {
+    "2026": {
+      "dppHranice": {
+        "hodnota": 12000,
+        "jednotka": "Kč",
+        "popis": "DPP: první měsíční odměna, ze které se platí pojistné (nižší odměna je bez pojistného)",
+        "zdroj": "mpsv-396-2025",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "dpcHranice": {
+        "hodnota": 4500,
+        "jednotka": "Kč",
+        "popis": "DPČ: první měsíční odměna, ze které se platí pojistné (nižší odměna je bez pojistného)",
+        "zdroj": "nem-187",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "minimalniMzda": {
+        "hodnota": 22400,
+        "jednotka": "Kč",
+        "popis": "Minimální měsíční mzda; zároveň minimální základ zdravotního pojištění zaměstnance",
+        "zdroj": "mpsv-356-2025",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "prumernaMzda": {
+        "hodnota": 48967,
+        "jednotka": "Kč",
+        "popis": "Průměrná mzda pro účely daní a pojistného",
+        "zdroj": "nv-365-2025",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "socialniZamestnanec": {
+        "hodnota": 7.1,
+        "jednotka": "%",
+        "popis": "Sociální pojištění, které platí zaměstnanec (0,6 % nemocenské + 6,5 % důchodové)",
+        "zdroj": "soc-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "socialniZamestnavatel": {
+        "hodnota": 24.8,
+        "jednotka": "%",
+        "popis": "Sociální pojištění, které platí zaměstnavatel",
+        "zdroj": "soc-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "slevaDuchodce": {
+        "hodnota": 6.5,
+        "jednotka": "%",
+        "popis": "Sleva na pojistném pracujícího starobního důchodce (§ 7d a 7e)",
+        "zdroj": "soc-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "zdravotniCelkem": {
+        "hodnota": 13.5,
+        "jednotka": "%",
+        "popis": "Zdravotní pojištění celkem (zaměstnanec a zaměstnavatel dohromady)",
+        "zdroj": "zdr-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "zdravotniZamestnanec": {
+        "hodnota": 4.5,
+        "jednotka": "%",
+        "popis": "Zdravotní pojištění, které platí zaměstnanec (třetina z 13,5 %)",
+        "zdroj": "vzp-48",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "danZakladni": {
+        "hodnota": 15,
+        "jednotka": "%",
+        "popis": "Základní sazba daně z příjmů",
+        "zdroj": "zdp-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "danZvysena": {
+        "hodnota": 23,
+        "jednotka": "%",
+        "popis": "Zvýšená sazba daně z příjmů",
+        "zdroj": "zdp-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "zvysenaDanMesicneNasobek": {
+        "hodnota": 3,
+        "jednotka": "násobek",
+        "popis": "Zvýšená sazba zálohy platí z části měsíčního příjmu nad tento násobek průměrné mzdy",
+        "zdroj": "zdp-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "zvysenaDanRocneNasobek": {
+        "hodnota": 36,
+        "jednotka": "násobek",
+        "popis": "Zvýšená sazba roční daně platí z části ročního základu nad tento násobek průměrné mzdy",
+        "zdroj": "zdp-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "slevaPoplatnik": {
+        "hodnota": 30840,
+        "jednotka": "Kč",
+        "popis": "Sleva na poplatníka za rok (měsíčně dvanáctina)",
+        "zdroj": "zdp-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "slevaStudent": {
+        "hodnota": 0,
+        "jednotka": "Kč",
+        "popis": "Sleva na studenta v roce 2026 neexistuje",
+        "zdroj": "zdp-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "malaDohodaDan": {
+        "hodnota": "srazka",
+        "jednotka": "",
+        "popis": "Jak se bez prohlášení daní dohoda pod hranicí pojistného: „srazka“ = srážková daň, „zaloha“ = záloha na daň",
+        "zdroj": "zdp-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "priznaniPrijmy": {
+        "hodnota": 50000,
+        "jednotka": "Kč",
+        "popis": "Roční zdanitelné příjmy, po jejichž překročení se podává daňové přiznání",
+        "zdroj": "zdp-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "priznaniJinePrijmy": {
+        "hodnota": 20000,
+        "jednotka": "Kč",
+        "popis": "Zaměstnanec s prohlášením: jiné příjmy za rok, po jejichž překročení se podává přiznání",
+        "zdroj": "zdp-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      },
+      "rocniZuctovaniMinimum": {
+        "hodnota": 50,
+        "jednotka": "Kč",
+        "popis": "Přeplatek z ročního zúčtování se vrací, jen když je vyšší než tato částka",
+        "zdroj": "zdp-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2026-01-01"
+      }
+    },
+    "2027": {
+      "dppHranice": {
+        "hodnota": 12500,
+        "jednotka": "Kč",
+        "popis": "DPP: první měsíční odměna, ze které se platí pojistné (nižší odměna je bez pojistného)",
+        "zdroj": "mpsv-184-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "dpcHranice": {
+        "hodnota": 5000,
+        "jednotka": "Kč",
+        "popis": "DPČ: první měsíční odměna, ze které se platí pojistné (nižší odměna je bez pojistného)",
+        "zdroj": "mpsv-186-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "minimalniMzda": {
+        "hodnota": 24900,
+        "jednotka": "Kč",
+        "popis": "Minimální měsíční mzda; zároveň minimální základ zdravotního pojištění zaměstnance",
+        "zdroj": "mpsv-171-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "prumernaMzda": {
+        "hodnota": 51663,
+        "jednotka": "Kč",
+        "popis": "Průměrná mzda pro účely daní a pojistného",
+        "zdroj": "nv-177-2026",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "socialniZamestnanec": {
+        "hodnota": 7.1,
+        "jednotka": "%",
+        "popis": "Sociální pojištění, které platí zaměstnanec (0,6 % nemocenské + 6,5 % důchodové)",
+        "zdroj": "soc-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "socialniZamestnavatel": {
+        "hodnota": 24.8,
+        "jednotka": "%",
+        "popis": "Sociální pojištění, které platí zaměstnavatel",
+        "zdroj": "soc-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "slevaDuchodce": {
+        "hodnota": 6.5,
+        "jednotka": "%",
+        "popis": "Sleva na pojistném pracujícího starobního důchodce (§ 7d a 7e)",
+        "zdroj": "soc-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "zdravotniCelkem": {
+        "hodnota": 13.5,
+        "jednotka": "%",
+        "popis": "Zdravotní pojištění celkem (zaměstnanec a zaměstnavatel dohromady)",
+        "zdroj": "zdr-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "zdravotniZamestnanec": {
+        "hodnota": 4.5,
+        "jednotka": "%",
+        "popis": "Zdravotní pojištění, které platí zaměstnanec (třetina z 13,5 %)",
+        "zdroj": "vzp-48",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "danZakladni": {
+        "hodnota": 15,
+        "jednotka": "%",
+        "popis": "Základní sazba daně z příjmů",
+        "zdroj": "zdp-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "danZvysena": {
+        "hodnota": 23,
+        "jednotka": "%",
+        "popis": "Zvýšená sazba daně z příjmů",
+        "zdroj": "zdp-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "zvysenaDanMesicneNasobek": {
+        "hodnota": 3,
+        "jednotka": "násobek",
+        "popis": "Zvýšená sazba zálohy platí z části měsíčního příjmu nad tento násobek průměrné mzdy",
+        "zdroj": "zdp-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "zvysenaDanRocneNasobek": {
+        "hodnota": 36,
+        "jednotka": "násobek",
+        "popis": "Zvýšená sazba roční daně platí z části ročního základu nad tento násobek průměrné mzdy",
+        "zdroj": "zdp-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "slevaPoplatnik": {
+        "hodnota": 30840,
+        "jednotka": "Kč",
+        "popis": "Sleva na poplatníka za rok (měsíčně dvanáctina)",
+        "zdroj": "zdp-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "slevaStudent": {
+        "hodnota": 4020,
+        "jednotka": "Kč",
+        "popis": "Sleva na studenta za rok (měsíčně dvanáctina)",
+        "zdroj": "zdp-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "malaDohodaDan": {
+        "hodnota": "zaloha",
+        "jednotka": "",
+        "popis": "Jak se bez prohlášení daní dohoda pod hranicí pojistného: „srazka“ = srážková daň, „zaloha“ = záloha na daň",
+        "zdroj": "zdp-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "priznaniPrijmy": {
+        "hodnota": 100000,
+        "jednotka": "Kč",
+        "popis": "Roční zdanitelné příjmy, po jejichž překročení se podává daňové přiznání",
+        "zdroj": "zdp-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "priznaniJinePrijmy": {
+        "hodnota": 40000,
+        "jednotka": "Kč",
+        "popis": "Zaměstnanec s prohlášením: jiné příjmy za rok, po jejichž překročení se podává přiznání",
+        "zdroj": "zdp-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      },
+      "rocniZuctovaniMinimum": {
+        "hodnota": 50,
+        "jednotka": "Kč",
+        "popis": "Přeplatek z ročního zúčtování se vrací, jen když je vyšší než tato částka",
+        "zdroj": "zdp-2027",
+        "stavPredpisu": "vyhlaseno",
+        "ucinnost": "2027-01-01"
+      }
+    }
+  }
+}

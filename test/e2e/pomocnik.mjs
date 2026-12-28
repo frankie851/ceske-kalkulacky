@@ -44,6 +44,8 @@ export async function otevri(cesta, { sirka = 390, vyska = 844, js = true, cas =
       };
     }, Date.parse(cas));
   }
+  // Plynulé rolování by tlačítko posunulo mezi zaměřením a kliknutím (občasné selhání testů).
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   const chyby = [];
   page.on('pageerror', (e) => chyby.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') chyby.push(m.text()); });

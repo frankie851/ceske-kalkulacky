@@ -1,0 +1,16 @@
+{
+  "id": "dohodar-2027",
+  "nazev": "Dohodář 2027",
+  "typ": "kalkulačka",
+  "kategorie": "prace-rodina",
+  "url": "/prace-rodina/dohodar-2027/",
+  "poradi": 1,
+  "perex": "Spočítá čistou odměnu z DPP a DPČ podle pravidel 2027, porovná ji s rokem 2026 a řekne, jestli si říct o vrácení daně.",
+  "otazka": "Kolik mi z dohody v roce 2027 zbude v ruce?",
+  "stitky": ["DPP", "DPČ", "dohoda", "brigáda", "čistá odměna"],
+  "termin": null,
+  "novinka2027": true,
+  "ilustrace": "nastroj-obecny",
+  "cta": "Spočítat odměnu",
+  "souvisi": ["co-se-mi-meni-2027", "slevy-2027", "vypoved-2026"]
+}
