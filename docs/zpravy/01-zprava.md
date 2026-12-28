@@ -28,7 +28,7 @@ Obsah průvodce se mění v `src/nastroje/co-se-mi-meni-2027/rules.json`. Vysvě
 ## Co hotovo není nebo je otevřené
 
 - Sloučení a nasazení čeká na Davida.
-- Transparentní odměňování a hlášení kryptoburz (DAC8) nejsou vyhlášené. V průvodci mají štítek „V legislativním procesu“. Až se stav změní, stačí u položky přepsat `stavPredpisu` a `ucinnost`.
+- Transparentní odměňování a hlášení kryptoburz (DAC8) nejsou vyhlášené. V průvodci mají štítek „V legislativním procesu“. Až se stav změní, stačí u odměňování přepsat `stavPredpisu` a `ucinnost`. DAC8 má od 28. 12. 2026 stav jen v záznamu `dac8` v `src/_data/zmeny2027.json`, odkud ho bere průvodce i DAC8 zrcadlo.
 - Starší stránka `/co-se-meni-2027/` má dál svých pět změn s vlastními texty. Přibyly na ní jen odkazy na nové nástroje.
 
 ## Co se nepodařilo ověřit v primárním zdroji
@@ -103,4 +103,4 @@ Projít obě stránky na mobilu a nechat udělat nezávislou revizi čísel podl
 4. **Navigace, dokumentace, celková kontrola** – hotovo.
 5. **Začlenění hlavní větve** – hotovo, naposledy po vrácení původního vzhledu. Všechny kontroly zopakované.
 6. **Opravy po revizi, kolo 1** – hotovo kromě R1-08, který jde udělat až po Novém roce.
-7. **Kde navázat:** ověřit stav sněmovních tisků 300 (odměňování) a 98 (DAC8) a případně upravit dvě položky v `rules.json` průvodce.
+7. **Kde navázat:** ověřit stav sněmovních tisků 300 (odměňování) a 98 (DAC8) a případně upravit položku o odměňování v `rules.json` průvodce a záznam `dac8` v `src/_data/zmeny2027.json`.

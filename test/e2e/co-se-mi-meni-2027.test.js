@@ -1,6 +1,7 @@
 // E2E: Co se mi mění v roce 2027. Spuštění: npx eleventy && node --test test/e2e/co-se-mi-meni-2027.test.js
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { otevri, zavri, text } from './pomocnik.mjs';
 
 after(zavri);
@@ -78,6 +79,22 @@ test('tlačítko tisku otevře tisk prohlížeče a v tisku nejsou tlačítka', 
   assert.equal(await page.$eval('[data-akce="tisk"]', (el) => el.checkVisibility()), false);
   assert.equal(await page.$eval('[data-zmena]', (el) => el.checkVisibility()), true);
   await page.close();
+});
+
+test('R-44: u DAC8 je stejný stav zákona jako v DAC8 zrcadle a odkaz vede tam, s JavaScriptem i bez něj', async () => {
+  const { kratce } = JSON.parse(fs.readFileSync(new URL('../../src/_data/zmeny2027.json', import.meta.url), 'utf8')).find((z) => z.id === 'dac8');
+  for (const js of [true, false]) {
+    const { page } = await otevri(CESTA, { js });
+    if (js) await zvol(page, 'krypto');
+    const karta = await text(page, '[data-zmena="dac8"]');
+    const odkazy = await page.$$eval('[data-zmena="dac8"] a', (els) => els.map((e) => e.href));
+    assert.ok(odkazy.some((h) => /\/penize\/dac8-zrcadlo\/$/.test(h)), odkazy.join(' '));
+    await page.close();
+    const zrcadlo = await otevri('penize/dac8-zrcadlo/', { js });
+    const pruh = await text(zrcadlo.page, 'main');
+    for (const t of [karta, pruh]) assert.ok(t.replace(/\s+/g, ' ').includes(kratce), kratce);
+    await zrcadlo.page.close();
+  }
 });
 
 test('bez JavaScriptu jsou vidět všechny změny', async () => {

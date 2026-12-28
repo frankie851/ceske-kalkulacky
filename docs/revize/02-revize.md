@@ -964,3 +964,53 @@ Soubory nikam neposílej, stačí je nahrát ve svém prohlížeči.
 - Po sloučení do hlavní větve zapnout na GitHubu Settings → Actions → General → „Allow GitHub Actions to create and approve pull requests“, automat na kurzy jednou pustit ručně a začátkem ledna zkontrolovat, že kurzy končí 31. 12. 2026.
 - Až o DAC8 rozhodne Senát, upravit stav na obou místech (R-44).
 - Projít obě stránky na vlastním mobilu a rozhodnout, jestli délka stránky vadí (R-20).
+
+## Stav oprav po kole 4 (2026-12-28)
+
+Opravovala stejná session jako po kole 3, na Davidův pokyn „Opravit střední nálezy“. Kolo 4 nekontrolovala. Verdikt **Pustit** platí dál, změnit ho může až další kontrola.
+
+Opravené jsou všechny čtyři střední nálezy. Nízké nálezy R-46, R-47 a R-20 jsem podle zadání nechal být.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-35 (zbytek) | Opraveno | Když nějaký soubor čeká na určení sloupců, simulace „Co když prodám?“ to nahoře řekne se jménem souboru. U daně je „zatím“ a že může vyjít víc i míň. Větu „Do limitu se vejdeš, proto je prodej osvobozený celý“ ani „Čekáním nic neušetříš“ v tu chvíli neukáže. | Vstup O na šířce 375 px: „zatím 0 Kč“ s upozorněním, po načtení druhého souboru 10 500 Kč a upozornění zmizí. Testy „R-35“ (3 výpočtové, 1 v prohlížeči). |
+| R-41 (zbytek) | Opraveno | Kontrola množství × cena běží i po ruční volbě měny. Otázka ukáže příklad ze souboru a řekne, jaká jiná měna je na stejném řádku a ve kterém sloupci. V nabídce sloupců s měnou je vidět, co v nich je: „Currency – USD“, „Currency (2) – CZK“. | Vstup P: „Currency“ drží tlačítko zamčené, „Currency (2)“ po potvrzení dá 0 Kč. Testy „R-41“ (4 výpočtové, 1 v prohlížeči). |
+| R-45 | Opraveno | (a) Vyplněný sloupec jako „Canceled At“, „Cancel reason“, „Zrušeno dne“ nebo „Cancelled Qty“ vede k jedné otázce za celý soubor, i když je v něm každý údaj jiný. Bez odpovědi se řádek nepočítá. Vzorová šablona s takovým sloupcem jde taky do průvodce. Když uživatel použije jiný sloupec, průvodce na vyplněné zrušení aspoň upozorní. Poznámka, která začíná „Zrušeno…“ nebo „Cancelled…“, řádek zastaví. (b) U typů se slovy failed, declined, pending, partial, unsuccessful, invalid, čekající, neúspěšný, nevyřízený a podobných se nic nenavrhne a průvodce se zeptá. | Vstup Q: po odpovědi „Neproběhl“ 0 Kč. Vstup R: po odpovědi „Přeskočit“ 150 000 Kč. Testy „R-45“ (10 výpočtových, 1 v prohlížeči). |
+| R-44 | Opraveno | Stav zákona k DAC8 je jen v záznamu `dac8` v `src/_data/zmeny2027.json`. Průvodce „Co se mi mění v roce 2027“ si z něj při sestavení webu bere stav, datum účinnosti, vysvětlení, zdroj i odkaz. Odkaz teď vede na DAC8 zrcadlo. | Stejná věta o stavu na obou stránkách, s JavaScriptem i bez něj. Testy „R-44“ (2 výpočtové, 1 v prohlížeči). |
+
+### Co dělat, až o DAC8 rozhodne Senát
+
+Stav se mění na jednom místě, v záznamu `dac8`. Až bude zákon vyhlášený, dostane `stav` hodnotu `schvaleno` (nebo `plati`) a přibude `platnostOd` s datem ve tvaru RRRR-MM-DD. Bez data se web nesestaví. Texty karty v průvodci, které mluví o návrhu, se musí přepsat ručně v `rules.json`. Test na ně upozorní, dokud tam slovo „návrh“ zůstane.
+
+### Kde se výsledek liší od revize
+
+U vstupu O revize čekala daň 3 000 Kč. To je daň jen ze simulovaného prodeje. Nástroj po načtení obou souborů ukáže 10 500 Kč a je to správně. Příjmy za rok jsou 140 000 Kč, tedy nad limitem, a zdaní se i dřívější prodej za 100 000 Kč, který limit do té chvíle osvobozoval: (40 000 − 20 000) × 15 % + (100 000 − 50 000) × 15 % = 3 000 + 7 500 Kč. Simulace to v upozornění píše.
+
+### Změněná očekávání v dřívějších testech
+
+Žádný test se nevypnul ani nesmazal. Dva testy k R-36 čekaly, že se průvodce po volbě „Currency (2)“ už na nic nezeptá. To je právě díra z R-41, proto teď čekají otázku a její potvrzení. Kontrola zdrojů v průvodci nově povoluje i web Sněmovny (`www.psp.cz`), odkud je stav DAC8.
+
+### Co jsem si všiml a neopravil
+
+| ID | Závažnost | Co je špatně |
+|---|---|---|
+| R-48 | Nízká | Typ „Unstake“ nebo „Unstaking“ (vrácení ze stakingu) průvodce navrhne jako odměnu, protože v něm vidí slovo „stak“. Návrh je v průvodci vidět a jde změnit. Lepší by bylo nic nenavrhnout a zeptat se. |
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1116 z 1116, nových je 19. Ze 17 testů k R-35, R-41 a R-45 jich na kódu před opravou 14 padá, zbylé tři hlídají, že se průvodce nezačal ptát zbytečně a že správný výpočet zůstal |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 256 z 256, nové jsou 3 |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, ukázka bez JavaScriptu | 33 stránek bez chyby |
+| 6 000 a 4 000 náhodných souborů (stejná zkouška jako po kole 3) | žádný řádek se neztratil, žádný zrušený se nezapočítal, žádná špatná částka. U 6 000 souborů se průvodce ptá stejně často jako předtím (1 763krát) |
+| Změna stavu DAC8 na „schváleno“ zkusmo v kopii | bez data se web nesestaví; s datem má karta „Platí od…“ a test upozorní na texty, které ještě mluví o návrhu |
+| Průvodce, simulace a karta DAC8 na šířce 375 px | prohlédnuto na snímcích, stránka nepřetéká |
+
+Nekontrolovalo se: skutečné výpisy (žádné nemám), rychlost stránek (Lighthouse) a běh automatu na kurzy. Stav DAC8 jsem znovu neověřoval, platí ověření z 25. 12. 2026.
+
+### Na co se zaměřit při příští kontrole
+
+- Stačí projít změny z tohoto oddílu: vstupy O až R, sloupce se zrušením, typy, u kterých se průvodce nově ptá, a stav DAC8 na obou stránkách.
+- Jestli se průvodce neptá zbytečně často u běžných výpisů.

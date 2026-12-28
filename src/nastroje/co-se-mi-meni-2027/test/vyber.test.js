@@ -4,10 +4,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { nactiParametry } from '../../../_lib/parametry.js';
 import { nactiNastroje } from '../../../_lib/nastroje.js';
+import { doplnStavZakona, stavZeZaznamu } from '../../../_lib/zmeny.js';
 import { cislo } from '../../../js/format.js';
 import { STAVY_PREDPISU, dnesIso, doplnujiciOtazky, stitekZmeny, vyberZmeny } from '../vyber.js';
 
-const pravidla = JSON.parse(fs.readFileSync(new URL('../rules.json', import.meta.url), 'utf8'));
+const surova = JSON.parse(fs.readFileSync(new URL('../rules.json', import.meta.url), 'utf8'));
+const pravidla = doplnStavZakona(surova);
+const zaznamy = JSON.parse(fs.readFileSync(new URL('../../../_data/zmeny2027.json', import.meta.url), 'utf8'));
 const vyber = (odpovedi) => vyberZmeny(odpovedi, pravidla).map((z) => z.id);
 const otazky = (...skupiny) => doplnujiciOtazky(skupiny, pravidla).map((o) => o.id);
 
@@ -95,7 +98,7 @@ describe('datový soubor', () => {
       for (const pole of ['nazev', 'proMe', 'pred', 'po']) assert.ok(z[pole]?.length > 2, `${z.id}: chybí ${pole}`);
       assert.ok(STAVY_PREDPISU[z.stavPredpisu], `${z.id}: stavPredpisu`);
       if (z.stavPredpisu === 'vyhlaseno') assert.match(z.ucinnost ?? '', /^\d{4}-\d{2}-\d{2}$/, `${z.id}: vyhlášená změna musí mít datum účinnosti`);
-      assert.match(z.zdroj.url, /^https:\/\/(e-sbirka\.gov\.cz|(www\.)?cssz\.gov\.cz|(www\.)?financnisprava\.gov\.cz|eet\.gov\.cz|(www\.)?mpsv\.gov\.cz)\//, `${z.id}: primární zdroj`);
+      assert.match(z.zdroj.url, /^https:\/\/(e-sbirka\.gov\.cz|(www\.)?cssz\.gov\.cz|(www\.)?financnisprava\.gov\.cz|eet\.gov\.cz|(www\.)?mpsv\.gov\.cz|www\.psp\.cz)\//, `${z.id}: primární zdroj`);
       assert.ok([1, 2, 3].includes(z.dopad), `${z.id}: dopad`);
       assert.ok(z.skupiny.length && z.skupiny.every((s) => skupiny.has(s)), `${z.id}: skupiny`);
       if (z.nastroj) assert.ok(nastroje.has(z.nastroj), `${z.id}: nástroj ${z.nastroj} neexistuje`);
@@ -104,6 +107,24 @@ describe('datový soubor', () => {
         assert.ok(o && hodnoty.every((h) => o.moznosti.some((m) => m.hodnota === h)), `${z.id}: jenKdyz ${id}`);
       }
     }
+  });
+  test('R-44: stav zákona k DAC8 je jen v zmeny2027.json, stejný jako v DAC8 zrcadle', () => {
+    const surovy = surova.zmeny.find((z) => z.id === 'dac8');
+    for (const pole of ['stavPredpisu', 'ucinnost', 'poznamka', 'zdroj', 'nastroj']) assert.ok(!(pole in surovy), `${pole} nesmí být v rules.json podruhé`);
+    const zaznam = zaznamy.find((z) => z.id === 'dac8');
+    const z = pravidla.zmeny.find((x) => x.id === 'dac8');
+    assert.deepEqual([z.zdroj.url, z.nastroj, z.stavPredpisu === 'v-procesu'], [zaznam.zdroj.url, 'dac8-zrcadlo', zaznam.stav === 'navrh']);
+    assert.ok(z.poznamka.startsWith(zaznam.kratce));
+    // až bude zákon vyhlášený, změní se stav všude úpravou jednoho záznamu; bez data účinnosti se web nesestaví
+    const { stavPredpisu, ucinnost } = stavZeZaznamu({ ...zaznam, stav: 'schvaleno', platnostOd: '2027-02-01' });
+    assert.deepEqual([stavPredpisu, ucinnost], ['vyhlaseno', '2027-02-01']);
+    assert.throws(() => stavZeZaznamu({ ...zaznam, stav: 'schvaleno', platnostOd: null, ucinnost: 'dnem po vyhlášení' }), /platnostOd/);
+    assert.throws(() => doplnStavZakona(surova, []), /chybí záznam dac8/);
+  });
+  test('R-44: vyhlášená změna se v textech netváří jako návrh', () => {
+    const vyhlasene = pravidla.zmeny.filter((z) => z.stavPredpisu === 'vyhlaseno');
+    for (const z of vyhlasene) for (const pole of ['nazev', 'proMe', 'po', 'coUdelat', 'poznamka']) assert.doesNotMatch(z[pole] ?? '', /návrh/i, `${z.id}.${pole}`);
+    if (vyhlasene.some((z) => z.id === 'dac8')) assert.ok(!pravidla.meta.neovereno.some((t) => t.includes('DAC8')), 'meta.neovereno pořád mluví o návrhu DAC8');
   });
   test('každá skupina dostane aspoň jednu změnu', () => {
     for (const s of skupiny) assert.ok(pravidla.zmeny.some((z) => z.skupiny.includes(s)), s);

@@ -665,8 +665,17 @@ test('R-36: měna částky: „Total Currency“ se navrhne sama, u dvou stejný
   await page.select('[data-map-pevne="druh"]', 'cenny-papir');
   assert.equal(await zamcene(page), true);
   assert.match(await text(page, '.vy-map-chyby'), /víc sloupců s měnou: „Currency“, „Currency \(2\)“/);
+  // R-41: v nabídce je vidět, jaká měna v kterém sloupci je, a i zvolenou měnu je potřeba potvrdit
+  assert.match(await page.$eval('[data-map-sloupec="mena"]', (e) => e.textContent), /Currency – USD.*Currency \(2\) – CZK/s);
+  await page.select('[data-map-sloupec="mena"]', 'Currency');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /Na stejném řádku je i CZK \(sloupec „Currency \(2\)“\)/);
   await page.select('[data-map-sloupec="mena"]', 'Currency (2)');
+  assert.equal(await zamcene(page), true);
+  await page.select('[data-map-volba="menaPotvrzena"]', 'Total|Currency (2)|');
   assert.equal(await zamcene(page), false);
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 62 000 Kč/);
   // cena v dolarech, částka v korunách a jediný sloupec s měnou: měnu je potřeba potvrdit, nebo změnit
   await page.click('[data-akce="odebrat-soubor"]');
   await nahraj(page, soubor('jedna-mena.csv', m('Price Currency', 'X').replace(/,CZK/g, ',')));
@@ -676,6 +685,50 @@ test('R-36: měna částky: „Total Currency“ se navrhne sama, u dvou stejný
   await page.select('[data-map-volba="menaPotvrzena"]', 'Total|Price Currency|');
   assert.equal(await zamcene(page), false);
   assert.equal(await pretek(page), 0);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-35: simulace prodeje ví o souboru, který čeká v průvodci (vstup O)', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('nakupy-o.csv', `${H}2025-02-01;nakup;krypto;BTC;1;1000000;CZK;;;;;A;\n`), soubor('prodeje-o.csv', 'Kdy;Co;Mince;Kolik;Utrzeno\n2026-02-01;Prodej;BTC;0,05;100000\n'));
+  await page.$eval('[data-hc-sim]', (e) => e.scrollIntoView());
+  for (const [jmeno, hodnota] of [['mnozstvi', '0,02'], ['cena', '2000000']]) {
+    await page.$eval(`#hc-sim-${jmeno}`, (e, h) => { e.value = h; e.dispatchEvent(new Event('input', { bubbles: true })); }, hodnota);
+  }
+  const ceka = await text(page, '[data-hc-sim]');
+  assert.match(ceka, /bez souboru „prodeje-o\.csv“/);
+  assert.match(ceka, /zatím 0 Kč/);
+  assert.doesNotMatch(ceka, /proto je prodej osvobozený celý|nevychází žádná daň/);
+  assert.equal(await pretek(page), 0);
+  // druhý soubor se načte: zadání v simulaci zůstane a daň zahrne i letošní prodej za 100 000 Kč (3 000 + 7 500 Kč)
+  for (const [pole, sloupec] of [['datum', 'Kdy'], ['typ', 'Co'], ['aktivum', 'Mince'], ['mnozstvi', 'Kolik'], ['protihodnota', 'Utrzeno']]) await page.select(`[data-map-sloupec="${pole}"]`, sloupec);
+  await page.select('[data-map-pevne="druh"]', 'kryptoaktivum');
+  await page.select('[data-map-pevne="mena"]', 'CZK');
+  await pouzijMapovani(page);
+  await page.waitForFunction(() => !/bez souboru/.test(document.querySelector('[data-hc-sim]').textContent));
+  assert.match(await text(page, '[data-hc-sim]'), /10 500 Kč orientační daň z tohoto prodeje/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-45: zrušení jen s datem i „Failed buy“ drží průvodce zamčený, dokud uživatel neodpoví (vstupy Q a R)', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('canceled-at.csv', 'Date,Type,Asset,Quantity,Total,Currency,Canceled At\n2025-02-01,BUY,BTC,1,1000000,CZK,\n2026-02-01,SELL,BTC,1,2000000,CZK,2026-02-01 12:00\n'));
+  await page.select('[data-map-pevne="druh"]', 'kryptoaktivum');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /Vyplněné pole \(třeba „2026-02-01 12:00“\) znamená/);
+  await page.select('[data-map-stav=" vyplneno"]', 'nepocitat');
+  assert.equal(await pretek(page), 0);
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos jsme v nahraných datech nenašli žádný prodej/);
+  await page.click('[data-akce="odebrat-soubor"]');
+  await nahraj(page, soubor('failed-buy.csv', 'Date,Type,Asset,Quantity,Total,Currency\n2022-01-10,Failed buy,BTC,1,100000,CZK\n2025-02-01,Buy,BTC,1,1000000,CZK\n2026-02-01,Sell,BTC,1,2000000,CZK\n'));
+  await page.select('[data-map-pevne="druh"]', 'kryptoaktivum');
+  assert.equal(await zamcene(page), true);
+  await page.select('[data-map-typ="Failed buy"]', 'preskocit');
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 2 000 000 Kč/);
   assert.deepEqual(chyby, []);
   await page.close();
 });

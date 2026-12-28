@@ -179,7 +179,9 @@ const ZAVERY = {
 export function simulaceHtml(vstup, ctx) {
   const { v, dane, pravidla, zdanimTo } = ctx;
   const moznost = moznostiSimulace(ctx).find((m) => m.aktivum === vstup?.aktivum && (!vstup.druh || m.druh === vstup.druh));
-  if (!moznost) return '<p class="muted vy-prazdne">Až tu budou držené nákupy, můžeš si vyzkoušet prodej.</p>';
+  // Soubor, který čeká na určení sloupců, může mít nákupy i letošní prodeje: bez něj výsledek není konečný.
+  const ceka = Boolean(vetaCeka(v));
+  if (!moznost) return `${ceka ? varovaniCeka(v) : ''}<p class="muted vy-prazdne">Až tu budou držené nákupy, můžeš si vyzkoušet prodej.</p>`;
   if (Number.isNaN(vstup.mnozstvi) || Number.isNaN(vstup.cenaZaKus)) return '<p class="vy-varovani">Číslu nerozumíme. Desetinná místa piš s čárkou (0,5) a tisíce bez tečky (1250).</p>';
   if (!(vstup.mnozstvi > 0) || !(vstup.cenaZaKus >= 0) || vstup.cenaZaKus == null) return '<p class="vy-varovani">Doplň, kolik kusů chceš prodat a za jakou cenu za kus.</p>';
   if (!vstup.datum || vstup.datum < ctx.dnes) return '<p class="vy-varovani">Datum prodeje nemůže být v minulosti. Simulace počítá s prodejem dnes nebo později.</p>';
@@ -189,9 +191,9 @@ export function simulaceHtml(vstup, ctx) {
   if (!s) return '<p class="vy-varovani">Simulaci se nepodařilo spočítat. Zkontroluj zadání.</p>';
 
   const sazba = dane.dane.sazba;
-  const casti = [];
-  const hlavni = s.neurcite
-    ? `<p class="hc-sim-cislo">zatím ${kc(s.danNavic)}</p><p class="hc-sim-popis">orientační daň z tohoto prodeje. Může vyjít víc i míň, protože v datech chybí nákup nebo ocenění.</p>`
+  const casti = ceka ? [varovaniCeka(v)] : [];
+  const hlavni = ceka || s.neurcite
+    ? `<p class="hc-sim-cislo">zatím ${kc(s.danNavic)}</p><p class="hc-sim-popis">orientační daň z tohoto prodeje. Může vyjít víc i míň, protože ${ceka ? 'nejsou načtené všechny soubory' : 'v datech chybí nákup nebo ocenění'}.</p>`
     : `<p class="hc-sim-cislo">${kc(s.danNavic)}</p><p class="hc-sim-popis">orientační daň z tohoto prodeje (${datum(s.datum)}, sazba ${pct(sazba.hodnota)})</p>`;
   casti.push(`<div class="hc-sim-hlava">${hlavni}</div>`);
   casti.push(`<ul class="stats"><li class="stat"><b>${kc(s.prijemKc)}</b><span>příjem z prodeje</span></li>`
@@ -227,7 +229,8 @@ export function simulaceHtml(vstup, ctx) {
   } else {
     const zaver = !po.splneno ? 'Limit je překročený, osvobozené jsou jen kusy po časovém testu.'
       : s.neoceneno ? `U ${pocet(s.neoceneno, 'prodeje', 'prodejů', 'prodejů')} za tento rok ale neznáme hodnotu, proto zatím nejde určit, jestli se do limitu vejdeš. Doplň ji v kroku 2.`
-        : 'Do limitu se vejdeš, proto je prodej osvobozený celý.';
+        : ceka ? 'Podle načtených souborů se do limitu vejdeš. S dalšími letošními prodeji to může vyjít jinak.'
+          : 'Do limitu se vejdeš, proto je prodej osvobozený celý.';
     casti.push(`<p class="hc-sim-limit">Roční limit ${kc(po.limit)} za rok ${s.rok}: před prodejem ${kc(pred.uhrnProTest)}, po něm ${kc(po.uhrnProTest)}. ${zaver}</p>`);
   }
   if (druh === 'kryptoaktivum' && s.kusy.some((k) => k.zaver.startsWith('osvobozeno') || k.zaver === 'castecne')) {
@@ -250,13 +253,15 @@ export function simulaceHtml(vstup, ctx) {
     const radkyC = s.cekani.map((c) => [
       `${datum(c.datum)}${c.jinyRok ? `<span class="hc-pozn">už rok ${c.rok}</span>` : ''}`,
       dni(c.dni),
-      `${c.neurcite ? 'zatím ' : ''}${kc(c.danNavic)}`,
+      `${ceka || c.neurcite ? 'zatím ' : ''}${kc(c.danNavic)}`,
       c.usetris > 0 ? `<strong>${kc(c.usetris)}</strong>` : kc(c.usetris),
     ]);
     casti.push('<h3 class="hc-podnadpis">Kolik ušetříš, když počkáš</h3>'
       + tabulka({ caption: 'Daň ze stejného prodeje při stejné ceně, když s ním počkáš na osvobození dalšího nákupu', sloupce: ['Prodat až', 'Za jak dlouho', 'Orientační daň', 'Ušetříš'], radky: radkyC, vpravo: [2, 3], stack: true })
       + (s.vynechanoKroku ? `<p class="small muted">Dalších ${cislo(s.vynechanoKroku)} mezikroků jsme vynechali.</p>` : '')
       + (s.cekani.some((c) => c.jinyRok) ? '<p class="small muted">Prodej v dalším roce se počítá do ročního limitu toho roku a daní se podle jeho pravidel.</p>' : ''));
+  } else if (ceka) {
+    casti.push('<p class="small">Jestli něco ušetříš čekáním, uvidíš, až budou načtené všechny soubory.</p>');
   } else if (s.danNavic === 0 && !s.neurcite) {
     casti.push('<p class="hc-sim-ok">Z tohoto prodeje nevychází žádná daň. Čekáním nic neušetříš.</p>');
   } else if (!s.neurcite) {

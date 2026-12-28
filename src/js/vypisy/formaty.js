@@ -10,7 +10,7 @@ import { rozdelCsv, detekujOddelovac, nactiTabulku, radekJakoObjekt } from './cs
 import { prectiCislo, prectiCas, odhadniDesetinnou, odhadniPoradiData, jeDvojznacneCislo, dnes } from './hodnoty.js';
 import { novaTransakce, normalizujKod, prectiMenu, dilciMena, jeFiat, TYPY, KRYPTO_MENY } from './transakce.js';
 import {
-  klic, NEJVIC_HODNOT, TOLERANCE_SOUCINU, navrhniStav, jeZruseno, najdiSloupecStavu, stavySloupce, jeProvedene, najdiProvedene, rozlisMnozstviACastku,
+  klic, NEJVIC_HODNOT, TOLERANCE_SOUCINU, navrhniStav, jeZruseno, najdiSloupecStavu, stavySloupce, klicStavu, STAV_VYPLNENO, sloupceStorna, jeProvedene, najdiProvedene, rozlisMnozstviACastku,
   sloupcePoplatku, najdiPoplatek, najdiMenuPoplatku, kandidatiMeny, navrhniMenu,
 } from './navrh-sloupcu.js';
 import { datum as datumText } from '../format.js';
@@ -85,8 +85,10 @@ const TYPY_PODLE_SLOV = [
   ['nakup', /buy|nakup|nakoup|\b(za|do|pri)?koup|purchase|\bbought\b/],
   ['prodej', /sell|proda|prodej|\bsale\b|\bsold\b/],
 ];
-// Zrušený nebo opravený obchod („Cancel Buy“, „Nákup - storno“) není nákup ani prodej.
-const TYP_STORNA = /\b(storn|cancel|zrus|revers|void|reject|zamit|odmit|expir|correct|oprav|refund|ne(proda|prodej|nakoup|koup|proved))/;
+// Zrušený, opravený, nepovedený nebo nedokončený obchod („Cancel Buy“, „Failed buy“, „Nákup - storno“) není nákup ani prodej.
+const TYP_STORNA = new RegExp('\\b(storn|cancel|zrus|revers|void|reject|zamit|odmit|expir|vyprs|propad|correct|oprav|refund|chargeback|vracen|return'
+  + '|fail|declin|pending|partial|castec|abort|incomplete|invalid|un(fill|execut|complet|success|settl|match)|not (filled|executed|completed)|attempt|error|chyb|selh|ceka|smazan|delet'
+  + '|ne(proda|prodej|nakoup|koup|proved|vyriz|usp|real|dokon|plat|zdar))');
 // „Odkoupení“ podílových listů je prodej zpátky fondu, i když je v něm slovo „koup“.
 const ODKUP = /\b(zpetn\w* )?odk(ou|u)p\w*/;
 // Tady ze slova směr nepoznáme: zpětný odkup, krytí prodeje nakrátko, vykoupení, přesun z a do úročení.
@@ -220,7 +222,8 @@ const CISELNA_POLE = ['mnozstvi', 'protihodnota', 'cenaZaKus', 'poplatek', 'hodn
 /** Řádky bez zrušených pokynů: ty se nepočítají, tak kvůli nim průvodce nemá co řešit. */
 function pocitaneRadky(tabulka, mapovani) {
   const i = mapovani.sloupce.stav ? tabulka.hlavicka.indexOf(mapovani.sloupce.stav) : -1;
-  return i < 0 ? tabulka.radky : tabulka.radky.filter((r) => mapovani.stavy?.[(r.bunky[i] ?? '').trim()] !== 'nepocitat');
+  const stavy = mapovani.stavy ?? {};
+  return i < 0 ? tabulka.radky : tabulka.radky.filter((r) => stavy[klicStavu((r.bunky[i] ?? '').trim(), stavy)] !== 'nepocitat');
 }
 
 /**
@@ -513,8 +516,10 @@ function porovnejSoucin(tabulka, mapovani) {
 /**
  * Je částka opravdu ve zvolené měně? Když má soubor cenu za kus i částku celkem a množství × cena nevychází, bývá
  * cena v jiné měně než částka (cena v dolarech, celkem v korunách), nebo je vybraný špatný sloupec. Neptá se,
- * když měna podle názvu patří přímo k částce („Total Currency“).
- * @returns {null | { sloupec, mena, klic, radek, mnozstvi, cena, castka }} příklad ze souboru
+ * když měna podle názvu patří přímo k částce („Total Currency“). Ptá se i tehdy, když měnu vybral uživatel: ze dvou
+ * sloupců „Currency“ se snadno vybere ten druhý.
+ * @returns {null | { sloupec, mena, klic, radek, mnozstvi, cena, castka, jine: Array<{ nazev, mena }> }} příklad ze
+ *   souboru; jine = jiné měny na stejném řádku
  */
 export function otazkaNaMenu(tabulka, mapovani) {
   const { sloupce, pevne = {} } = mapovani;
@@ -522,11 +527,12 @@ export function otazkaNaMenu(tabulka, mapovani) {
   const mozne = kandidatiMeny(tabulka.hlavicka, tabulka.radky, sloupce);
   const zvolena = mozne.find((m) => m.nazev === sloupce.mena);
   if (zvolena?.druh === 'presne' || zvolena?.druh === 'castka') return null;
-  // Ze dvou různých měn uživatel jednu právě vybral (samo se nic nepředvolilo): podruhé se neptáme.
-  const jina = (m) => tabulka.radky.some((r) => { const [a, b] = [r.bunky[zvolena.i], r.bunky[m.i]].map((x) => String(x ?? '').trim()); return a && b && a !== b; });
-  if (zvolena?.druh === 'obecna' && mozne.some((m) => m !== zvolena && jina(m))) return null;
   const { porovnano, nesedi } = porovnejSoucin(tabulka, mapovani);
-  return nesedi.length * 2 > porovnano ? { ...nesedi[0], sloupec: sloupce.protihodnota, klic: [sloupce.protihodnota, sloupce.mena ?? '', pevne.mena ?? ''].join('|') } : null;
+  if (nesedi.length * 2 <= porovnano) return null;
+  const [priklad] = nesedi;
+  const { bunky } = tabulka.radky.find((r) => r.cislo === priklad.radek);
+  const jine = mozne.map((m) => ({ nazev: m.nazev, mena: String(bunky[m.i] ?? '').trim() })).filter((m) => m.mena && m.mena !== priklad.mena);
+  return { ...priklad, jine, sloupec: sloupce.protihodnota, klic: [sloupce.protihodnota, sloupce.mena ?? '', pevne.mena ?? ''].join('|') };
 }
 
 /** Příklad měny v pencích a podobně u řádku s poplatkem, který vlastní měnu nemá: je poplatek v pencích, nebo v librách? */
@@ -541,6 +547,21 @@ function penceBezMenyPoplatku(tabulka, mapovani) {
   return null;
 }
 
+/** Příklad vyplněné hodnoty ze sloupce jako „Canceled At“ (viz STAV_VYPLNENO), nebo ''. */
+export function prikladStorna(tabulka, mapovani) {
+  const stavy = mapovani.stavy ?? {};
+  const i = tabulka.hlavicka.indexOf(mapovani.sloupce.stav);
+  return tabulka.radky.map((r) => (r.bunky[i] ?? '').trim()).find((h) => klicStavu(h, stavy) === STAV_VYPLNENO) ?? '';
+}
+
+/** Vyplněné zrušení ve sloupci, který se nikde nepoužil, u řádků, které se počítají: [{ nazev, radky: čísla řádků }]. */
+function nepouziteStorno(tabulka, mapovani) {
+  const pouzite = new Set(Object.values(mapovani.sloupce));
+  const pocitane = new Set(pocitaneRadky(tabulka, mapovani));
+  return sloupceStorna(tabulka.hlavicka, tabulka.radky).filter((s) => !pouzite.has(s.nazev))
+    .map((s) => ({ nazev: s.nazev, radky: s.radky.map((r) => tabulka.radky[r]).filter((r) => pocitane.has(r)).map((r) => r.cislo) })).filter((s) => s.radky.length);
+}
+
 /** Věci, které má uživatel v průvodci vědět, ale načtení nebrání (texty pro uživatele). */
 export function poznamkyMapovani(mapovani, tabulka = null) {
   const poznamky = [];
@@ -548,6 +569,9 @@ export function poznamkyMapovani(mapovani, tabulka = null) {
     const { hlavicka, radky } = tabulka;
     const vynecha = radky.length - pocitaneRadky(tabulka, mapovani).length;
     if (vynecha) poznamky.push(`Podle sloupce „${mapovani.sloupce.stav}“ se ${vynecha === 1 ? '1 řádek neprovedl' : `${vynecha} řádků neprovedlo`}. Nezapočítáme ${vynecha === 1 ? 'ho' : 'je'}, uvidíš ${vynecha === 1 ? 'ho' : 'je'} mezi vynechanými.`);
+    for (const s of nepouziteStorno(tabulka, mapovani)) {
+      poznamky.push(`Sloupec „${s.nazev}“ je vyplněný i u řádků, které počítáme (${s.radky.length === 1 ? 'řádek' : 'řádky'} ${s.radky.slice(0, 3).join(', ')}${s.radky.length > 3 ? ' a další' : ''}). Jestli se ty obchody neprovedly, vyber ho u pole Stav pokynu, nebo ty řádky ze souboru smaž.`);
+    }
     const iMena = mapovani.sloupce.mena ? hlavicka.indexOf(mapovani.sloupce.mena) : -1;
     const dilci = [...new Set([mapovani.pevne?.mena, ...(iMena >= 0 ? radky.map((r) => (r.bunky[iMena] ?? '').trim()) : [])])].filter((m) => dilciMena(m));
     for (const m of dilci) poznamky.push(`„${m}“ je setina měny ${dilciMena(m).kod}. Částky v ní dělíme stem.`);
@@ -603,7 +627,7 @@ export function chybyMapovani(mapovani, tabulka = null) {
   if (!mapovani.sloupce.druh && !mapovani.pevne.druh) chyby.push('Vyber, jestli jsou v souboru kryptoaktiva, nebo cenné papíry. Každý druh má vlastní limit.');
   const bezTypu = Object.entries(mapovani.typy).filter(([, t]) => !t).map(([h]) => h);
   if (bezTypu.length) chyby.push(`Urči, co znamená: ${bezTypu.map((h) => `„${h}“`).join(', ')}.`);
-  const bezStavu = Object.entries(mapovani.stavy ?? {}).filter(([, t]) => !t).map(([h]) => (h ? `„${h}“` : 'prázdné pole'));
+  const bezStavu = Object.entries(mapovani.stavy ?? {}).filter(([, t]) => !t).map(([h]) => (h === STAV_VYPLNENO ? 'vyplněné pole' : h ? `„${h}“` : 'prázdné pole'));
   if (bezStavu.length) chyby.push(`Urči, jestli se obchod provedl, když je ve sloupci „${mapovani.sloupce.stav}“: ${bezStavu.join(', ')}.`);
   const bezZnamenka = tabulka ? otazkyNaZnamenko(tabulka, mapovani).filter((o) => !mapovani.znamenka?.[o.text]).map((o) => `„${o.text}“`) : [];
   if (bezZnamenka.length) chyby.push(`Řádky ${bezZnamenka.join(', ')} mají plus i minus. Vyber, co znamená minus.`);
@@ -648,9 +672,10 @@ export function prevedMapovanim(tabulka, mapovani) {
     const vynech = (duvod) => vynechane.push({ radek: r.cislo, text: textRadku(r.bunky), duvod });
     if (sloupce.stav) {
       const stavText = h('stav');
-      const stav = stavy[stavText] ?? navrhniStav(stavText, sloupce.stav);
-      if (stav === 'nepocitat') { vynech(stavText ? `Stav „${stavText}“: obchod se neprovedl.` : 'Stav není vyplněný a podle tvého nastavení se takový řádek nepočítá.'); continue; }
-      if (!stav) { zamitni(stavText ? `Ze stavu „${stavText}“ nejde poznat, jestli se obchod provedl.` : 'Chybí stav, takže nejde poznat, jestli se obchod provedl.'); continue; }
+      const klicOdpovedi = klicStavu(stavText, stavy);
+      const stav = stavy[klicOdpovedi] ?? (klicOdpovedi === STAV_VYPLNENO ? null : navrhniStav(stavText, sloupce.stav));
+      if (stav === 'nepocitat') { vynech(klicOdpovedi === STAV_VYPLNENO ? `Ve sloupci „${sloupce.stav}“ je „${stavText}“: obchod se podle tvého nastavení neprovedl.` : stavText ? `Stav „${stavText}“: obchod se neprovedl.` : 'Stav není vyplněný a podle tvého nastavení se takový řádek nepočítá.'); continue; }
+      if (!stav) { zamitni(klicOdpovedi === STAV_VYPLNENO ? `Ve sloupci „${sloupce.stav}“ je „${stavText}“ a nejde poznat, jestli se obchod provedl.` : stavText ? `Ze stavu „${stavText}“ nejde poznat, jestli se obchod provedl.` : 'Chybí stav, takže nejde poznat, jestli se obchod provedl.'); continue; }
     }
     const typText = h('typ');
     let typ = typZeZnamenka ? 'nakup' : typy[typText] ?? (TYPY[typText] ? typText : null); // směr podle znaménka se určí níž
@@ -1034,7 +1059,7 @@ export function nactiSoubor(soubor, { format, mapovani, platforma, dnesek = dnes
       const tabulka = nactiTabulku(text);
       const navrh = { ...mapovaniSablony(tabulka.hlavicka, tabulka.radky), oddelovac: tabulka.oddelovac, hlavickaRadek: 0 };
       if (nejednoznacnaCisla(tabulka, navrh).length || nejednoznacnaData(tabulka, navrh).length || !navrh.sloupce.druh
-        || Object.values(navrh.stavy).includes(null)) return { stav: 'mapovani', tabulka, navrh };
+        || Object.values(navrh.stavy).includes(null) || nepouziteStorno(tabulka, navrh).length) return { stav: 'mapovani', tabulka, navrh };
     }
     vysledek = pouzity.preved(text);
   }

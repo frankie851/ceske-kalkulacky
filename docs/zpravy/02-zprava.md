@@ -14,6 +14,8 @@ Druhé kolo revize skončilo verdiktem **Pustit po opravách** s jedním vysoký
 
 Třetí kolo revize skončilo verdiktem **Pustit po opravách** se čtyřmi vysokými a čtyřmi středními nálezy (zrušené pokyny, odkoupení, nenačtený soubor, měna částky, pence, poplatek za směnu měny, „Shares“ a „Amount“, konec kurzů). Všech osm je od 28. 12. 2026 opravených, viz „Stav oprav po kole 3“. Na rozhodnutí čeká jen délka stránek na mobilu.
 
+Čtvrté kolo revize skončilo verdiktem **Pustit** se čtyřmi středními a třemi nízkými nálezy. Střední (simulace s nenačteným souborem, dva sloupce „Currency“, zrušené a nepovedené obchody, stav DAC8 na dvou místech) jsou od 28. 12. 2026 opravené, viz „Stav oprav po kole 4“. Nízké zůstávají otevřené.
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.
@@ -147,7 +149,7 @@ Předávka pro případ, že práci dokončí někdo jiný. Řazeno podle část
 ### 1. Ověření pravidel – hotovo
 
 - Vše je v `docs/zdroje/02-zdroje.md` (co, hodnota, odkaz, datum, stav).
-- Stav zákona k DAC8 je na jednom místě: záznam `dac8` v `src/_data/zmeny2027.json`. Čte ho průvodce „Co se mění v roce 2027“ i oba nástroje.
+- Stav zákona k DAC8 je na jednom místě: záznam `dac8` v `src/_data/zmeny2027.json`. Čtou ho stránka „Co se mění v roce 2027“, průvodce „Co se mi mění v roce 2027“ a DAC8 zrcadlo.
 - Parametry společné se Zdaním to? jsou doplněné v `src/nastroje/zdanim-to/rules.json`: hranice vyšší sazby pro roky 2026 a 2027 (`dane.sazba.vyssiSazba.hranice`), způsoby přiřazení nákupů (`prodeje.prirazeni`), počítání dnů a den nabytí (`prodeje.casovyTest.pocitani`, `denNabyti`), dopočet jednotného kurzu (`kurzy.jednotnyVypocet`).
 
 ### 2. Import – hotovo (výpočetní část)
@@ -185,5 +187,5 @@ Předávka pro případ, že práci dokončí někdo jiný. Řazeno podle část
 ### Kde navázat
 
 - Další formáty: přidat položku do `FORMATY` v `src/js/vypisy/formaty.js`, zkušební soubor do `src/js/vypisy/vzory/` a test do `test/sdilene/vypisy/formaty.test.js`.
-- Změna stavu zákona DAC8: `src/_data/zmeny2027.json`, záznam `dac8`.
+- Změna stavu zákona DAC8: `src/_data/zmeny2027.json`, záznam `dac8`. Po vyhlášení `stav` na `schvaleno` a `platnostOd` s datem; pak přepsat texty karty `dac8` v `src/nastroje/co-se-mi-meni-2027/rules.json`.
 - Nový jednotný kurz nebo nové denní kurzy: `node tools/vypisy/aktualizuj-kurzy.mjs`.
