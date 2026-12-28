@@ -733,3 +733,61 @@ Soubory nikam neposílej, stačí je nahrát ve svém prohlížeči.
 - Výpis z jiné burzy přes průvodce. Po načtení zkontroluj čtyři věci: že v něm nejsou zrušené pokyny, že prodeje jsou vedené jako prodeje, že počet držených kusů odpovídá skutečnosti a že měna je ta, ve které je částka.
 - Projít obě stránky na vlastním mobilu a rozhodnout, jestli délka stránky vadí (R-20).
 - Po zveřejnění začátkem ledna zkontrolovat, že jsou doplněné kurzy do 31. 12. 2026 (R-40).
+
+## Stav oprav po kole 3 (2026-12-28)
+
+Opravovala session, která opravovala i kola 1 a 2, na Davidův pokyn „Opravit nálezy“. Kolo 3 nekontrolovala. Verdikt **Pustit po opravách** platí dál, změnit ho může až další kolo revize.
+
+Opravené jsou všechny čtyři vysoké a všechny čtyři střední nálezy. Nesouhlas nemám s žádným. R-19 a R-32 vyřešil [návrh 51](https://github.com/frankie851/ceske-kalkulacky/pull/51) a jeho oprava je teď i v této větvi. Otevřený zůstává jen R-20 (délka stránek na mobilu), o něm má rozhodnout David.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-33 | Opraveno | Průvodce pozná sloupec se stavem (i když se jmenuje nezvykle) a u každé hodnoty ukáže, jestli se obchod počítá. Zrušené, zamítnuté a prošlé pokyny jsou mezi vynechanými s důvodem. U „Pending“, „Partially filled“ nebo prázdného pole se nehádá, bez odpovědi je tlačítko zamčené. Místo zadaného množství se bere provedené („Filled“), nula znamená, že se pokyn neprovedl. Když částka patří k celému pokynu, ale provedla se část, je řádek mezi nerozpoznanými. Slovo „zrušeno“ nebo „storno“ v jiném sloupci řádek taky zastaví. Platí to i pro vzorovou šablonu. | Vstup J: 0 Kč. Zrušený nákup z roku 2022: 150 000 Kč. Testy „R-33“ (9 výpočtových, 1 v prohlížeči). |
+| R-34 | Opraveno | Odkoupení, zpětné odkoupení a odkup jsou prodej. U slov storno, zrušení, cancel, reversed, „Buyback“, „Buy to cover“, „Short sell“ a „Vykoupení“ průvodce nic nenavrhne a zeptá se. „Buyback“ jsem mezi prodeje nedal, jak revize navrhovala: ve výpisu může znamenat i nákup zpět. | Vstup K: 150 000 Kč, nic nezbývá. Totéž v šabloně bez průvodce. Testy „R-34“ (2 výpočtové, 1 v prohlížeči). |
+| R-35 | Opraveno | Dokud nějaký soubor čeká, zelená hláška se neukáže. Místo ní je blok „Soubor ještě není načtený“ se jménem souboru. Totéž stojí u výsledku, v daňové části, ve spodní liště („Bez 1 souboru:“) i v hlasovém oznámení. „Načteno“ počítá jen načtené soubory. | Vstup L na obou stránkách, šířka 375 px. Po odebrání souboru upozornění zmizí. Testy „R-35“ (1 výpočtový, 1 v prohlížeči). |
+| R-36 | Opraveno | Měna se hledá k tomu sloupci, ze kterého se bere částka. Když je sloupců s měnou víc, měny v nich se liší a z názvu to nejde poznat, nic se nepředvybere a průvodce se zeptá. Zeptá se i tehdy, když množství × cena nevychází jako částka, a ukáže příklad ze souboru. | Vstup M: příjem 62 000 Kč, daň 0 Kč. Testy „R-36“ (5 výpočtových, 1 v prohlížeči). |
+| R-37 | Opraveno | „GBp“, „GBX“ a „pence“ se dělí stem a jsou v librách. Průvodce to řekne. U poplatku bez vlastní měny se zeptá, jestli je v pencích, nebo v librách. Stejně se čtou jihoafrické centy (ZAc) a izraelské agory (ILA). | 1 000 ks po 80 pencích = 800 GBP, daň 0 Kč. Testy „R-37“ (2 výpočtové). |
+| R-38 | Opraveno | „Currency conversion fee“ je poplatek, „Currency (Currency conversion fee)“ jeho měna. Otázka, jestli je poplatek v částce, tak padne. Když je ve výpisu sloupců s poplatky víc, průvodce na ostatní upozorní (počítat umí jeden). | Vstup N s odpovědí „ano“: 7 485 Kč. Testy „R-38“ (2 výpočtové). |
+| R-39 | Opraveno | Shares, Units, Počet a Quantity mají přednost před Amount, Volume a Objem. Když názvy nestačí, rozhodne, co s cenou vychází jako množství a co jako částka. | Vstup z nálezu: 10 kusů, příjem 6 000 EUR. Testy „R-39“ (2 výpočtové). |
+| R-40 | Opraveno, kurzy je potřeba v lednu doplnit | Když je obchod po konci přiložených kurzů a mezi tím byl pracovní den, stránka ukáže blok „Kurz z dřívějšího dne“ a zelenou hlášku ne. Přibyl automat `.github/workflows/aktualizace-kurzu.yml`: každé pondělí stáhne kurzy ČNB, pustí testy a otevře návrh ke sloučení. Sám nic nesloučí a začne běžet, až bude tahle větev v hlavní. Skript na kurzy zvládne i první dny ledna, kdy nový rok ještě žádný kurz nemá. | ČNB má 28. 12. 2026 poslední kurz z 23. 12., nové zatím nejsou. Testy „R-40“ (2 výpočtové). Testy kroku prošly i se zkušebními kurzy do 4. 1. 2027. Samotný automat neběžel, na GitHubu ho jde pustit až z hlavní větve. |
+| R-20 | Neopraveno, čeká na rozhodnutí | Průvodce je po opravách delší o sekci se stavem a nejvýš o jednu otázku na měnu. | – |
+
+### Co se našlo při opravách
+
+| ID | Závažnost | Co bylo špatně | Stav |
+|---|---|---|---|
+| R-41 | Vysoká | Když měl výpis dva sloupce se stejným názvem (třeba dvakrát „Currency“), druhý nešel v průvodci vybrat ani přečíst. Částka tak mohla dostat měnu ceny za kus stejně jako u R-36. | Opraveno. Druhý se jmenuje „Currency (2)“. Sloupec s měnou bez názvu hned vedle částky se jmenuje podle ní, třeba „Celkem – měna“. |
+| R-42 | Střední | Test č. 15 (jednotný kurz za rok, pro který ještě není) by začal padat, jakmile by přiložené kurzy sahaly do 31. 12. 2026. Lednové doplnění kurzů by se tím zastavilo. | Opraveno. Test má vlastní konec kurzů, co ověřuje, se nezměnilo. |
+| R-43 | Střední, neověřeno | Výpis Interactive Brokers označuje zrušené obchody nejspíš kódem „Ca“ ve sloupci Code. Nástroj je počítal. Význam kódu znám jen z paměti, stránka brokera s vysvětlivkami z této session nešla otevřít. | Takový řádek se nepočítá a je mezi nerozpoznanými s vysvětlením, takže se neztratí. |
+
+### Změněná očekávání v dřívějších testech
+
+Žádný test se nevypnul ani nesmazal. Vstup testu č. 15 ve `scenare.test.js` má pevný konec kurzů (R-42), očekávaný výsledek je stejný. Pomocná funkce `nahraj` ve `vypisy.test.js` čeká i na nové oznámení „čeká na určení sloupců“ (R-35).
+
+### Spojení s hlavní větví
+
+V hlavní větvi mezitím přibyl krok 01 (Co se mi mění v roce 2027, Dohodář 2027). Je spojený do této větve, aby šla sloučit. Kolidovaly dva pomocné soubory pro testy a kontroly (`test/e2e/pomocnik.mjs`, `tools/kontroly/lighthouse.mjs`), v obou zůstaly obě úpravy.
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty, už i s krokem 01) | 1097 z 1097. Z toho krok 02: 166, před opravami 141 |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 253 z 253, nové jsou 4 |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, ukázka bez JavaScriptu | 33 stránek bez chyby |
+| Vstupy J až N | všechny daně sedí s ručním výpočtem z kola 3 |
+| Vstupy A až E z kola 1 znovu v prohlížeči | výsledky stejné jako dřív |
+| 6 000 náhodných souborů se stavem, provedeným množstvím, více měnami a pencemi | žádný řádek se neztratil, žádný zrušený se nezapočítal. U 4 237 souborů se průvodce na nic neptal a všechny částky v nich vyšly správně, u zbytku se zeptal |
+| 4 000 náhodných souborů se směrem ve více sloupcích (pojistka z kola 2) | žádný řádek se neztratil |
+| Průvodce a kontrola na šířce 375 px | prohlédnuto na snímcích, stránka nepřetéká |
+
+Nekontrolovalo se: skutečné výpisy (žádné nemám), rychlost stránek (Lighthouse) a běh nového automatu.
+
+### Na co se zaměřit v kole 4
+
+- Sekce „Co znamenají hodnoty ve sloupci…“: jestli jí člověk porozumí a jestli se neukáže u sloupce, který stav pokynu není.
+- Otázka na měnu (R-36) porovnává množství × cena s částkou a snese rozdíl 5 % a k tomu poplatek. U drobných obchodů s vysokým poplatkem nebo u dluhopisů s cenou v procentech může padnout zbytečně, stačí ji potvrdit.
+- Částečně provedené pokyny: výpis, kde má každý pokyn částku za celek, skončí v otázce na měnu, ne mezi nerozpoznanými.
+- Automat na kurzy: po sloučení ho jednou pustit ručně a začátkem ledna zkontrolovat, že kurzy končí 31. 12. 2026.
+- Kolo 4 má dělat jiný model než ten, který opravoval, a v nové session (názvy jsou v chatu).

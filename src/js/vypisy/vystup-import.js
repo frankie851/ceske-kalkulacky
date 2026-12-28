@@ -383,7 +383,7 @@ export function mapovaniHtml(soubor, i) {
   const smer = otazkaNaSmer(t, n);
   if (smer) typy.push(otazkaSmeru(smer, n.typPotvrzen, id('smer')));
   const stavy = Object.entries(n.stavy ?? {}).map(([hodnota, stav], j) => `<div class="field vy-map-pole"><label for="${id(`stav-${j}`)}">${hodnota ? `„${esc(hodnota)}“` : 'Prázdné pole'} znamená</label>`
-    + vyber(id(`stav-${j}`), `data-map-stav="${esc(hodnota)}"`, moznost('', 'Vyber', !stav) + moznost('pocitat', 'Obchod proběhl, počítat', stav === 'pocitat') + moznost('nepocitat', 'Neproběhl, nepočítat', stav === 'nepocitat')) + '</div>');
+    + vyber(id(`stav-${j}`), `data-map-stav="${esc(hodnota)}"`, moznost('', 'Vyber', !stav) + moznost('pocitat', 'Proběhl, počítat', stav === 'pocitat') + moznost('nepocitat', 'Neproběhl', stav === 'nepocitat')) + '</div>');
   const poznamky = poznamkyMapovani(n, t);
   const nahled = t.radky.slice(0, 3).map((r) => `<tr>${t.hlavicka.map((_, k) => `<td>${esc(r.bunky[k] ?? '')}</td>`).join('')}</tr>`).join('');
   const chyby = chybyMapovani(n, t);
