@@ -803,3 +803,164 @@ Po spojení: `npm test` 1097 z 1097, sestavení v pořádku (34 souborů).
 - Částečně provedené pokyny: výpis, kde má každý pokyn částku za celek, skončí v otázce na měnu, ne mezi nerozpoznanými.
 - Automat na kurzy: po sloučení ho jednou pustit ručně a začátkem ledna zkontrolovat, že kurzy končí 31. 12. 2026.
 - Kolo 4 má dělat jiný model než ten, který opravoval, a v nové session (názvy jsou v chatu).
+
+## Kolo 4 – 2026-12-28
+Kontroloval: Claude v nové session, která opravy nedělala, effort high (přesný název modelu je v chatu) · Větev: `claude/wonderful-faraday-a3ye68` · Commit: `9a572da`
+
+### Verdikt
+**Pustit**
+
+Všech osm nálezů z kola 3 je na svých vstupech opravených, daně vychází stejně jako ruční výpočet a všechny testy procházejí. Kritickou ani vysokou chybu jsem nenašel. Nejvážnější zbývající věci jsou tři střední: simulace prodeje neupozorní na nenačtený soubor, u dvou sloupců s měnou stejného názvu nic nezachytí špatnou volbu a v některých vymyšlených zápisech se zrušený obchod započítá. U výpisu z jiné burzy než Kraken a Interactive Brokers si proto člověk musí výsledek průvodce zkontrolovat.
+
+### Nálezy
+
+Počty: 0 kritických, 0 vysokých, 4 střední, 3 nízké. Vstupy k zopakování jsou pod tabulkou.
+
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-35 (zbytek, dřív vysoká) | Střední | Hlídač, karta „Co když prodám?“ | **Simulace o nenačteném souboru neví a neřekne to.** Nahoře u výsledku, ve spodní liště a u ročního limitu upozornění je, v simulaci ne. | Vstup O: simulace prodeje 0,02 BTC za 2 000 000 Kč/kus píše „před prodejem 0 Kč, po něm 40 000 Kč. Do limitu se vejdeš, proto je prodej osvobozený celý“ a daň 0 Kč. V nenačteném souboru je letošní prodej za 100 000 Kč, takže správně je daň **3 000 Kč**. | Totéž upozornění dát i do karty simulace. Přidat test. |
+| R-41 (zbytek) | Střední | průvodce mapováním, volba sloupce s měnou | **Dva sloupce „Currency“: kdo vybere ten první, dostane špatnou daň bez dalšího upozornění.** Nástroj správně nic nepředvybere a zeptá se. Po volbě už ale nezkontroluje, že množství × cena s částkou nesedí, ačkoli u jiných výpisů to dělá. Druhý sloupec se jmenuje „Currency (2)“, což vypadá jako kopie. | Vstup P: volba „Currency“ → daň **19 705 Kč** a žádná hláška. Volba „Currency (2)“ → 0 Kč (správně). Příčina: `otazkaNaMenu` v `src/js/vypisy/formaty.js` otázku schválně přeskočí, když si uživatel jeden ze dvou sloupců vybral sám. | Kontrolu množství × cena nechat i po ruční volbě. U názvů sloupců v nabídce ukázat příklad hodnoty („Currency (2) – CZK“). |
+| R-45 | Střední | průvodce mapováním, rozpoznání zrušených obchodů | **Zrušený obchod se v některých zápisech započítá.** (a) Zrušení je poznat jen z data ve sloupci „Canceled At“. (b) Typ je „Failed buy“, „Declined purchase“ nebo „Pending buy“: nástroj navrhne „Nákup“. Neznám konkrétní burzu, která to tak zapisuje, proto jen střední. | Vstup Q: zrušený prodej → daň **150 000 Kč**, správně 0 Kč. Vstup R: nepovedený nákup z roku 2022 se vezme jako nejstarší → daň **0 Kč**, správně 150 000 Kč. U R je v průvodci vidět „‚Failed buy‘ znamená: Nákup“, u Q nic. | U slov failed, declined, pending nic nenavrhovat a zeptat se. Neprázdný sloupec „Canceled…“ / „Zrušeno…“ s datem brát jako důvod k otázce. Přidat testy. |
+| R-44 | Střední | `src/_data/zmeny2027.json` a `src/nastroje/co-se-mi-meni-2027/rules.json` | **Stav zákona k DAC8 je po spojení s hlavní větví na webu na dvou místech.** Zadání chtělo jedno. Dnes si obě místa neodporují, ale až bude hlasovat Senát, snadno se opraví jen jedno. Vzniklo to spojením, ne opravami. Průvodce z kroku 01 navíc u DAC8 neodkazuje na DAC8 zrcadlo, ale na Zdaním to?. | DAC8 zrcadlo čte `zmeny2027.json` (ověřeno 25. 12.), „Co se mi mění v roce 2027“ má vlastní záznam s `"id": "dac8"`. | Při nejbližší úpravě nechat oba číst jeden záznam. Do té doby při každé změně stavu upravit obě místa. |
+| R-46 | Nízká | obě stránky, spodní lišta na mobilu | Popisek se na šířce 375 px uřízne: „Bez 1 souboru: do dalšího …“. | Snímek obrazovky po nahrání vstupu O. | Zkrátit popisek. |
+| R-47 | Nízká | průvodce mapováním, české názvy sloupců | Sloupec „Celkem měny“ nástroj nepozná jako měnu („měny“ místo „měna“) a předvybere „Měna ceny“. Potom se správně zeptá a tlačítko zamkne; kdo ale odpoví „Ano, je“, dostane 19 705 Kč místo 0 Kč. | Vstup S. | Rozpoznávat i tvar „měny“. |
+| R-20 | Nízká | obě stránky na mobilu | Stránky jsou dál velmi dlouhé. Čeká na Davidovo rozhodnutí. | Výška 18 770 px (DAC8 zrcadlo) a 22 410 px (Hlídač) při šířce 375 px. | Zvážit rozdělení do kroků. |
+
+#### Vstupy k zopakování
+
+Každý blok ulož jako samostatný soubor `.csv`. Data jsou vymyšlená.
+
+**O – simulace s nenačteným souborem (R-35), Hlídač; nahraj oba najednou, v simulaci zadej 0,02 kusu a cenu 2 000 000**
+
+```
+datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;poplatek;mena_poplatku;hodnota;mena_hodnoty;platforma;poznamka
+2025-02-01;nakup;krypto;BTC;1;1000000;CZK;;;;;A;
+```
+
+```
+Kdy;Co;Mince;Kolik;Utrzeno
+2026-02-01;Prodej;BTC;0,05;100000
+```
+
+**P – dva sloupce „Currency“ (R-41), Hlídač; cenné papíry, měna = „Currency“**
+
+```
+Date,Type,Symbol,Quantity,Price,Currency,Total,Currency
+2025-01-10,Buy,AAPL,10,200,USD,48000,CZK
+2026-06-10,Sell,AAPL,10,300,USD,62000,CZK
+```
+
+**Q – zrušení jen datem (R-45), kryptoaktiva**
+
+```
+Date,Type,Asset,Quantity,Total,Currency,Canceled At
+2025-02-01,BUY,BTC,1,1000000,CZK,
+2026-02-01,SELL,BTC,1,2000000,CZK,2026-02-01 12:00
+```
+
+**R – nepovedený nákup (R-45), kryptoaktiva**
+
+```
+Date,Type,Asset,Quantity,Total,Currency
+2022-01-10,Failed buy,BTC,1,100000,CZK
+2025-02-01,Buy,BTC,1,1000000,CZK
+2026-02-01,Sell,BTC,1,2000000,CZK
+```
+
+**S – „Celkem měny“ (R-47), cenné papíry**
+
+```
+Datum;Typ;Aktivum;Množství;Cena;Měna ceny;Celkem;Celkem měny
+10.01.2025;Nákup;AAPL;10;200;USD;48000;CZK
+10.06.2026;Prodej;AAPL;10;300;USD;62000;CZK
+```
+
+### Ověření oprav z kola 3
+
+| ID | Stav po kole 4 | Jak ověřeno |
+|---|---|---|
+| R-33 | Opraveno, potvrzuji | Vstup J: 0 Kč. Stavy „cancelled“, „Failure“, „Ano“ a „1“ u stornovaných se nezapočítají; u „Deleted“, „Revoked“ a „Killed“ se průvodce zeptá. Platí i pro vzorovou šablonu. Jiné zápisy zrušení viz R-45. |
+| R-34 | Opraveno, potvrzuji | Vstup K: 150 000 Kč. „Redemption“, „Buyback“, „Storno“, „Cancel Buy“ nic nenavrhnou a průvodce se zeptá. |
+| R-35 | Opraveno zčásti | Vstup L na obou stránkách: zelená hláška není, upozornění je u výsledku, v daňové části, u limitu a v liště. Chybí v simulaci. |
+| R-36 | Opraveno, potvrzuji | Vstup M: 0 Kč. Zkoušel jsem i pence s librami a rozložení podobné Trading 212. |
+| R-37 | Opraveno, potvrzuji | 1 000 ks po 80 pencích = 800 GBP, daň 0 Kč, i ve vzorové šabloně. |
+| R-38 | Opraveno, potvrzuji | Vstup N s odpovědí „ano“: 7 485 Kč. Bez odpovědi je tlačítko zamčené. |
+| R-39 | Opraveno, potvrzuji | „Shares“ vedle „Amount“: množství 10. |
+| R-40 | Opraveno, potvrzuji | Obchod z 24. 12. ukáže „Kurz z dřívějšího dne“. Skript automatu stáhl kurzy z ČNB (beze změny, do 23. 12.). Po doplnění zkušebních kurzů do 31. 12. i do 4. 1. 2027 prošlo všech 1097 testů. Samotný automat na GitHubu neběžel. |
+| R-41 | Opraveno zčásti | Sloupec jde vybrat a nic se nepředvybere. Zbytek je v tabulce nálezů. |
+| R-42 | Opraveno, potvrzuji | Testy se zkušebními kurzy, viz R-40. |
+| R-43 | Opraveno, potvrzuji | Řádek s kódem „Ca“ se nepočítá a je vidět s vysvětlením. Že „Ca“ znamená zrušený obchod, potvrzuje vyhledávač (příručka IBKR); stránku samu jsem neotevřel. Původní obchod se počítá dál, dokud ho uživatel ze souboru nesmaže, a hláška to říká. |
+| R-19, R-32 | Vyřešeno, potvrzuji | Testy v prohlížeči prošly všechny (253 z 253). |
+
+### Ověřená fakta
+
+Zdroje jsem si stáhl sám (zakonyprolidi.cz, financnisprava.gov.cz, cnb.cz, psp.cz). Daňová pravidla se od kola 3 neměnila.
+
+| Pravidlo nebo číslo | Hodnota v nástroji | Hodnota ve zdroji | Zdroj | Sedí |
+|---|---|---|---|---|
+| Roční limit, cenné papíry | úhrn příjmů do 100 000 Kč včetně | „úhrn… nepřesáhne… 100000 Kč“ | [§ 4 odst. 1 písm. t) ZDP](https://www.zakonyprolidi.cz/cs/1992-586#p4) | ano |
+| Roční limit, krypto | 100 000 Kč zvlášť, bez elektronických peněžních tokenů | totéž | § 4 odst. 1 písm. zj) | ano |
+| Časový test, cenné papíry | déle než 3 roky | „přesáhne-li… dobu 3 let“ | § 4 odst. 1 písm. u) | ano |
+| Časový test, krypto | déle než 3 roky | totéž | § 4 odst. 1 písm. zk) | ano |
+| Strop 40 mil. Kč | jen krypto po časovém testu | totéž | § 4 odst. 3 | ano |
+| Sazby a hranice 2026 | 15 % / 23 % nad 1 762 812 Kč | 46 278 × 1,0581 = 48 967; × 36 = 1 762 812 | § 16; [nařízení vlády 365/2025 Sb.](https://www.zakonyprolidi.cz/cs/2025-365) | ano |
+| Rok 2027 | stejná pravidla | § 4 a § 16 v budoucím znění beze změny ve sledovaných bodech | [znění od 1. 1. 2027](https://www.zakonyprolidi.cz/cs/1992-586/zneni-20270101) | ano |
+| První osvobozený den | den po třetím výročí | doba končí ve výroční den a musí se přesáhnout | [§ 605 odst. 2 občanského zákoníku](https://www.zakonyprolidi.cz/cs/2012-89#p605) | ano |
+| Jednotný kurz 2025 | USD 21,84; EUR 24,66; GBP 28,80; CHF 26,33; CAD 15,61 | stejné | [Pokyn GFŘ-D-75](https://financnisprava.gov.cz/assets/cs/prilohy/d-sprava-dani-a-poplatku/Pokyn_GFR_D-75_podpis.pdf) | ano |
+| Denní kurzy ČNB | přiložený soubor | 5 964 hodnot za roky 2025 a 2026, žádný rozdíl; poslední vyhlášený je z 23. 12. | [cnb.cz](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/) | ano |
+| Osvobození jen pro krypto podle MiCA | výhrada se štítkem „Nejasné“ | GFŘ se závěry souhlasí | [KV KDP, 29. 4. 2026](https://financnisprava.gov.cz/assets/cs/prilohy/d-placeni-dani/Krypto-29_4_2026.pdf) | ano |
+| Stav zákona k DAC8 | návrh, neplatí; Sněmovna schválila 18. 12. 2026 | k 28. 12.: třetí čtení 18. 12., usnesení č. 418; krok v Senátu, podpis ani vyhlášení uvedené nejsou | [sněmovní tisk 98](https://www.psp.cz/sqw/historie.sqw?o=10&t=98) | ano |
+
+### Kontrolní příklady
+
+Jiné než v testech stavitele a v předchozích kolech. Očekávání jsem počítal ručně nebo vlastním skriptem z kurzů ČNB.
+
+| Vstup | Můj výpočet | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| Krypto koupené za 50 000 Kč, prodané za 99 999,99 Kč | 0 Kč | 0 Kč | ano |
+| Dva prodeje na dvou burzách, dohromady přesně 100 000,00 Kč | 0 Kč | 0 Kč | ano |
+| Totéž o 2 haléře víc (100 000,02 Kč) | 7 500 Kč | 7 500 Kč | ano |
+| Nákup 28. 2. 2023 za 100 000 Kč, prodej 28. 2. 2026 za 300 000 Kč | 30 000 Kč | 30 000 Kč | ano |
+| Totéž 1. 3. 2026 | 0 Kč | 0 Kč | ano |
+| Prodej 4 ETH ze dvou nákupů, z toho 2 po časovém testu, poplatek 1 000 Kč | 8 925 Kč | 8 925 Kč | ano |
+| Krypto za 100 000 Kč a akcie za 100 001 Kč (každý druh má svůj limit) | 7 500 Kč | 7 500 Kč | ano |
+| 100 akcií za 5 000 USD (sobota 15. 6. 2024, kurz 23,154), prodej za 9 000 USD na Velikonoční pondělí 6. 4. 2026 (kurz z 2. 4., 21,291), poplatky 12 a 15 USD | zisk 75 251,79 Kč, daň 11 280 Kč po zaokrouhlení základu na stovky | 11 288 Kč | ano (rozdíl 8 Kč: nástroj základ nezaokrouhluje, jde o orientační částku) |
+| Vstupy J, K, M, N z kola 3 | 0 / 150 000 / 0 / 7 485 Kč | totéž | ano |
+| Vstup O: simulace s nenačteným souborem | 3 000 Kč | 0 Kč | **ne (R-35)** |
+| Vstup Q: zrušení jen datem | 0 Kč | 150 000 Kč | **ne (R-45)** |
+| Vstup R: nepovedený nákup | 150 000 Kč | 0 Kč | **ne (R-45)** |
+
+### Definice hotovo
+
+| Bod ze zadání | Stav | Jak ověřeno |
+|---|---|---|
+| Oba nástroje v navigaci, vzhled jako ostatní, odkazy se Zdaním to? oběma směry | splněno | Testy odkazů v prohlížeči, kontrola 33 stránek. |
+| `02-zdroje.md` pokrývá všechny body „Co ověřit“ | splněno | Potvrzeno v kole 2 a 3, od té doby jen přibyly řádky k novým pravidlům; neověřené jsou tak označené. |
+| Šablona a mapování fungují; aspoň 3 formáty, jinak vypsat, kde se hledalo | splněno zčásti | Formáty jsou 2 (Kraken, Interactive Brokers) a hledání je vypsané, což zadání připouští. Mapování má zbytky R-41, R-45, R-47. |
+| Aspoň 15 scénářů s ručně rozepsaným očekáváním | splněno | 27 scénářů a testy k nálezům (25 pro kolo 3), očekávání mají rozepsaný výpočet. Chybí případy z R-35, R-41 a R-45. |
+| Součty v zrcadle souhlasí se součtem transakcí | splněno | Test prochází. |
+| Nerozpoznané řádky se vždy ukážou | splněno | U všech mých vstupů skončil odmítnutý řádek mezi nerozpoznanými nebo vynechanými. |
+| Neodchází žádný síťový požadavek s daty | splněno | Zachyceno v prohlížeči: jen soubory z vlastního webu; úložiště a cookies po nahrání prázdné. V kódu nástrojů není odesílání dat. |
+| Všechny testy procházejí, web jde sestavit | splněno | `npm test` 1097 z 1097, `npm run build` 34 souborů, testy v prohlížeči 253 z 253, `npm run kontrola` 33 stránek bez chyby (spuštěno v kopii mimo repozitář). |
+| Použitelné na šířce 375 px | splněno | Stránky ani průvodce nepřetékají. Viz R-46 a R-20. |
+
+Zásahy mimo úkol: od kola 3 se měnil import výpisů, oba nástroje, jejich testy, dokumenty kroku 02 a přibyl automat na kurzy. Automat nic neslučuje, jen otevře návrh. Spojením s hlavní větví (krok 01) se nic nerozbilo, všechny testy prošly. Nepřibyly žádné knihovny, hesla ani klíče. Na stránkách je datum ověření, věta „ne daňové poradenství“ i věta, že se soubory nikam neposílají.
+
+### Co se nepodařilo zkontrolovat
+
+- Skutečné výpisy z žádné burzy ani brokera. Všechny vstupy jsou vymyšlené.
+- Stránky Senátu (odmítly požadavek) a e-Sbírka (spojení spadlo). Stav DAC8 vychází z webu Sněmovny.
+- Příručka Interactive Brokers (síť této session ji nepouští).
+- Znění návrhu zákona a směrnice DAC8 znovu; od kola 3 se ta část nástroje neměnila.
+- Běh automatu na kurzy na GitHubu a jestli má repozitář povolené, aby automat otevíral návrhy.
+- Rychlost stránek (Lighthouse) a náhodné zkoušky na tisících souborů, které popisuje opravující.
+
+### Co má David vyzkoušet sám
+
+Soubory nikam neposílej, stačí je nahrát ve svém prohlížeči.
+
+- Vlastní výpis z Krakenu a Activity Statement z Interactive Brokers: sedí počet obchodů, data a zisk?
+- Výpis z jiné burzy přes průvodce. Po načtení zkontroluj čtyři věci: že v něm nejsou zrušené nebo nepovedené pokyny, že prodeje jsou vedené jako prodeje, že počet držených kusů odpovídá skutečnosti a že měna je ta, ve které je částka.
+- Po sloučení do hlavní větve zapnout na GitHubu Settings → Actions → General → „Allow GitHub Actions to create and approve pull requests“, automat na kurzy jednou pustit ručně a začátkem ledna zkontrolovat, že kurzy končí 31. 12. 2026.
+- Až o DAC8 rozhodne Senát, upravit stav na obou místech (R-44).
+- Projít obě stránky na vlastním mobilu a rozhodnout, jestli délka stránky vadí (R-20).
