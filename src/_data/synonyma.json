@@ -17,6 +17,7 @@
     ["přijímačky", "přijímací zkoušky", "střední škola", "cermat"],
     ["dovolená", "volno", "svátky"],
     ["cesťák", "cestovní příkaz", "cestovní náhrady", "stravné"],
-    ["sleva na dani", "slevy", "odpočet", "odpočty"]
+    ["sleva na dani", "slevy", "odpočet", "odpočty"],
+    ["dohoda", "dpp", "dpč", "brigáda", "dohodář", "dohoda o provedení práce", "dohoda o pracovní činnosti"]
   ]
 }

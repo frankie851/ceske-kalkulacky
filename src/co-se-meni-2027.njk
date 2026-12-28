@@ -4,7 +4,7 @@ title: Co se mění v roce 2027
 description: EET 2.0, Lepší penzijko, paušální daň, sleva na studenta a školkovné, svátky. U každé změny zdroj a stav.
 ---
 {%- from "komponenty/rozvrzeni.njk" import drobecky, hlavicka_stranky -%}
-{%- from "komponenty/karty.njk" import zmena_2027 -%}
+{%- from "komponenty/karty.njk" import zmena_2027, karta_nastroje -%}
 {%- from "komponenty/stitky.njk" import stitek -%}
 {%- from "komponenty/obsah.njk" import upozorneni -%}
 <div class="wrap">
@@ -16,6 +16,14 @@ description: EET 2.0, Lepší penzijko, paušální daň, sleva na studenta a š
     ilustrace: 'kategorie-2027',
     ilustraceViewBox: '0 0 64 64'
   }) }}
+
+  <section class="section" aria-labelledby="pruvodce-nadpis">
+    <h2 id="pruvodce-nadpis">Co z toho se týká tebe</h2>
+    <ul class="tool-grid">
+      <li>{{ karta_nastroje(nastroje | najdiNastroj('co-se-mi-meni-2027')) }}</li>
+      <li>{{ karta_nastroje(nastroje | najdiNastroj('dohodar-2027')) }}</li>
+    </ul>
+  </section>
 
   <section class="card" aria-labelledby="stavy-nadpis">
     <h2 id="stavy-nadpis" class="h-lg">Jak číst štítky</h2>
