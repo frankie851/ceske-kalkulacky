@@ -73,6 +73,11 @@ const MENA_NEJASNA = /^(us|americk\w*)?(dolar(y|u|ech)?|dollars?)$|^(britsk\w*)?
 const TOKEN_JAKO_SLOVO = new Set(['EURA', 'LIBRA', 'FRANK']);
 const bezDiakritiky = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s.]+/g, '');
 
+// Londýnská burza uvádí ceny akcií v pencích: „GBp“ (malé p) nebo „GBX“ je setina libry. „GBP“ a „gbp“ jsou libry.
+const PENCE = /^(GBp|GBX|GBx)$/;
+/** Je to zápis britských pencí? U cenných papírů se částka před přepočtem dělí stem. */
+export const jePence = (text) => PENCE.test(String(text ?? '').trim());
+
 /** Kód měny nebo kryptoaktiva, za které se obchodovalo. null = z textu nejde poznat, která měna to je. */
 export function prectiMenu(text) {
   if (TOKEN_JAKO_SLOVO.has(String(text ?? '').trim())) return String(text).trim();
@@ -101,6 +106,16 @@ export function novaTransakce(s) {
   for (const pole of ['mena', 'menaHodnoty', 'menaPoplatku']) {
     if (s[pole] && !prectiMenu(s[pole])) return { ok: false, duvod: `Měnu „${String(s[pole]).trim()}“ neznáme. Napiš ji zkratkou, například CZK, EUR nebo USD.` };
   }
+  // Pence na libry: 7 000 GBp je 70 GBP. Bez toho by částka vyšla stokrát větší. Platí jen pro cenné papíry:
+  // u krypta je „GBX“ kód mince a „GBp“ se tam nepoužívá, proto se u něj nic neodhaduje.
+  const MENY_POLE = ['mena', 'menaHodnoty', 'menaPoplatku'];
+  if (s.druh !== 'cenny-papir' && MENY_POLE.some((pole) => String(s[pole] ?? '').trim() === 'GBp')) {
+    return { ok: false, duvod: 'Měna „GBp“ jsou britské pence. U kryptoaktiv ji přepiš na libry (GBP) a částku vyděl stem.' };
+  }
+  const vPencich = s.druh === 'cenny-papir' ? MENY_POLE.filter((pole) => jePence(s[pole])) : [];
+  if (!s.menaPoplatku && vPencich.includes('mena')) vPencich.push('menaPoplatku'); // poplatek bez vlastní měny je v měně částky
+  const kodMeny = (pole) => (!s[pole] ? null : vPencich.includes(pole) ? 'GBP' : prectiMenu(s[pole]));
+  const castka = (hodnota, pole) => (hodnota != null && vPencich.includes(pole) && jeCislo(hodnota) ? Math.round(hodnota * 1e10) / 1e12 : hodnota ?? null);
   const tx = {
     id: String(s.id ?? ''),
     platforma: String(s.platforma ?? '').trim() || 'Neuvedeno',
@@ -112,12 +127,13 @@ export function novaTransakce(s) {
     druh: s.druh ?? 'kryptoaktivum',
     aktivum,
     mnozstvi: s.mnozstvi ?? null,
-    protihodnota: s.protihodnota ?? null,
-    mena: s.mena ? prectiMenu(s.mena) : null,
-    hodnota: s.hodnota ?? null,
-    menaHodnoty: s.menaHodnoty ? prectiMenu(s.menaHodnoty) : null,
-    poplatek: s.poplatek ?? null,
-    menaPoplatku: s.menaPoplatku ? prectiMenu(s.menaPoplatku) : null,
+    protihodnota: castka(s.protihodnota, 'mena'),
+    mena: kodMeny('mena'),
+    hodnota: castka(s.hodnota, 'menaHodnoty'),
+    menaHodnoty: kodMeny('menaHodnoty'),
+    poplatek: castka(s.poplatek, 'menaPoplatku'),
+    menaPoplatku: kodMeny('menaPoplatku'),
+    zPenci: vPencich.length > 0,
     nazev: s.nazev ?? null,
     poznamka: s.poznamka ?? null,
     rucni: Boolean(s.rucni),

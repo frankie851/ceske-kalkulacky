@@ -70,6 +70,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const modul = '// Denní kurzy devizového trhu ČNB (Kč za 1 jednotku měny). Generuje tools/vypisy/aktualizuj-kurzy.mjs,\n'
     + '// ručně neupravuj. Zdroj: Česká národní banka, kurzy devizového trhu (roční soubory).\n'
     + `export default JSON.parse(${JSON.stringify(JSON.stringify(data))});\n`;
-  if (values['dry-run']) console.log(`Bez zápisu: ${modul.length} znaků, poslední den ${posledniDen}.`);
+  // Když se kurzy nezměnily, soubor se nepřepisuje (jinak by se v něm měnilo jen datum stažení).
+  const bezData = (d) => JSON.stringify({ ...d, stazeno: null });
+  let stejne = false;
+  try { stejne = bezData((await import(`${CIL}?t=${Date.now()}`)).default) === bezData(data); } catch { /* soubor ještě není */ }
+  if (values['dry-run']) console.log(`Bez zápisu: ${modul.length} znaků, poslední den ${posledniDen}${stejne ? ', beze změny' : ''}.`);
+  else if (stejne) console.log(`Beze změny, poslední den ${posledniDen}.`);
   else { fs.writeFileSync(CIL, modul); console.log(`Zapsáno ${path.relative(KOREN, CIL)} (${modul.length} znaků, poslední den ${posledniDen}).`); }
 }

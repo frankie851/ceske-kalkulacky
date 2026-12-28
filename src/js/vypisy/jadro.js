@@ -98,6 +98,8 @@ export function spocitej(stav, { kurzy, vypisy }) {
   const problemy = {
     chybiOceneni: obchody.filter((t) => t.bezOceneni === 'chybi-oceneni'),
     chybiKurz: obchody.filter((t) => t.bezOceneni === 'chybi-kurz'),
+    // Obchod po konci přiložených kurzů ČNB: počítá se posledním kurzem, který máme, a je to jen přibližné.
+    staryKurz: obchody.filter((t) => t.oceneni?.zaKoncemDat),
     chybiNakup: vysledekLotu.realizace.filter((k) => k.problem === 'chybi-nakup'),
     chybiCena: vysledekLotu.realizace.filter((k) => k.problem === 'chybi-cena-nakupu'),
     vyberyBezParu: ocenene.filter((t) => (t.typ === 'vyber' || t.typ === 'prevod-ven') && krypto(t) && !vParu.has(t.id)),

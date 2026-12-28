@@ -6,6 +6,7 @@ import { posledniCena } from '../../js/vypisy/oceneni.js';
 import { klicZasoby } from '../../js/vypisy/loty.js';
 import { dniMezi } from '../../js/vypisy/hodnoty.js';
 import { rokDne } from '../../js/vypisy/dan.js';
+import { bezSouboruText, bezSouboruHtml, cekajiciSoubory, LISTA_NEUPLNE } from '../../js/vypisy/vystup-import.js';
 import { prehledLotu, casovaOsa, rocniLimity, simulujProdej } from './hlidac.js';
 
 const dni = (n) => pocet(n, 'den', 'dny', 'dní');
@@ -84,7 +85,7 @@ export function limityHtml(ctx) {
   const neuplne = limity.some((l) => l.neoceneno)
     ? '<p class="vy-varovani"><strong>Některé letošní prodeje nemají ocenění.</strong> V limitu nejsou započítané, skutečný úhrn je vyšší. Doplň je v kontrole.</p>' : '';
   const ht = dane.prodeje.hodnotovyTest;
-  return `<ul class="hc-limity">${polozky}</ul>${neuplne}`
+  return `${bezSouboruHtml(v)}<ul class="hc-limity">${polozky}</ul>${neuplne}`
     + seznam([
       `${stitek(ht.stav)} Limit se počítá z <strong>příjmů</strong> z prodejů za rok ${rok}, ne ze zisku. Sčítají se všechny burzy a brokeři dohromady. <a href="${esc(ht.zdroj.url)}">${esc(ht.zdroj.pravniZaklad)}</a>`,
       `${stitek(ht.stav)} Cenné papíry a kryptoaktiva mají každý svůj limit. Směna krypta za jiné krypto se do limitu počítá jako prodej.`,
@@ -102,10 +103,11 @@ export function vysledekHlidace(ctx) {
   const cekajici = prehled.filter((l) => !l.osvobozeno).sort((a, b) => (a.osvobozenoOd < b.osvobozenoOd ? -1 : 1));
   const volnych = prehled.length - cekajici.length;
   let nadpis; let hlavni; let popis; let vysvetleni;
+  const ceka = cekajiciSoubory(v).length > 0;
   if (!prehled.length) {
-    nadpis = 'Žádné držené nákupy';
+    nadpis = ceka ? 'Výsledek ještě není úplný' : 'Žádné držené nákupy';
     hlavni = '–';
-    popis = 'Nahraj výpis s nákupy, nebo nákup doplň ručně.';
+    popis = ceka ? 'Nejdřív urči sloupce u souboru, který čeká.' : 'Nahraj výpis s nákupy, nebo nákup doplň ručně.';
     vysvetleni = 'Jakmile tu budou nákupy, uvidíš u každého den, od kterého je prodej osvobozený.';
   } else if (!cekajici.length) {
     nadpis = `${tvar(prehled.length, 'Držený nákup je', 'Všechny držené nákupy jsou', 'Všechny držené nákupy jsou')} po časovém testu`;
@@ -125,10 +127,11 @@ export function vysledekHlidace(ctx) {
   const krypto = prehled.some((l) => l.druh === 'kryptoaktivum') ? `<p class="vy-varovani">${rozsahOsvobozeni(dane)}</p>` : '';
   // Slovo „ukázka“ je v liště první a popis krátký, aby ho úzký displej neuřízl.
   const lista = prehled.length && cekajici.length ? (ctx.ukazka ? 'do osvobození' : 'do dalšího osvobození') : 'časový test';
+  if (ceka) vysvetleni = `${bezSouboruText(v)} ${vysvetleni}`;
   return {
     nadpis, cislo: hlavni, popis, vysvetleni,
-    lista: { cislo: hlavni, popis: ctx.ukazka ? `Ukázka: ${lista}` : lista },
-    detail: tabulkaNakupu(prehled, ctx) + cp + krypto + osaHtml(prehled),
+    lista: { cislo: hlavni, popis: ceka ? LISTA_NEUPLNE : ctx.ukazka ? `Ukázka: ${lista}` : lista },
+    detail: bezSouboruHtml(v) + tabulkaNakupu(prehled, ctx) + cp + krypto + osaHtml(prehled),
     prehled,
   };
 }

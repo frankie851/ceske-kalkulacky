@@ -1,0 +1,90 @@
+name: Aktualizace kurzů ČNB (DAC8 zrcadlo, Hlídač časového testu)
+
+# Denní kurzy devizového trhu ČNB pro přepočet obchodů v cizí měně. Web je za běhu odnikud nestahuje,
+# jsou přiložené v src/js/vypisy/kurzy-data.js. Bez pravidelného doplnění by se obchody z posledních dnů
+# počítaly starším kurzem (nástroj na to upozorní) a po deseti dnech by kurz chyběl úplně.
+# Když přibudou nové kurzy, vznikne větev automat/kurzy-RRRR-MM-DD a pull request (nic se necommituje
+# přímo do výchozí větve). V repozitáři musí být zapnuté Settings → Actions → General →
+# „Allow GitHub Actions to create and approve pull requests“.
+on:
+  schedule:
+    - cron: '23 5 * * 2'    # každé úterý 5:23 UTC
+    - cron: '23 5 2-8 1 *'  # navíc každý den v prvním lednovém týdnu, kdy přibývají poslední kurzy uplynulého roku
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: aktualizace-kurzy
+  cancel-in-progress: false
+
+env:
+  DATA: src/js/vypisy/kurzy-data.js
+
+jobs:
+  aktualizace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Stáhnout kurzy z ČNB
+        # Když se kurzy nezměnily, skript soubor nepřepíše. Nečekaný tvar dat skončí chybou a nic se nezapíše.
+        run: node tools/vypisy/aktualizuj-kurzy.mjs
+
+      - name: Zjistit, jestli přibyly nové kurzy
+        id: zmena
+        run: |
+          if git diff --quiet -- "$DATA"; then
+            echo "Kurzy se nezměnily."
+            echo "zmena=ne" >> "$GITHUB_OUTPUT"
+          else
+            posledni=$(node --input-type=module -e 'import d from "./src/js/vypisy/kurzy-data.js"; console.log(d.do);')
+            echo "posledni=$posledni" >> "$GITHUB_OUTPUT"
+            echo "zmena=ano" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Testy výpočtů a kontrola sestavení webu
+        if: steps.zmena.outputs.zmena == 'ano'
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: |
+          npm ci
+          npm test
+          npx eleventy --quiet
+
+      - name: Otevřít pull request s novými kurzy
+        if: steps.zmena.outputs.zmena == 'ano'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          POSLEDNI: ${{ steps.zmena.outputs.posledni }}
+        run: |
+          vetev="automat/kurzy-$(date -u +%Y-%m-%d)"
+          if git ls-remote --exit-code --heads origin "$vetev" >/dev/null; then
+            echo "Větev $vetev už existuje, pull request s dnešními kurzy už čeká na sloučení."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$vetev"
+          git add "$DATA"
+          git commit -m "Kurzy ČNB do ${POSLEDNI}"
+          git push origin "$vetev"
+          gh pr create \
+            --base "${GITHUB_REF_NAME}" \
+            --head "$vetev" \
+            --title "Kurzy ČNB do ${POSLEDNI}" \
+            --body "Automatická aktualizace denních kurzů ČNB pro DAC8 zrcadlo a Hlídač časového testu.
+
+          - Kurzy sahají do **${POSLEDNI}**.
+          - Testy výpočtů prošly, web se sestavil.
+          - Daňová pravidla ani jednotné kurzy (pokyn GFŘ) se tím nemění.
+
+          Pull request otevřený tokenem GITHUB_TOKEN nespouští workflow Web; pusť ho ručně (Actions → Web → Run workflow) nebo PR zavři a znovu otevři."

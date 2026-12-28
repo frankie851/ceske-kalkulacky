@@ -3,9 +3,9 @@
 // Soubory se čtou jen v prohlížeči (File API). Nic se nikam neposílá a nic se neukládá,
 // dokud uživatel neklikne na „Uložit v tomto prohlížeči“ (src/js/uloziste.js).
 import { dekodujSoubor } from './csv.js';
-import { nactiSoubor, typySloupce, pripravMapovani } from './formaty.js';
+import { nactiSoubor, typySloupce, stavySloupce, pripravMapovani } from './formaty.js';
 import { vychoziStav, spocitej, pripravKurzy, zkontrolujRucniNakup, ciziMeny } from './jadro.js';
-import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml, TYP_ZE_ZNAMENKA } from './vystup-import.js';
+import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml, cekajiciSoubory, TYP_ZE_ZNAMENKA } from './vystup-import.js';
 import { prectiKusy, dnes } from './hodnoty.js';
 import { prectiCislo } from '../cislo-vstup.js';
 import { datum } from '../format.js';
@@ -166,7 +166,12 @@ export function spustVypisy({ priZmene }) {
       }
       await zajistiKurzy();
       prepocitej();
-      zpravy.unshift(`Načteno. Celkem ${pocet(stav.soubory.length, 'soubor', 'soubory', 'souborů')}, ${pocet(posledni.transakce.length, 'transakce', 'transakce', 'transakcí')}, ${pocet(posledni.nerozpoznane.length, 'nerozpoznaný řádek', 'nerozpoznané řádky', 'nerozpoznaných řádků')}.`);
+      const souhrn = `Celkem ${pocet(stav.soubory.length, 'soubor', 'soubory', 'souborů')}, ${pocet(posledni.transakce.length, 'transakce', 'transakce', 'transakcí')}, ${pocet(posledni.nerozpoznane.length, 'nerozpoznaný řádek', 'nerozpoznané řádky', 'nerozpoznaných řádků')}.`;
+      const ceka = cekajiciSoubory(posledni).length;
+      // „Načteno“ by nebyla pravda, dokud některý soubor čeká na určení sloupců.
+      zpravy.unshift(ceka
+        ? `${pocet(ceka, 'soubor čeká', 'soubory čekají', 'souborů čeká')} na určení sloupců. Výsledek je zatím bez ${ceka === 1 ? 'něj' : 'nich'}. ${souhrn}`
+        : `Načteno. ${souhrn}`);
     }
     oznam(zpravy.join(' '));
     el.vstup.value = '';
@@ -253,6 +258,10 @@ export function spustVypisy({ priZmene }) {
         // Jiný řádek s názvy = jiné sloupce i typy, návrh se proto dělá znovu.
         s.vysledek = pripravMapovani(s.text, Number(t.value));
       } else if (d.mapSloupec === 'typ') nastavTyp(t.value);
+      else if (d.mapSloupec === 'stav') {
+        n.sloupce.stav = t.value || null;
+        n.stavy = stavySloupce(s.vysledek.tabulka, n.sloupce.stav);
+      } else if (d.mapStav != null) (n.stavy ??= {})[d.mapStav] = t.value || null;
       else if (d.mapSloupec) {
         n.sloupce[d.mapSloupec] = t.value || null;
         // Jiná částka nebo jiný poplatek = jiná otázka, jestli je jedno započítané v druhém.

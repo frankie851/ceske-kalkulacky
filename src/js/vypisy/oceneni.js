@@ -20,7 +20,8 @@ const jeCislo = (n) => typeof n === 'number' && Number.isFinite(n);
  *   hodnotaKc      hodnota obchodu v Kč (bez poplatku), nebo null
  *   poplatekKc     poplatek v Kč (0, když žádný není; null, když ho nejde ocenit)
  *   bezOceneni     null | 'chybi-oceneni' | 'chybi-kurz'
- *   oceneni        { zdroj: 'vypis'|'stablecoin'|'rucne', mena, kurz, den, zpusob } | null
+ *   oceneni        { zdroj: 'vypis'|'stablecoin'|'rucne', mena, kurz, den, zpusob, zaKoncemDat? } | null
+ *                  zaKoncemDat = kurz je z posledního dne přiložených kurzů, novější nejspíš existuje (přibližné)
  */
 export function ocenTransakce(transakce, { kurzy, zpusobKurzu = 'denni', stablecoiny = {}, stablecoinyParita = false, rucniOceneni = {} } = {}) {
   /** Částka v měně nebo ve stablecoinu → Kč. */
@@ -28,12 +29,12 @@ export function ocenTransakce(transakce, { kurzy, zpusobKurzu = 'denni', stablec
     if (!jeCislo(castka) || !mena) return { duvod: 'chybi-oceneni' };
     if (jeFiat(mena)) {
       const p = kurzy.prepocet(castka, mena, datum, zpusobKurzu);
-      return p ? { kc: p.kc, oceneni: { zdroj: 'vypis', mena, kurz: p.kurz, den: p.den, zpusob: p.zpusob } } : { duvod: 'chybi-kurz', mena };
+      return p ? { kc: p.kc, oceneni: { zdroj: 'vypis', mena, kurz: p.kurz, den: p.den, zpusob: p.zpusob, ...(p.zaKoncemDat ? { zaKoncemDat: true } : {}) } } : { duvod: 'chybi-kurz', mena };
     }
     const vazba = stablecoiny[mena];
     if (stablecoinyParita && vazba) {
       const p = kurzy.prepocet(castka, vazba, datum, zpusobKurzu);
-      return p ? { kc: p.kc, oceneni: { zdroj: 'stablecoin', mena: vazba, token: mena, kurz: p.kurz, den: p.den, zpusob: p.zpusob } } : { duvod: 'chybi-kurz', mena: vazba };
+      return p ? { kc: p.kc, oceneni: { zdroj: 'stablecoin', mena: vazba, token: mena, kurz: p.kurz, den: p.den, zpusob: p.zpusob, ...(p.zaKoncemDat ? { zaKoncemDat: true } : {}) } } : { duvod: 'chybi-kurz', mena: vazba };
     }
     return { duvod: 'chybi-oceneni' };
   };

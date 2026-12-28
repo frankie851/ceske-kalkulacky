@@ -4,6 +4,7 @@
 import { kc, cislo, procenta } from '../../js/format.js';
 import { esc, mnozstvi, tabulka, stitek, pocet, tvar } from '../../js/vypisy/html.js';
 import { vyhodnotRok } from '../../js/vypisy/dan.js';
+import { bezSouboruText, bezSouboruHtml, cekajiciSoubory, LISTA_NEUPLNE } from '../../js/vypisy/vystup-import.js';
 import { souhrnDac8, hlaseneRoky, dopady, KATEGORIE } from './dac8.js';
 
 const pct = (podil) => { const p = Math.round(podil * 10000) / 100; return procenta(p, Number.isInteger(p) ? 0 : 1); };
@@ -42,7 +43,8 @@ export function vystupA(ctx, rok) {
   const { souhrn, hlasene, starsi } = rokyZrcadla(ctx);
   const r = hlasene.find((x) => x.rok === rok);
   const kategorie = Object.fromEntries(ctx.pravidla.hlaseni.kategorie.map((k) => [k.id, k]));
-  const casti = [];
+  // Soubor, který čeká na určení sloupců, ve výsledku není. Bez téhle věty by „nic k hlášení“ vypadalo jako hotový výsledek.
+  const casti = [bezSouboruHtml(ctx.v)].filter(Boolean);
   if (!r) {
     casti.push(`<p class="muted vy-prazdne">V nahraných datech nejsou za rok ${ctx.stavZakona.prvniObdobi} ani pozdější žádné obchody ani převody kryptoaktiv.</p>`);
   } else {
@@ -88,12 +90,14 @@ export function hlavaZrcadla(ctx, rok) {
   const { hlasene } = rokyZrcadla(ctx);
   const r = hlasene.find((x) => x.rok === rok);
   const navrh = ctx.stavZakona.stav === 'navrh' ? ' Podle návrhu zákona, který zatím neplatí.' : '';
+  const ceka = cekajiciSoubory(ctx.v).length > 0;
+  const neuplne = ceka ? `${bezSouboruText(ctx.v)} ` : '';
   if (!r) {
     return {
-      nadpis: `Za rok ${ctx.stavZakona.prvniObdobi} a pozdější tu nic k hlášení není`, cislo: '–',
-      popis: 'Nahraj výpis z burzy za hlášený rok.',
-      vysvetleni: `Burzy mají poprvé hlásit za rok ${ctx.stavZakona.prvniObdobi}.${navrh}`,
-      lista: { cislo: '–', popis: ctx.ukazka ? 'Ukázka: úřad uvidí' : 'úřad uvidí' },
+      nadpis: ceka ? 'Výsledek ještě není úplný' : `Za rok ${ctx.stavZakona.prvniObdobi} a pozdější tu nic k hlášení není`, cislo: '–',
+      popis: ceka ? 'Nejdřív urči sloupce u souboru, který čeká.' : 'Nahraj výpis z burzy za hlášený rok.',
+      vysvetleni: `${neuplne}Burzy mají poprvé hlásit za rok ${ctx.stavZakona.prvniObdobi}.${navrh}`,
+      lista: { cislo: '–', popis: ceka ? LISTA_NEUPLNE : ctx.ukazka ? 'Ukázka: úřad uvidí' : 'úřad uvidí' },
     };
   }
   const { prodejFiat: p, prodejSmena: s } = r.soucet;
@@ -103,14 +107,16 @@ export function hlavaZrcadla(ctx, rok) {
     nadpis: `Co o tobě burzy nahlásí za rok ${rok}`,
     cislo: celkem,
     popis: `prodeje a směny krypta, které úřad uvidí${bezHodnotyText(vse)}`,
-    vysvetleni: `Úřad dostane roční součty za každé kryptoaktivum, ne jednotlivé obchody. Nákupní ceny ani zisk v nich nejsou.${navrh}`,
+    vysvetleni: `${neuplne}Úřad dostane roční součty za každé kryptoaktivum, ne jednotlivé obchody. Nákupní ceny ani zisk v nich nejsou.${navrh}`,
     // Slovo „ukázka“ je v liště první a popis krátký, aby ho úzký displej neuřízl. Rok je v kartě výsledku.
-    lista: { cislo: celkem, popis: ctx.ukazka ? 'Ukázka: úřad uvidí' : `úřad uvidí za rok ${rok}` },
+    lista: { cislo: celkem, popis: ceka ? LISTA_NEUPLNE : ctx.ukazka ? 'Ukázka: úřad uvidí' : `úřad uvidí za rok ${rok}` },
   };
 }
 
 /** Výstup B – „Co z toho plyne pro mě“. */
-export function vystupB(ctx, rok) {
+export const vystupB = (ctx, rok) => bezSouboruHtml(ctx.v) + zaveryHtml(ctx, rok);
+
+function zaveryHtml(ctx, rok) {
   const { v, dane, pravidla, zdanimTo } = ctx;
   const { hlasene } = rokyZrcadla(ctx);
   const r = hlasene.find((x) => x.rok === rok);

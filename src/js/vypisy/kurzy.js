@@ -8,6 +8,25 @@
 
 const DOMACI = 'CZK';
 
+// Státní svátky s pevným datem (MMDD). Velký pátek a Velikonoční pondělí tu nejsou: jejich datum se rok od roku
+// mění a bez nich jen občas zbytečně upozorníme, že kurz může být starší.
+const SVATKY = new Set(['0101', '0501', '0508', '0705', '0706', '0928', '1028', '1117', '1224', '1225', '1226']);
+const DEN_MS = 86400000;
+const naMs = (iso) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+
+/**
+ * Je mezi posledním dnem tabulky a hledaným dnem aspoň jeden den, kdy ČNB kurzy vyhlašuje? Pak nejspíš existuje
+ * novější kurz, který v tabulce není, a kurz z posledního dne je jen přibližný. Samý víkend a svátek = kurz platí.
+ */
+export function muzeBytNovejsiKurz(posledni, datum) {
+  for (let t = naMs(posledni) + DEN_MS; t <= naMs(datum); t += DEN_MS) {
+    const d = new Date(t);
+    const mmdd = String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0');
+    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6 && !SVATKY.has(mmdd)) return true;
+  }
+  return false;
+}
+
 const rokDne = (datum) => Number(datum.slice(0, 4));
 const denRoku = (datum) => datum.slice(5, 7) + datum.slice(8, 10);
 
@@ -29,16 +48,18 @@ export function vytvorKurzy(data, jednotne = {}, { maxStariDni } = {}) {
   };
   const stari = maxStariDni ?? 10;
 
-  /** Poslední vyhlášený kurz ke dni (včetně). @returns {{ kurz: number, den: string }|null} */
+  /**
+   * Poslední vyhlášený kurz ke dni (včetně).
+   * @returns {{ kurz: number, den: string, zaKoncemDat?: true }|null} zaKoncemDat = den je za koncem tabulky
+   *   a mezitím byl pracovní den, takže ČNB nejspíš vyhlásila novější kurz, který tu není
+   */
   function denni(mena, datum) {
     if (mena === DOMACI) return { kurz: 1, den: datum };
     if (!data || !data.meny.includes(mena) || !/^\d{4}-\d{2}-\d{2}$/.test(datum)) return null;
     if (datum < data.od) return null;
     // hledaný den je za koncem tabulky: krátký přesah (svátky) dovolíme, delší ne – kurzy by byly zastaralé
-    if (datum > data.do) {
-      const ms = (iso) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
-      if ((ms(datum) - ms(data.do)) / 86400000 > stari) return null;
-    }
+    if (datum > data.do && (naMs(datum) - naMs(data.do)) / DEN_MS > stari) return null;
+    const zaKoncem = datum > data.do && muzeBytNovejsiKurz(data.do, datum);
     let rok = rokDne(datum);
     let mez = denRoku(datum);
     for (let krok = 0; krok < 2; krok++, rok--, mez = '9999') {
@@ -55,7 +76,7 @@ export function vytvorKurzy(data, jednotne = {}, { maxStariDni } = {}) {
         const kurz = r[mena]?.[i];
         if (kurz != null) {
           const d = r.dny.slice(i * 4, i * 4 + 4);
-          return { kurz, den: `${rok}-${d.slice(0, 2)}-${d.slice(2)}` };
+          return { kurz, den: `${rok}-${d.slice(0, 2)}-${d.slice(2)}`, ...(zaKoncem ? { zaKoncemDat: true } : {}) };
         }
       }
     }
@@ -72,7 +93,7 @@ export function vytvorKurzy(data, jednotne = {}, { maxStariDni } = {}) {
   /**
    * Přepočet částky na koruny.
    * @param {'denni'|'jednotny'} zpusob
-   * @returns {{ kc: number, kurz: number, den: string|null, zpusob: string }|null} null = kurz není
+   * @returns {{ kc: number, kurz: number, den: string|null, zpusob: string, zaKoncemDat?: true }|null} null = kurz není
    */
   function prepocet(castka, mena, datum, zpusob = 'denni') {
     if (typeof castka !== 'number' || !Number.isFinite(castka) || !mena || !datum) return null;
@@ -82,7 +103,7 @@ export function vytvorKurzy(data, jednotne = {}, { maxStariDni } = {}) {
       return k == null ? null : { kc: castka * k, kurz: k, den: null, zpusob };
     }
     const d = denni(mena, datum);
-    return d ? { kc: castka * d.kurz, kurz: d.kurz, den: d.den, zpusob: 'denni' } : null;
+    return d ? { kc: castka * d.kurz, kurz: d.kurz, den: d.den, zpusob: 'denni', ...(d.zaKoncemDat ? { zaKoncemDat: true } : {}) } : null;
   }
 
   /** Je pro měnu a rok jednotný kurz k dispozici? */
