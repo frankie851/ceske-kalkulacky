@@ -213,8 +213,6 @@ describe('OSVČ 2027', () => {
 
   test('neplatné příjmy ukážou chybu u pole', async () => {
     const { page, chyby } = await otevri(OSVC, { sirka: 1440, vyska: 900 });
-    // html má scroll-behavior: smooth; bez omezeného pohybu by Puppeteer klikal během posunu
-    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await page.$eval('#osvc-income', (el) => { el.value = ''; });
     await page.click('#osvc-form button[type="submit"]');
     assert.equal(await page.$eval('#osvc-income-chyba', (el) => el.hidden), false);
@@ -226,7 +224,6 @@ describe('OSVČ 2027', () => {
   // Revize 5. 11. 2026, EET-05: při neplatném vstupu nesmí zůstat vidět výsledek pro staré číslo.
   test('neplatný vstup skryje starý výsledek, oprava ho vrátí', async () => {
     const { page, chyby } = await otevri(OSVC, { sirka: 360, vyska: 800 });
-    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     const vstup = (hodnota) => vypln(page, '#osvc-income', hodnota);
     const viditelne = (sel) => page.$eval(sel, (el) => !el.closest('[hidden]') && el.getClientRects().length > 0);
     await vstup('1200000');
