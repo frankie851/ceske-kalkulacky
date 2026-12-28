@@ -11,7 +11,7 @@
 // https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/rok.txt?rok=RRRR
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 export const ZDROJ = 'https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/rok.txt';
@@ -48,6 +48,24 @@ export function zpracujRok(text, meny = MENY) {
   return { dny: dny.join(''), ...kurzy };
 }
 
+/**
+ * Roční texty { rok: text } → obsah kurzy-data.js. Začátkem ledna nový rok ještě žádný kurz nemá (soubor je prázdný
+ * nebo opakuje starý rok): poslední rok se pak vynechá, jinak by se nedoplnil ani konec prosince.
+ */
+export function sestavData(texty, stazeno) {
+  const roky = {};
+  const seznam = Object.keys(texty).map(Number).sort((a, b) => a - b);
+  for (const rok of seznam) {
+    const radky = texty[rok].split(/\r?\n/).filter((r) => /^\d{2}\.\d{2}\.\d{4}\|/.test(r));
+    if (rok === seznam.at(-1) && seznam.length > 1 && !radky.some((r) => r.slice(6, 10) === String(rok))) continue;
+    if (radky.some((r) => r.slice(6, 10) !== String(rok))) throw new Error(`ČNB ${rok}: v souboru jsou dny jiného roku.`);
+    roky[rok] = zpracujRok(texty[rok]);
+  }
+  const posledni = Object.keys(roky).map(Number).sort((a, b) => a - b).at(-1);
+  const d = roky[posledni].dny;
+  return { zdroj: ZDROJ, stazeno, od: `${seznam[0]}-01-01`, do: `${posledni}-${d.slice(-4, -2)}-${d.slice(-2)}`, meny: MENY, roky };
+}
+
 async function stahni(rok) {
   const res = await fetch(`${ZDROJ}?rok=${rok}`);
   if (!res.ok) throw new Error(`ČNB ${rok}: HTTP ${res.status}`);
@@ -57,24 +75,16 @@ async function stahni(rok) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { values } = parseArgs({ options: { slozka: { type: 'string' }, 'dry-run': { type: 'boolean' }, do: { type: 'string' } } });
   const posledniRok = Number(values.do) || new Date().getFullYear();
-  const roky = {};
-  let posledniDen = null;
-  for (let rok = OD; rok <= posledniRok; rok++) {
-    const text = values.slozka ? fs.readFileSync(path.join(values.slozka, `${rok}.txt`), 'utf8') : await stahni(rok);
-    roky[rok] = zpracujRok(text);
-    const d = roky[rok].dny;
-    posledniDen = `${rok}-${d.slice(-4, -2)}-${d.slice(-2)}`;
-    console.log(`${rok}: ${d.length / 4} dní`);
-  }
-  const data = { zdroj: ZDROJ, stazeno: new Date().toISOString().slice(0, 10), od: `${OD}-01-01`, do: posledniDen, meny: MENY, roky };
+  const texty = {};
+  for (let rok = OD; rok <= posledniRok; rok++) texty[rok] = values.slozka ? fs.readFileSync(path.join(values.slozka, `${rok}.txt`), 'utf8') : await stahni(rok);
+  const data = sestavData(texty, new Date().toISOString().slice(0, 10));
+  for (const [rok, r] of Object.entries(data.roky)) console.log(`${rok}: ${r.dny.length / 4} dní`);
+  const stara = (await import(pathToFileURL(CIL).href).catch(() => null))?.default;
+  const stejna = stara && JSON.stringify({ ...stara, stazeno: '' }) === JSON.stringify({ ...data, stazeno: '' });
   const modul = '// Denní kurzy devizového trhu ČNB (Kč za 1 jednotku měny). Generuje tools/vypisy/aktualizuj-kurzy.mjs,\n'
     + '// ručně neupravuj. Zdroj: Česká národní banka, kurzy devizového trhu (roční soubory).\n'
     + `export default JSON.parse(${JSON.stringify(JSON.stringify(data))});\n`;
-  // Když se kurzy nezměnily, soubor se nepřepisuje (jinak by se v něm měnilo jen datum stažení).
-  const bezData = (d) => JSON.stringify({ ...d, stazeno: null });
-  let stejne = false;
-  try { stejne = bezData((await import(`${CIL}?t=${Date.now()}`)).default) === bezData(data); } catch { /* soubor ještě není */ }
-  if (values['dry-run']) console.log(`Bez zápisu: ${modul.length} znaků, poslední den ${posledniDen}${stejne ? ', beze změny' : ''}.`);
-  else if (stejne) console.log(`Beze změny, poslední den ${posledniDen}.`);
-  else { fs.writeFileSync(CIL, modul); console.log(`Zapsáno ${path.relative(KOREN, CIL)} (${modul.length} znaků, poslední den ${posledniDen}).`); }
+  if (values['dry-run']) console.log(`Bez zápisu: ${modul.length} znaků, poslední den ${data.do}.`);
+  else if (stejna) console.log(`Beze změny, poslední den ${data.do}.`);
+  else { fs.writeFileSync(CIL, modul); console.log(`Zapsáno ${path.relative(KOREN, CIL)} (${modul.length} znaků, poslední den ${data.do}).`); }
 }

@@ -35,7 +35,7 @@ async function nacisto(page) {
   assert.equal(await pocetCest(page), 0);
 }
 
-test('výchozí ukázka: souhrn odpovídá testu souhrn (1 336 Kč)', async () => {
+test('výchozí ukázka: souhrn odpovídá testu „ukázkové cesty“ (1 398 Kč)', async () => {
   const { page } = await otevri(CESTA);
   // Očekávání spočítané modulem ze stejných dvou ukázkových cest jako v .11tydata.js
   const ukazka = JSON.parse(await page.$eval('#cp-ukazka', (el) => el.textContent));
@@ -44,12 +44,12 @@ test('výchozí ukázka: souhrn odpovídá testu souhrn (1 336 Kč)', async () =
     ...c, cenaDoklad: undefined, jidla: Object.fromEntries(Object.entries(c.jidla).map(([d, j]) => [d, Object.values(j).filter(Boolean).length])),
   }, rules));
   const s = souhrn(vysl);
-  assert.equal(s.celkemKc, 1336);
-  assert.equal(await celkem(page), '1 336 Kč');
-  assert.equal(await text(page, '[data-lista-cislo]'), '1 336 Kč');
-  assert.equal(await statistika(page, 1), '699,15 Kč');
+  assert.equal(s.celkemKc, 1398);
+  assert.equal(await celkem(page), '1 398 Kč');
+  assert.equal(await text(page, '[data-lista-cislo]'), '1 398 Kč');
+  assert.equal(await statistika(page, 1), '711,00 Kč');
   assert.equal(await pocetCest(page), 2);
-  assert.match(await text(page, '[data-cp-vyuctovani] .cp-k-vyplate'), /1 336 Kč/);
+  assert.match(await text(page, '[data-cp-vyuctovani] .cp-k-vyplate'), /1 398 Kč/);
   await page.close();
 });
 
@@ -87,16 +87,48 @@ test('cesta 13 h bez jídel a bez auta → stravné 236 Kč; s obědem 153,40 K�
   await page.close();
 });
 
-test('cesta v roce 2027 → srozumitelná chyba o sazbách u pole odjezdu', async () => {
+test('cesta v roce 2027 → sazby podle vyhlášky č. 301/2026 Sb.', async () => {
+  const { page, chyby } = await otevri(CESTA);
+  assert.equal(await page.$('.cp-bez-sazeb'), null, 'upozornění na chybějící sazby zmizelo');
+  await nacisto(page);
+  await vypln(page, '#spotreba', '6');
+  await pridejCestu(page, { odjezd: '2027-01-11T06:00', navrat: '2027-01-11T19:00', km: '100' });
+  assert.equal(await pocetCest(page), 1);
+  assert.equal(await statistika(page, 1), '600,00 Kč'); // 100 × 6
+  assert.equal(await statistika(page, 2), '238,20 Kč'); // 6 × 39,70
+  assert.equal(await statistika(page, 3), '245,00 Kč');
+  assert.equal(await celkem(page), '1 084 Kč'); // 1 083,20 nahoru
+  assert.equal(await text(page, '#vysledek .result-kicker'), 'Sazby podle vyhlášky č. 301/2026 Sb.');
+  assert.match(await text(page, '[data-cp-vyuctovani]'), /vyhláška č\. 301\/2026 Sb\./);
+  // Cesta z roku 2026 přidá do součtu i do popisku sazby své vyhlášky
+  await pridejCestu(page, { odjezd: '2026-11-02T06:00', navrat: '2026-11-02T19:00', km: '0' });
+  assert.equal(await statistika(page, 3), '481,00 Kč'); // 245 + 236
+  assert.equal(await text(page, '#vysledek .result-kicker'), 'Sazby podle vyhlášky č. 573/2025 Sb. a č. 301/2026 Sb.');
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('2027: rozpětí stravného v hlavičce podle roku cesty', async () => {
   const { page } = await otevri(CESTA);
-  await pridejCestu(page, { odjezd: '2027-01-10T07:00', navrat: '2027-01-10T15:00', km: '100' });
+  await nacisto(page);
+  await klik(page, 'label[for="sfera-verejna"]');
+  await vypln(page, '#odjezd', '2027-01-11T08:00');
+  assert.match(await text(page, '#verejna0-napoveda'), /162–192 Kč/);
+  await vypln(page, '#verejna0', '193');
+  assert.match(await text(page, '#verejna0-chyba'), /Jen 162–192 Kč/);
+  await vypln(page, '#odjezd', '2026-11-02T08:00');
+  assert.match(await text(page, '#verejna0-napoveda'), /155–185 Kč/);
+  await page.close();
+});
+
+test('cesta v roce bez sazeb (2028) → srozumitelná chyba u pole odjezdu', async () => {
+  const { page } = await otevri(CESTA);
+  await pridejCestu(page, { odjezd: '2028-01-10T07:00', navrat: '2028-01-10T15:00', km: '100' });
   assert.equal(await page.$eval('#odjezd', (el) => el.getAttribute('aria-invalid')), 'true');
   assert.equal(await text(page, '#odjezd-chyba'),
-    'Chyba: Sazby pro rok 2027 vyjdou ve vyhlášce obvykle koncem prosince. Zatím spočítáš cesty v roce 2026.');
-  assert.equal(await pocetCest(page), 2, 'cesta v roce 2027 se nepřidá');
-  assert.equal(await celkem(page), '1 336 Kč');
-  // Upozornění nahoře na stránce
-  assert.match(await text(page, '.cp-bez-sazeb'), /Sazby pro rok 2027 zatím nejsou/);
+    'Chyba: Sazby pro rok 2028 tu nemáme. Spočítáš cesty v letech 2026 a 2027.');
+  assert.equal(await pocetCest(page), 2, 'cesta v roce 2028 se nepřidá');
+  assert.equal(await celkem(page), '1 398 Kč');
   await page.close();
 });
 
@@ -158,10 +190,10 @@ test('ukládání jen na kliknutí: Uložit, Načíst uložené, Smazat uložen�
 test('bez JavaScriptu: ukázkové vyúčtování a výsledek', async () => {
   const { page } = await otevri(CESTA, { js: false });
   assert.ok(await page.$('[data-ukazka]'));
-  assert.equal(await celkem(page), '1 336 Kč');
+  assert.equal(await celkem(page), '1 398 Kč');
   assert.equal(await pocetCest(page), 2);
   assert.match(await text(page, '[data-cp-vyuctovani]'), /Vyúčtování předkládá/);
-  assert.match(await text(page, '[data-cp-vyuctovani]'), /1 336 Kč/);
+  assert.match(await text(page, '[data-cp-vyuctovani]'), /1 398 Kč/);
   await page.close();
 });
 
@@ -220,6 +252,9 @@ test('CES-12: sjednané stravné 200 Kč pro 5–12 h → cesta 8 h má stravné
   const { page, chyby } = await otevri(CESTA);
   await nacisto(page);
   await vypln(page, '#sjednane0', '150');
+  // bez cesty platí minimum posledního roku se sazbami, s odjezdem v roce 2026 minimum 2026
+  assert.match(await text(page, '#sjednane0-chyba'), /Nejméně 162\sKč/);
+  await vypln(page, '#odjezd', '2026-05-04T08:00');
   assert.match(await text(page, '#sjednane0-chyba'), /Nejméně 155\sKč/);
   await vypln(page, '#sjednane0', '200');
   assert.equal(await page.$eval('#sjednane0', (el) => el.getAttribute('aria-invalid')), null);

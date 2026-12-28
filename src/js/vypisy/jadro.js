@@ -55,6 +55,13 @@ export function ciziMeny(transakce) {
   return meny;
 }
 
+/** Je po dni `od` až do dne `do_` včetně aspoň jeden pracovní den (pondělí až pátek)? */
+function maPracovniDen(od, do_) {
+  const ms = (iso) => Date.parse(`${iso}T00:00:00Z`);
+  for (let d = ms(od) + 86400000; d <= ms(do_); d += 86400000) if (new Date(d).getUTCDay() % 6 !== 0) return true;
+  return false;
+}
+
 /**
  * @param {object} stav – viz vychoziStav
  * @param {{ kurzy?: object, vypisy: object }} prostredi – kurzy z pripravKurzy (null = jen koruny),
@@ -98,13 +105,15 @@ export function spocitej(stav, { kurzy, vypisy }) {
   const problemy = {
     chybiOceneni: obchody.filter((t) => t.bezOceneni === 'chybi-oceneni'),
     chybiKurz: obchody.filter((t) => t.bezOceneni === 'chybi-kurz'),
-    // Obchod po konci přiložených kurzů ČNB: počítá se posledním kurzem, který máme, a je to jen přibližné.
-    staryKurz: obchody.filter((t) => t.oceneni?.zaKoncemDat),
     chybiNakup: vysledekLotu.realizace.filter((k) => k.problem === 'chybi-nakup'),
     chybiCena: vysledekLotu.realizace.filter((k) => k.problem === 'chybi-cena-nakupu'),
     vyberyBezParu: ocenene.filter((t) => (t.typ === 'vyber' || t.typ === 'prevod-ven') && krypto(t) && !vParu.has(t.id)),
     vkladyBezParu: ocenene.filter((t) => t.typ === 'vklad' && krypto(t) && !vParu.has(t.id)),
   };
+  // Obchody po posledním dni přiložených kurzů, mezi kterými byl aspoň jeden pracovní den: ČNB už nejspíš vyhlásila
+  // novější kurz, jen ho web ještě nemá. (Přes víkend platí páteční kurz, tam se nic nemění.)
+  problemy.starsiKurz = pouziteKurzy.do ? obchody.filter((t) => t.oceneni?.den && t.datum > pouziteKurzy.do && maPracovniDen(pouziteKurzy.do, t.datum)) : [];
+
   // Stejná transakce ve víc souborech: nejspíš tentýž výpis dvakrát nebo překrývající se výpisy.
   // Nic se nemaže (dva stejné obchody ve stejnou vteřinu existovat mohou), jen se na to upozorní.
   const podleKlice = new Map();
@@ -124,7 +133,7 @@ export function spocitej(stav, { kurzy, vypisy }) {
   return {
     nastaveni: n, soubory, transakce: serazene, ocenene, nerozpoznane, vynechane,
     navrhy, prevody, ...vysledekLotu, emt, problemy,
-    ciziMeny: ciziMeny(serazene), kurzyNactene: Boolean(pouziteKurzy.nactene),
+    ciziMeny: ciziMeny(serazene), kurzyNactene: Boolean(pouziteKurzy.nactene), kurzyDo: pouziteKurzy.do ?? null,
     prazdne: serazene.length === 0,
   };
 }

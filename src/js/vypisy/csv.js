@@ -101,11 +101,24 @@ export function nactiTabulku(text, { oddelovac, hlavicka = 0 } = {}) {
   if (index < 0) return { oddelovac: o, hlavicka: [], hlavickaRadek: null, radky: [], pred: vse };
   return {
     oddelovac: o,
-    hlavicka: vse[index].bunky.map((b) => b.trim()),
+    hlavicka: jedinecneNazvy(vse[index].bunky.map((b) => b.trim())),
     hlavickaRadek: vse[index].cislo,
     radky: vse.slice(index + 1),
     pred: vse.slice(0, index),
   };
+}
+
+/** Dva sloupce se stejným názvem (Price, Currency, Total, Currency) by nešly rozlišit: druhý dostane „Currency (2)“. */
+function jedinecneNazvy(nazvy) {
+  const pouzite = new Set(nazvy);
+  const videne = new Set();
+  return nazvy.map((n) => {
+    if (n === '' || !videne.has(n)) { videne.add(n); return n; }
+    let i = 2;
+    while (pouzite.has(`${n} (${i})`)) i++;
+    pouzite.add(`${n} (${i})`);
+    return `${n} (${i})`;
+  });
 }
 
 /** Řádek tabulky jako objekt { názevSloupce: hodnota } (hodnoty oříznuté). */

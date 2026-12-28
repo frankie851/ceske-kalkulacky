@@ -1,401 +1,353 @@
-// Nálezy ze třetího kola revize kroku 02 (docs/revize/02-revize.md, R-33 až R-40). Každý test nese ID nálezu
-// a používá vstup z revize (J až N), na kterém nástroj počítal špatně. Data jsou vymyšlená.
-// Očekávané výsledky jsou spočítané ručně a postup je u každého vstupu v komentáři.
+// Nálezy z kola 3 revize kroku 02 (docs/revize/02-revize.md, R-33 až R-40). Každý test nese ID nálezu a začíná
+// vstupem z revize, na kterém nástroj dřív počítal špatně. Data jsou vymyšlená, očekávané částky spočítané ručně.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nactiSoubor, chybyMapovani, poznamkyMapovani, pripravMapovani, navrhniTyp, navrhniStav, otazkaNaPoplatek } from '../../../src/js/vypisy/formaty.js';
-import { novaTransakce, jePence } from '../../../src/js/vypisy/transakce.js';
-import { vychoziStav, spocitej, pripravKurzy } from '../../../src/js/vypisy/jadro.js';
-import { vytvorKurzy, muzeBytNovejsiKurz } from '../../../src/js/vypisy/kurzy.js';
+import { nactiSoubor, pripravMapovani, chybyMapovani, poznamkyMapovani, otazkaNaMenu, otazkaNaPoplatek, navrhniTyp, zmenSloupec } from '../../../src/js/vypisy/formaty.js';
+import { navrhniStav } from '../../../src/js/vypisy/navrh-sloupcu.js';
+import { prectiMenu, dilciMena } from '../../../src/js/vypisy/transakce.js';
+import { nactiTabulku } from '../../../src/js/vypisy/csv.js';
+import { vychoziStav, spocitej } from '../../../src/js/vypisy/jadro.js';
 import { vyhodnotRok } from '../../../src/js/vypisy/dan.js';
-import { kontrolaHtml, mapovaniHtml, bezSouboruText } from '../../../src/js/vypisy/vystup-import.js';
-import { hlavaZrcadla, vystupA } from '../../../src/nastroje/dac8-zrcadlo/vystup.js';
-import { vysledekHlidace, limityHtml } from '../../../src/nastroje/hlidac-casoveho-testu/vystup.js';
+import { mapovaniHtml, kontrolaHtml } from '../../../src/js/vypisy/vystup-import.js';
+import { vetaCeka, listaCeka, varovaniCeka } from '../../../src/js/vypisy/html.js';
+import { sestavData } from '../../../tools/vypisy/aktualizuj-kurzy.mjs';
 import { H, DANE, VYPISY, kurzy, cti } from './pomocnik.mjs';
 
-const DAC8 = JSON.parse(cti('src/nastroje/dac8-zrcadlo/rules.json'));
-const HLIDAC = JSON.parse(cti('src/nastroje/hlidac-casoveho-testu/rules.json'));
+const KRYPTO = 'kryptoaktivum';
+const CP = 'cenny-papir';
+const radkySouboru = (...r) => `${r.join('\n')}\n`;
 
-/** Stav stránky z několika souborů: [název, text, potvrzené mapování | undefined]. */
-function stavZe(souboru) {
+/** Načte soubory [název, text, mapování] a spočítá rok 2026. */
+function spocti(...soubory) {
   const s = vychoziStav();
-  for (const [nazev, text, mapovani] of souboru) s.soubory.push({ nazev, vysledek: nactiSoubor({ nazev, text }, { mapovani }) });
-  return s;
+  for (const [nazev, text, mapovani] of soubory) s.soubory.push({ nazev, vysledek: nactiSoubor({ nazev, text }, { mapovani }) });
+  const v = spocitej(s, { kurzy, vypisy: VYPISY });
+  return { v, stav: s, dan: vyhodnotRok(v.realizace, 2026, DANE, { emt: v.emt }).vysledek.orientacniDan };
 }
-/** Načte jeden soubor (s potvrzeným mapováním, když je) a spočítá rok 2026. */
-function spocti(text, mapovani, prostredi = { kurzy, vypisy: VYPISY }) {
-  const s = stavZe([['vypis.csv', text, mapovani]]);
-  const v = spocitej(s, prostredi);
-  return { s, vysledek: s.soubory[0].vysledek, v, r: vyhodnotRok(v.realizace, 2026, DANE, { emt: v.emt }) };
-}
-/** Návrh mapování s úpravami, jak by je udělal uživatel v průvodci. */
-function navrh(text, upravy = {}) {
-  const p = pripravMapovani(text);
-  const { sloupce, pevne, typy, stavy, ...ostatni } = upravy;
-  Object.assign(p.navrh.sloupce, sloupce);
-  Object.assign(p.navrh.pevne, pevne);
-  if (typy) p.navrh.typy = typy;
-  if (stavy) Object.assign(p.navrh.stavy, stavy);
-  Object.assign(p.navrh, ostatni);
-  return p;
+/** Průvodce: návrh s vybraným druhem a úpravou, texty, které brání načtení, a výsledek. */
+function pruvodce(text, druh, uprav = () => {}) {
+  const { tabulka, navrh: m, uvod } = pripravMapovani(text);
+  m.pevne.druh = druh;
+  uprav(m, tabulka);
+  const html = mapovaniHtml({ nazev: 'x.csv', tabulka, navrh: m, uvod }, 0);
+  return { tabulka, m, html, chyby: chybyMapovani(m, tabulka).join(' '), poznamky: poznamkyMapovani(m, tabulka).join(' '), ...spocti(['x.csv', text, m]) };
 }
 const obchody = (v) => v.transakce.map((t) => [t.typ, t.mnozstvi, t.protihodnota, t.mena]);
+const duvody = (seznam) => seznam.map((x) => `${x.radek}: ${x.duvod}`).join(' | ');
 
 /* ---------- R-33: zrušený pokyn není obchod ---------- */
 
-// Vstup J: nákup 1 BTC za 1 000 000 Kč se provedl, prodej za 2 000 000 Kč je ve výpisu jako zrušený pokyn.
-// Nic se neprodalo: žádný příjem, daň 0 Kč. Před opravou vyšel zisk 1 000 000 Kč a daň 150 000 Kč.
-const J = `Date,Asset,Type,Quantity,Total,Currency,Status
-2025-02-01,BTC,BUY,1,1000000,CZK,FILLED
-2026-02-01,BTC,SELL,1,2000000,CZK,CANCELED
-`;
+const VSTUP_J = radkySouboru('Date,Asset,Type,Quantity,Total,Currency,Status', '2025-02-01,BTC,BUY,1,1000000,CZK,FILLED', '2026-02-01,BTC,SELL,1,2000000,CZK,CANCELED');
 
-test('R-33: vstup J: zrušený prodej se nepočítá, daň je 0 Kč a řádek je mezi vynechanými', () => {
-  const p = navrh(J, { pevne: { druh: 'kryptoaktivum' } });
-  assert.equal(p.navrh.sloupce.stav, 'Status');
-  assert.deepEqual(p.navrh.stavy, { FILLED: 'plati', CANCELED: 'neplati' });
-  assert.deepEqual(chybyMapovani(p.navrh, p.tabulka), []);
-  assert.match(poznamkyMapovani(p.navrh, p.tabulka).join(' '), /Řádky se stavem „CANCELED“ nepočítáme/);
-  const { vysledek, v, r, s } = spocti(J, p.navrh);
-  assert.deepEqual(obchody(v), [['nakup', 1, 1000000, 'CZK']]);
-  assert.deepEqual(vysledek.vynechane.map((x) => [x.radek, x.duvod]), [[3, 'Stav „CANCELED“: pokyn se neprovedl, proto ho nepočítáme.']]);
-  assert.equal(vysledek.radku, 2, 'žádný řádek nezmizel: 1 transakce + 1 vynechaný');
-  assert.equal(r.vysledek.orientacniDan, 0);
-  assert.equal(v.realizace.length, 0);
-  assert.equal(hlavaZrcadla(ctx(s, v), 2026).nadpis, 'Za rok 2026 a pozdější tu nic k hlášení není');
+test('R-33: zrušený prodej se nezapočítá a je vidět mezi vynechanými (vstup J)', () => {
+  const p = pruvodce(VSTUP_J, KRYPTO);
+  assert.equal(p.m.sloupce.stav, 'Status');
+  assert.deepEqual(p.m.stavy, { FILLED: 'pocitat', CANCELED: 'nepocitat' });
+  assert.equal(p.chyby, '');
+  assert.match(p.poznamky, /1 řádek neprovedl/);
+  assert.match(p.html, /Co znamenají hodnoty ve sloupci „Status“/);
+  // nic se neprodalo → daň 0 Kč (dřív (2 000 000 − 1 000 000) × 15 % = 150 000 Kč)
+  assert.equal(p.dan, 0);
+  assert.deepEqual(obchody(p.v), [['nakup', 1, 1000000, 'CZK']]);
+  assert.match(duvody(p.v.vynechane), /^3: Stav „CANCELED“: obchod se neprovedl\.$/);
 });
 
-test('R-33: totéž s českým stavem „Zrušeno“ a „Provedeno“', () => {
-  const text = J.replace('FILLED', 'Provedeno').replace('CANCELED', 'Zrušeno');
-  const p = navrh(text, { pevne: { druh: 'kryptoaktivum' } });
-  assert.deepEqual(p.navrh.stavy, { Provedeno: 'plati', 'Zrušeno': 'neplati' });
-  assert.equal(spocti(text, p.navrh).r.vysledek.orientacniDan, 0);
+test('R-33: zrušený nákup z roku 2022 se nevezme jako nejstarší nákup', () => {
+  const p = pruvodce(radkySouboru('Datum;Aktivum;Typ;Množství;Celkem;Měna;Stav', '01.01.2022;BTC;Nákup;1;100000;CZK;Zrušeno', '01.02.2025;BTC;Nákup;1;1000000;CZK;Provedeno', '01.02.2026;BTC;Prodej;1;2000000;CZK;Provedeno'), KRYPTO);
+  assert.equal(p.chyby, '');
+  // nákup 1. 2. 2025, držení rok: (2 000 000 − 1 000 000) × 15 % = 150 000 Kč (dřív 0 Kč, protože „nákup“ 2022 prošel časovým testem)
+  assert.equal(p.dan, 150000);
 });
 
-// Opačný případ: zrušený nákup z roku 2022 by se vzal jako nejstarší a skutečný prodej by vyšel po časovém testu
-// (0 Kč). Správně se prodává kus koupený 1. 2. 2025: držba rok, zisk 2 000 000 − 1 000 000 = 1 000 000 Kč, daň 150 000 Kč.
-test('R-33: zrušený starý nákup neudělá z prodeje osvobozený prodej (daň 150 000 Kč, ne 0 Kč)', () => {
-  const text = `Date,Asset,Type,Quantity,Total,Currency,Status
-2022-01-10,BTC,BUY,1,500000,CZK,CANCELED
-2025-02-01,BTC,BUY,1,1000000,CZK,FILLED
-2026-02-01,BTC,SELL,1,2000000,CZK,FILLED
-`;
-  const p = navrh(text, { pevne: { druh: 'kryptoaktivum' } });
-  const { v, r } = spocti(text, p.navrh);
-  assert.deepEqual(obchody(v), [['nakup', 1, 1000000, 'CZK'], ['prodej', 1, 2000000, 'CZK']]);
-  assert.equal(r.vysledek.zdanitelnyRozdil, 1000000);
-  assert.equal(r.vysledek.orientacniDan, 150000);
+test('R-33: stav, ze kterého nejde poznat provedení, se nehádá: průvodce se zeptá a bez odpovědi řádek nepočítá', () => {
+  const text = VSTUP_J.replace('CANCELED', 'Partially filled') + '2026-03-01,BTC,SELL,1,2000000,CZK,\n';
+  const p = pruvodce(text, KRYPTO);
+  assert.match(p.chyby, /Urči, jestli se obchod provedl, když je ve sloupci „Status“: „Partially filled“, prázdné pole\./);
+  assert.match(p.html, /data-map-stav="Partially filled"/);
+  assert.match(p.html, /Prázdné pole znamená/);
+  assert.equal(p.v.nerozpoznane.length, 2);
+  const s = pruvodce(text, KRYPTO, (m) => { m.stavy['Partially filled'] = 'pocitat'; m.stavy[''] = 'nepocitat'; });
+  assert.equal(s.chyby, '');
+  assert.equal(s.dan, 150000);
+  assert.match(duvody(s.v.vynechane), /4: Stav není vyplněný a podle tvého nastavení/);
 });
 
-test('R-33: stav pokynu se pozná i ve sloupci s neznámým názvem a slova se čtou podle významu', () => {
-  const p = navrh(J.replace('Status', 'Vyřízení'), { pevne: { druh: 'kryptoaktivum' } });
-  assert.equal(p.navrh.sloupce.stav, 'Vyřízení');
-  const stavy = Object.fromEntries(['FILLED', 'Filled', 'Executed', 'Completed', 'closed', 'Provedeno', 'Dokončeno', 'Vyřízeno',
-    'CANCELED', 'Cancelled', 'Zrušeno', 'Rejected', 'Expired', 'Odmítnuto', 'Pending', 'open', 'Čeká', 'Storno',
-    'Partially Filled', 'Částečně provedeno', 'xyz'].map((h) => [h, navrhniStav(h)]));
-  assert.deepEqual(stavy, {
-    FILLED: 'plati', Filled: 'plati', Executed: 'plati', Completed: 'plati', closed: 'plati', Provedeno: 'plati', 'Dokončeno': 'plati', 'Vyřízeno': 'plati',
-    CANCELED: 'neplati', Cancelled: 'neplati', 'Zrušeno': 'neplati', Rejected: 'neplati', Expired: 'neplati', 'Odmítnuto': 'neplati', Pending: 'neplati', open: 'neplati', 'Čeká': 'neplati', Storno: 'neplati',
-    'Partially Filled': null, 'Částečně provedeno': null, xyz: null,
-  });
+test('R-33: co znamenají různé zápisy stavu', () => {
+  for (const x of ['CANCELED', 'Cancelled', 'Order cancelled', 'Canceled by user', 'Cancelled order', 'REJECTED', 'Expired', 'Zrušeno', 'Zrušený', 'Zrušeno uživatelem', 'Zamítnuto', 'Storno', 'Neprovedeno']) assert.equal(navrhniStav(x), 'nepocitat', x);
+  for (const x of ['FILLED', 'Completed', 'Complete', 'Executed', 'Done', 'Fully filled', 'Provedeno', 'Vyřízeno', 'Dokončeno', 'Hotovo']) assert.equal(navrhniStav(x), 'pocitat', x);
+  for (const x of ['PARTIALLY_FILLED', 'Pending', 'Open', 'New', 'Closed', 'Confirmed', 'Částečně provedeno', 'Čeká', '']) assert.equal(navrhniStav(x), null, x || 'prázdné');
+  assert.deepEqual(['true', 'false', 'Ano', 'Ne'].map((x) => navrhniStav(x, 'Zrušeno')), ['nepocitat', 'pocitat', 'nepocitat', 'pocitat']);
 });
 
-// Výpis má zadané množství („Amount“) i provedené („Filled“). Počítá se s provedeným. Částečně provedený pokyn
-// nástroj sám nerozhodne: 0,5 BTC z 1 BTC se prodalo za 1 000 000 Kč, nákupní cena poloviny je 500 000 Kč,
-// zisk 500 000 Kč, daň 15 % = 75 000 Kč.
-test('R-33: provedené množství má přednost před zadaným; na částečně provedený pokyn se průvodce zeptá', () => {
-  const text = `Date,Coin,Side,Amount,Filled,Total,Status
-2025-02-01,BTC,BUY,1,1,1000000,Filled
-2026-02-01,BTC,SELL,1,0,0,Canceled
-2026-03-01,BTC,SELL,1,0.5,1000000,Partially Filled
-`;
-  const p = navrh(text, { pevne: { druh: 'kryptoaktivum', mena: 'CZK' } });
-  assert.equal(p.navrh.sloupce.mnozstvi, 'Filled');
-  assert.match(chybyMapovani(p.navrh, p.tabulka).join(' '), /Urči, jestli se mají počítat řádky se stavem „Partially Filled“\./);
-  assert.match(mapovaniHtml({ nazev: 'f.csv', ...p }, 0), /data-akce="pouzit-mapovani" data-i="0" disabled/);
-  // Bez odpovědi se řádek nesmí započítat ani zmizet
-  assert.deepEqual(spocti(text, p.navrh).vysledek.nerozpoznane.map((x) => x.duvod), ['U stavu „Partially Filled“ nevíme, jestli se pokyn provedl.']);
-  p.navrh.stavy['Partially Filled'] = 'plati';
-  assert.deepEqual(chybyMapovani(p.navrh, p.tabulka), []);
-  const { v, r } = spocti(text, p.navrh);
-  assert.deepEqual(obchody(v), [['nakup', 1, 1000000, 'CZK'], ['prodej', 0.5, 1000000, 'CZK']]);
-  assert.equal(r.vysledek.zdanitelnyRozdil, 500000);
-  assert.equal(r.vysledek.orientacniDan, 75000);
+test('R-33: zrušení v jinak nazvaném sloupci nebo v poznámce se taky nezapočítá', () => {
+  const jinak = pruvodce(VSTUP_J.replace('Status', 'Result').replace('CANCELED', 'Rejected'), KRYPTO);
+  assert.deepEqual([jinak.m.sloupce.stav, jinak.dan], ['Result', 0]);
+  const poznamka = pruvodce(VSTUP_J.replace('Status', 'Notes').replace('FILLED', 'DCA'), KRYPTO);
+  assert.deepEqual([poznamka.m.sloupce.stav, poznamka.dan], [null, 0]);
+  assert.match(duvody(poznamka.v.nerozpoznane), /^3: Ve sloupci „Notes“ je „CANCELED“, takže se obchod nejspíš neprovedl/);
 });
 
-test('R-33: vzorová šablona s přidaným sloupcem „Status“: zrušený řádek se nepočítá, nejasný stav pošle soubor do průvodce', () => {
-  const sablona = (stav) => `${H};Status\n2025-02-01;nakup;krypto;BTC;1;1000000;CZK;;;;;A;;Provedeno\n2026-02-01;prodej;krypto;BTC;1;2000000;CZK;;;;;A;;${stav}\n`;
-  const zruseny = nactiSoubor({ nazev: 's.csv', text: sablona('Zrušeno') });
-  assert.equal(zruseny.stav, 'hotovo');
-  assert.deepEqual(zruseny.transakce.map((t) => t.typ), ['nakup']);
-  assert.equal(zruseny.vynechane.length, 1);
-  assert.equal(nactiSoubor({ nazev: 's.csv', text: sablona('Částečně') }).stav, 'mapovani');
+test('R-33: platí i pro vzorovou šablonu se sloupcem navíc; nejasný stav ji pošle do průvodce', () => {
+  const sablona = (stav) => radkySouboru(`${H};Status`, '2025-02-01;nakup;krypto;BTC;1;1000000;CZK;;;;;A;;Filled', `2026-02-01;prodej;krypto;BTC;1;2000000;CZK;;;;;A;;${stav}`);
+  const { v, dan } = spocti(['s.csv', sablona('Cancelled')]);
+  assert.equal(dan, 0);
+  assert.match(duvody(v.vynechane), /^3: Stav „Cancelled“/);
+  const nejasna = nactiSoubor({ nazev: 's.csv', text: sablona('Pending') });
+  assert.equal(nejasna.stav, 'mapovani');
+  assert.match(mapovaniHtml({ nazev: 's.csv', ...nejasna }, 0), /Šablonu jsme poznali, ale nevíme, které obchody se opravdu provedly/);
+  // šablona s poznámkou „zrušeno“ (bez sloupce se stavem) průvodce nepotřebuje, řádek je mezi nerozpoznanými
+  const pozn = spocti(['s.csv', radkySouboru(H, '2025-02-01;nakup;krypto;BTC;1;1000000;CZK;;;;;A;DCA', '2026-02-01;prodej;krypto;BTC;1;2000000;CZK;;;;;A;zrušeno')]);
+  assert.deepEqual([pozn.dan, pozn.v.transakce.length, pozn.v.nerozpoznane.length], [0, 1, 1]);
+  // čistá šablona se nemění
+  assert.equal(nactiSoubor({ nazev: 's.csv', text: cti('src/js/vypisy/vzory/sablona.csv') }).stav, 'hotovo');
+});
+
+test('R-33: místo objednaného množství se bere provedené; nula = pokyn se neprovedl', () => {
+  const text = radkySouboru('Date,Asset,Type,Amount,Filled,Price,Total,Currency', '2025-02-01,BTC,BUY,1,1,1000000,1000000,CZK', '2026-02-01,BTC,SELL,1,0,2000000,2000000,CZK', '2026-03-01,BTC,SELL,1,0.5,2000000,2000000,CZK');
+  const p = pruvodce(text, KRYPTO);
+  assert.equal(p.m.sloupce.mnozstvi, 'Filled');
+  assert.match(duvody(p.v.vynechane), /^3: Ve sloupci „Filled“ je nula: pokyn se neprovedl/);
+  // provedla se půlka, ale částka 2 000 000 je za celý pokyn: řádek se nezapočítá s dvojnásobnou cenou
+  assert.match(duvody(p.v.nerozpoznane), /^4: .*Částka je nejspíš za celý pokyn/);
+  // Amount jsou tu objednané kusy, ne peníze, i když v souboru „Total“ není
+  const bezTotal = pruvodce(radkySouboru('Date,Asset,Type,Amount,Filled,Price,Currency', '2025-02-01,BTC,BUY,1,1,1000000,CZK', '2026-02-01,BTC,SELL,1,0.5,2000000,CZK'), KRYPTO);
+  assert.deepEqual([bezTotal.m.sloupce.mnozstvi, bezTotal.m.sloupce.protihodnota], ['Filled', null]);
+  assert.deepEqual(obchody(bezTotal.v), [['nakup', 1, 1000000, 'CZK'], ['prodej', 0.5, 1000000, 'CZK']]);
+});
+
+test('R-33: zrušený pokyn, který se zčásti provedl, nezmizí: průvodce se zeptá', () => {
+  const text = radkySouboru('Date,Asset,Side,Filled,Total,Currency,Status', '2025-02-01,BTC,BUY,1,1000000,CZK,FILLED', '2026-02-01,BTC,SELL,0,0,CZK,CANCELED', '2026-03-01,BTC,SELL,0.5,1000000,CZK,CANCELED');
+  const p = pruvodce(text, KRYPTO);
+  assert.equal(p.m.stavy.CANCELED, null);
+  assert.match(p.chyby, /„CANCELED“/);
+  const s = pruvodce(text, KRYPTO, (m) => { m.stavy.CANCELED = 'pocitat'; });
+  // prodáno 0,5 za 1 000 000, nákup 0,5 × 1 000 000 = 500 000 → zisk 500 000 × 15 % = 75 000 Kč
+  assert.equal(s.dan, 75000);
+  assert.equal(s.v.vynechane.length, 1, 'pokyn s nulou je mezi vynechanými');
+});
+
+test('R-33: řádek s kódem Ca ve výpisu Interactive Brokers se nepočítá a je vidět', () => {
+  const vzor = cti('src/js/vypisy/vzory/ibkr-activity.csv');
+  const hlava = 'Statement,Header,Field Name,Field Value\nTrades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code\n';
+  const radek = (kod) => `Trades,Data,Order,Stocks,USD,AAPL,"2026-06-10, 10:00:00",-10,300,300,3000,-1,0,0,0,${kod}\n`;
+  const v = nactiSoubor({ nazev: 'i.csv', text: hlava + radek('Ca') + radek('C;Ca') + radek('C') });
+  assert.equal(v.transakce.length, 1);
+  assert.match(duvody(v.nerozpoznane), /3: Ve sloupci Code je „Ca“.*4: Ve sloupci Code je „Ca“/);
+  assert.equal(nactiSoubor({ nazev: 'i.csv', text: vzor }).nerozpoznane.filter((x) => /„Ca“/.test(x.duvod)).length, 0);
 });
 
 /* ---------- R-34: odkoupení je prodej ---------- */
 
-// Vstup K: nákup 1 000 podílových listů za 1 000 000 Kč (10. 1. 2025), odkoupení fondem za 2 000 000 Kč (10. 6. 2026).
-// Držba rok a půl, příjem nad limitem 100 000 Kč: zisk 1 000 000 Kč, daň 15 % = 150 000 Kč. Před opravou 0 Kč.
-const K = `Datum;Typ;Aktivum;Množství;Celkem;Měna
-10.01.2025;Nákup;FOND1;1000;1000000;CZK
-10.06.2026;Odkoupení;FOND1;1000;2000000;CZK
-`;
-
-test('R-34: vstup K: „Odkoupení“ je prodej, daň 150 000 Kč', () => {
-  const p = navrh(K, { pevne: { druh: 'cenny-papir' } });
-  assert.deepEqual(p.navrh.typy, { 'Nákup': 'nakup', 'Odkoupení': 'prodej' });
-  assert.deepEqual(chybyMapovani(p.navrh, p.tabulka), []);
-  const { v, r } = spocti(K, p.navrh);
-  assert.deepEqual(obchody(v), [['nakup', 1000, 1000000, 'CZK'], ['prodej', 1000, 2000000, 'CZK']]);
-  assert.equal(r.vysledek.zdanitelnyRozdil, 1000000);
-  assert.equal(r.vysledek.orientacniDan, 150000);
+test('R-34: odkoupení podílových listů je prodej (vstup K)', () => {
+  const p = pruvodce(radkySouboru('Datum;Typ;Aktivum;Množství;Celkem;Měna', '10.01.2025;Nákup;FOND1;1000;1000000;CZK', '10.06.2026;Odkoupení;FOND1;1000;2000000;CZK'), CP);
+  assert.deepEqual(p.m.typy, { Nákup: 'nakup', Odkoupení: 'prodej' });
+  assert.equal(p.chyby, '');
+  // (2 000 000 − 1 000 000) × 15 % = 150 000 Kč (dřív 0 Kč a dvojnásobek držených kusů)
+  assert.equal(p.dan, 150000);
+  assert.equal(p.v.loty.reduce((a, l) => a + l.zbyva, 0), 0);
+  // vzorová šablona se načte bez průvodce, takže tam musí být typ správně hned
+  const sablona = spocti(['s.csv', radkySouboru(H, '2025-01-10;nákup;akcie;FOND1;1000;1000000;CZK;;;;;A;', '2026-06-10;Zpětné odkoupení;akcie;FOND1;1000;2000000;CZK;;;;;A;')]);
+  assert.equal(sablona.dan, 150000);
 });
 
-test('R-34: slova pro odkup jsou prodej; storno a zrušení se neodhadují', () => {
-  for (const h of ['Odkoupení', 'Zpětné odkoupení', 'Odkoupeno', 'Odkup', 'Zpětný odkup', 'Buyback', 'Buy back', 'Redemption']) assert.equal(navrhniTyp(h), 'prodej', h);
-  for (const h of ['Cancel Buy', 'Nákup - storno', 'Storno prodeje', 'Zrušení nákupu', 'Sell cancelled', 'Refund', 'Oprava nákupu']) assert.equal(navrhniTyp(h), null, h);
-  for (const [h, typ] of [['Nákup', 'nakup'], ['Koupě', 'nakup'], ['Buy', 'nakup'], ['Market buy', 'nakup'], ['Prodej', 'prodej'], ['Sell', 'prodej'], ['Limit sell', 'prodej']]) assert.equal(navrhniTyp(h), typ, h);
+test('R-34: storno, zpětný odkup a krytí nakrátko se nehádají', () => {
+  const ocekavane = { Odkoupení: 'prodej', 'Zpětné odkoupení': 'prodej', Odkoupeno: 'prodej', Odkup: 'prodej', Zakoupeno: 'nakup', Dokoupení: 'nakup', Koupě: 'nakup', 'Market buy': 'nakup', MARKET_SELL: 'prodej', 'Limit sell': 'prodej' };
+  for (const [text, typ] of Object.entries(ocekavane)) assert.equal(navrhniTyp(text), typ, text);
+  for (const text of ['Cancel Buy', 'Nákup - storno', 'Zrušený prodej', 'Buy (reversed)', 'Buyback', 'Buy back', 'Buy to cover', 'Short sell', 'Vykoupení', 'Neprodáno', 'Buy/Sell', 'Simple Earn Flexible Redemption']) assert.equal(navrhniTyp(text), null, text);
+  const p = pruvodce(radkySouboru('Date,Type,Asset,Quantity,Total,Currency', '2025-02-01,Buy,BTC,1,1000000,CZK', '2025-02-02,Cancel Buy,BTC,1,1000000,CZK'), KRYPTO);
+  assert.match(p.chyby, /Urči, co znamená: „Cancel Buy“/);
+  assert.equal(p.v.transakce.length, 1);
 });
 
-test('R-34: soubor ve vzorové šabloně se slovem „Odkoupení“ se načte jako prodej; „Nákup - storno“ se nenačte jako nákup', () => {
-  const s = (typ) => nactiSoubor({ nazev: 's.csv', text: `${H}\n2025-01-10;Nákup;cenný papír;FOND1;1000;1000000;CZK;;;;;A;\n2026-06-10;${typ};cenný papír;FOND1;1000;2000000;CZK;;;;;A;\n` });
-  assert.deepEqual(s('Odkoupení').transakce.map((t) => t.typ), ['nakup', 'prodej']);
-  const storno = s('Nákup - storno');
-  assert.deepEqual(storno.transakce.map((t) => t.typ), ['nakup']);
-  assert.deepEqual(storno.nerozpoznane.map((x) => x.duvod), ['Neznámý typ „Nákup - storno“.']);
-  // v průvodci se na takové slovo zeptá
-  const p = navrh(K.replace('Odkoupení', 'Cancel Buy'), { pevne: { druh: 'cenny-papir' } });
-  assert.match(chybyMapovani(p.navrh, p.tabulka).join(' '), /Urči, co znamená: „Cancel Buy“\./);
+/* ---------- R-35: soubor, který čeká v průvodci ---------- */
+
+test('R-35: dokud soubor čeká na určení sloupců, stránka netvrdí, že je všechno přečtené (vstup L)', () => {
+  const { v, stav } = spocti(['nakupy.csv', radkySouboru(H, '2025-02-01;nakup;krypto;BTC;1;1000000;CZK;;;;;A;')], ['prodeje.csv', radkySouboru('Kdy;Co;Mince;Kolik;Utrzeno', '2026-02-01;Prodej;BTC;1;2000000')]);
+  const html = kontrolaHtml(v, stav, { vypisy: VYPISY });
+  assert.doesNotMatch(html, /Všechny řádky se podařilo přečíst/);
+  assert.match(html, /Soubor ještě není načtený/);
+  assert.match(html, /prodeje\.csv/);
+  assert.equal(vetaCeka(v), 'Výsledek je bez souboru „prodeje.csv“: čeká na určení sloupců v kroku 1.');
+  assert.equal(listaCeka(v), 'Bez 1 souboru: ');
+  assert.match(varovaniCeka(v), /class="vy-varovani"/);
+  // jen čekající soubor: ani tady nesmí být „Až nahraješ výpis“
+  const jen = spocti(['prodeje.csv', radkySouboru('Kdy;Co;Mince;Kolik;Utrzeno', '2026-02-01;Prodej;BTC;1;2000000')]);
+  assert.match(kontrolaHtml(jen.v, jen.stav, { vypisy: VYPISY }), /Soubor ještě není načtený/);
+  // bez čekajícího souboru zůstává potvrzení, že je přečtené všechno
+  const hotovo = spocti(['nakupy.csv', radkySouboru(H, '2025-02-01;nakup;krypto;BTC;1;1000000;CZK;;;;;A;')]);
+  assert.match(kontrolaHtml(hotovo.v, hotovo.stav, { vypisy: VYPISY }), /Všechny řádky se podařilo přečíst/);
+  assert.deepEqual([vetaCeka(hotovo.v), listaCeka(hotovo.v), varovaniCeka(hotovo.v)], ['', '', '']);
 });
 
-/* ---------- R-35: soubor, který čeká na určení sloupců ---------- */
+/* ---------- R-36: měna patří k částce, ne k ceně za kus ---------- */
 
-// Vstup L: první soubor (šablona) se načte hned, druhý má neznámé sloupce a čeká v průvodci. Prodej za
-// 2 000 000 Kč je v tom druhém, takže výsledek bez něj není „vše přečteno“ ani „nic k hlášení“.
-const L1 = `${H}\n2025-02-01;nakup;krypto;BTC;1;1000000;CZK;;;;;A;\n`;
-const L2 = 'Kdy;Co;Mince;Kolik;Utrzeno\n2026-02-01;Prodej;BTC;1;2000000\n';
-const ctx = (s, v) => ({ v, stav: s, dane: DANE, vypisy: VYPISY, pravidla: DAC8, stavZakona: { stav: 'navrh', prvniObdobi: 2026 }, ukazka: false, dnes: '2026-12-25', zdanimTo: '../zdanim-to/' });
+const VSTUP_M = radkySouboru('Date,Type,Symbol,Quantity,Price,Price Currency,Total,Total Currency', '2025-01-10,Buy,AAPL,10,200,USD,48000,CZK', '2026-06-10,Sell,AAPL,10,300,USD,62000,CZK');
 
-test('R-35: vstup L: dokud druhý soubor čeká, stránka netvrdí, že je všechno přečtené', () => {
-  const s = stavZe([['a.csv', L1], ['b.csv', L2]]);
-  assert.equal(s.soubory[1].vysledek.stav, 'mapovani');
-  const v = spocitej(s, { kurzy, vypisy: VYPISY });
-  const kontrola = kontrolaHtml(v, s, { vypisy: VYPISY });
-  assert.doesNotMatch(kontrola, /Všechny řádky se podařilo přečíst/);
-  assert.match(kontrola, /Neúplné\..*Výsledek je zatím bez souboru „b\.csv“\. Ještě není načtený/);
-  assert.equal(bezSouboruText(v), 'Výsledek je zatím bez souboru „b.csv“. Ještě není načtený: nejdřív urči, co je který sloupec.');
+test('R-36: částka dostane svou měnu, ne měnu ceny za kus (vstup M)', () => {
+  const p = pruvodce(VSTUP_M, CP);
+  assert.equal(p.m.sloupce.mena, 'Total Currency');
+  assert.equal(p.chyby, '');
+  // prodej za 62 000 Kč je pod limitem 100 000 Kč → daň 0 Kč (dřív 62 000 USD a daň 19 705 Kč)
+  assert.deepEqual(obchody(p.v), [['nakup', 10, 48000, 'CZK'], ['prodej', 10, 62000, 'CZK']]);
+  assert.equal(p.dan, 0);
+  // „Currency (Total)“ jako v Trading 212
+  assert.equal(pruvodce(VSTUP_M.replace('Price Currency', 'Currency (Price)').replace('Total Currency', 'Currency (Total)'), CP).m.sloupce.mena, 'Currency (Total)');
 });
 
-test('R-35: DAC8 zrcadlo i Hlídač to řeknou u výsledku a ve spodní liště', () => {
-  const s = stavZe([['a.csv', L1], ['b.csv', L2]]);
-  const v = spocitej(s, { kurzy, vypisy: VYPISY });
-  const zrcadlo = hlavaZrcadla(ctx(s, v), 2026);
-  assert.equal(zrcadlo.nadpis, 'Výsledek ještě není úplný');
-  assert.match(zrcadlo.vysvetleni, /^Výsledek je zatím bez souboru „b\.csv“/);
-  assert.equal(zrcadlo.lista.popis, 'Neúplné: soubor čeká');
-  assert.match(vystupA(ctx(s, v), 2026), /Výsledek je zatím bez souboru „b\.csv“/);
-  const hlidac = vysledekHlidace({ ...ctx(s, v), pravidla: HLIDAC });
-  assert.match(hlidac.vysvetleni, /^Výsledek je zatím bez souboru „b\.csv“/);
-  assert.equal(hlidac.lista.popis, 'Neúplné: soubor čeká');
-  assert.match(limityHtml({ ...ctx(s, v), pravidla: HLIDAC }), /Výsledek je zatím bez souboru „b\.csv“[\s\S]*nenašli žádný prodej/);
+test('R-36: když z názvu nejde poznat, která měna patří k částce, průvodce se zeptá', () => {
+  for (const [a, b] of [['Price Currency', 'Currency'], ['Currency', 'Currency']]) {
+    const p = pruvodce(VSTUP_M.replace('Price Currency', a).replace('Total Currency', b), CP);
+    assert.equal(p.m.sloupce.mena, null);
+    assert.match(p.chyby, /víc sloupců s měnou: .* ten, ve kterém je měna částky „Total“/);
+    assert.equal(p.v.transakce.length, 0);
+  }
+  // dva sloupce se stejným názvem jdou v průvodci rozlišit a vybrat
+  const dva = pruvodce(VSTUP_M.replace('Price Currency', 'Currency').replace('Total Currency', 'Currency'), CP, (m) => { m.sloupce.mena = 'Currency (2)'; });
+  assert.deepEqual([dva.chyby, dva.dan], ['', 0], 'na měnu, kterou uživatel právě vybral, se průvodce podruhé neptá');
+  assert.deepEqual(nactiTabulku('a,b,a,a (2),a,,\n1,2,3,4,5,6,7\n').hlavicka, ['a', 'b', 'a (3)', 'a (2)', 'a (4)', '', '']);
+  // stejné měny v obou sloupcích otázku nepotřebují
+  assert.equal(pruvodce(VSTUP_M.replace(/USD/g, 'CZK').replace('Total Currency', 'Currency'), CP).m.sloupce.mena, 'Currency');
 });
 
-test('R-35: když nic nečeká, zelená hláška zůstává; po potvrzení sloupců se prodej započítá', () => {
-  const jen = stavZe([['a.csv', L1]]);
-  const v1 = spocitej(jen, { kurzy, vypisy: VYPISY });
-  assert.match(kontrolaHtml(v1, jen, { vypisy: VYPISY }), /Všechny řádky se podařilo přečíst/);
-  assert.equal(bezSouboruText(v1), '');
-  assert.notEqual(hlavaZrcadla(ctx(jen, v1), 2026).lista.popis, 'Neúplné: soubor čeká');
-  // Druhý soubor po potvrzení: prodej 1 BTC za 2 000 000 Kč, zisk 1 000 000 Kč, daň 150 000 Kč
-  const p = navrh(L2, { sloupce: { datum: 'Kdy', typ: 'Co', aktivum: 'Mince', mnozstvi: 'Kolik', protihodnota: 'Utrzeno' }, typy: { Prodej: 'prodej' }, pevne: { druh: 'kryptoaktivum', mena: 'CZK' }, typPotvrzen: 'Co' });
-  assert.deepEqual(chybyMapovani(p.navrh, p.tabulka), []);
-  const oba = stavZe([['a.csv', L1], ['b.csv', L2, p.navrh]]);
-  const v2 = spocitej(oba, { kurzy, vypisy: VYPISY });
-  assert.equal(vyhodnotRok(v2.realizace, 2026, DANE, { emt: v2.emt }).vysledek.orientacniDan, 150000);
-  assert.equal(hlavaZrcadla(ctx(oba, v2), 2026).lista.popis, 'úřad uvidí za rok 2026');
+test('R-36: měna ve sloupci bez názvu vedle částky se přiřadí k té částce', () => {
+  const text = radkySouboru('Datum,Typ,Produkt,Počet,Cena,,Celkem,,Poplatky,', '2025-01-15,Nákup,ETF,10,100,EUR,25000,CZK,2,EUR', '2026-06-10,Prodej,ETF,10,600,EUR,150000,CZK,2,EUR');
+  const p = pruvodce(text, CP, (m) => { m.sloupce.aktivum = 'Produkt'; });
+  assert.deepEqual(p.tabulka.hlavicka, ['Datum', 'Typ', 'Produkt', 'Počet', 'Cena', 'Cena – měna', 'Celkem', 'Celkem – měna', 'Poplatky', 'Poplatky – měna']);
+  assert.deepEqual([p.m.sloupce.mena, p.m.sloupce.menaPoplatku, p.chyby], ['Celkem – měna', 'Poplatky – měna', '']);
+  assert.deepEqual(p.v.transakce.map((t) => [t.protihodnota, t.mena, t.poplatek, t.menaPoplatku]), [[25000, 'CZK', 2, 'EUR'], [150000, 'CZK', 2, 'EUR']]);
 });
 
-/* ---------- R-36: měna celkové částky ---------- */
-
-// Vstup M: cena za kus je v dolarech, celková částka v korunách. Nákup 10 akcií za 48 000 Kč, prodej za 62 000 Kč.
-// Příjem 62 000 Kč je pod limitem 100 000 Kč: daň 0 Kč. Před opravou se částky vzaly jako dolary a vyšlo 19 705 Kč.
-const M = `Date,Type,Symbol,Quantity,Price,Price Currency,Total,Total Currency
-2025-01-10,Buy,AAPL,10,200,USD,48000,CZK
-2026-06-10,Sell,AAPL,10,300,USD,62000,CZK
-`;
-
-test('R-36: vstup M: k celkové částce patří „Total Currency“, příjem 62 000 Kč a daň 0 Kč', () => {
-  const p = navrh(M, { pevne: { druh: 'cenny-papir' } });
-  assert.equal(p.navrh.sloupce.protihodnota, 'Total');
-  assert.equal(p.navrh.sloupce.mena, 'Total Currency');
-  assert.deepEqual(chybyMapovani(p.navrh, p.tabulka), []);
-  const { v, r } = spocti(M, p.navrh);
-  assert.deepEqual(obchody(v), [['nakup', 10, 48000, 'CZK'], ['prodej', 10, 62000, 'CZK']]);
-  assert.equal(v.ocenene.find((t) => t.typ === 'prodej').hodnotaKc, 62000);
-  assert.equal(r.vysledek.orientacniDan, 0);
+test('R-36: jediná měna, ale množství × cena nevychází jako částka: průvodce chce měnu potvrdit', () => {
+  const text = VSTUP_M.replace('Total Currency', 'X').replace(/,CZK$/gm, ',');
+  const p = pruvodce(text, CP);
+  assert.equal(p.m.sloupce.mena, 'Price Currency');
+  assert.match(p.chyby, /„Total“ nevychází jako množství × cena\. .* v měně USD/);
+  assert.match(p.html, /Na řádku 2 je 10 × 200 = 2\s000, ale částka je 48\s000/);
+  const potvrzeno = pruvodce(text, CP, (m, t) => { m.menaPotvrzena = otazkaNaMenu(t, m).klic; });
+  assert.equal(potvrzeno.chyby, '');
+  // potvrzení platí jen pro měnu, na kterou se průvodce ptal
+  const zmena = pruvodce(text, CP, (m, t) => { m.menaPotvrzena = otazkaNaMenu(t, m).klic; m.sloupce.mena = null; m.pevne.mena = 'EUR'; });
+  assert.match(zmena.chyby, /v měně EUR/);
+  // poplatek v částce a zaokrouhlená cena otázku nevyvolají
+  assert.equal(pruvodce(radkySouboru('Date,Type,Symbol,Quantity,Price,Total,Currency,Fee', '2025-01-10,Buy,A,3,33.33,109.99,USD,10', '2026-06-10,Sell,A,3,40.01,110.03,USD,10'), CP, (m) => { m.poplatekVCastce = 'ano'; }).chyby, '');
 });
 
-test('R-36: různé zápisy měny k částce; když to z názvů nejde poznat, průvodce nic nepředvybere a zeptá se', () => {
-  const mena = (hlavicka, radek) => navrh(`${hlavicka}\n${radek}\n`).navrh.sloupce.mena;
-  assert.equal(mena('Date,Type,Symbol,Quantity,Price,Currency (Price),Total,Currency (Total)', '2025-01-10,Buy,AAPL,10,200,USD,48000,CZK'), 'Currency (Total)');
-  assert.equal(mena('Datum;Typ;Aktivum;Množství;Cena;Měna ceny;Celkem;Měna celkem', '10.01.2025;Nákup;AAPL;10;200;USD;48000;CZK'), 'Měna celkem');
-  assert.equal(mena('Date,Type,Symbol,Quantity,Total,Currency', '2025-01-10,Buy,AAPL,10,48000,CZK'), 'Currency');
-  assert.equal(mena('Date,Type,Symbol,Quantity,Price,Price Currency', '2025-01-10,Buy,AAPL,10,200,USD'), 'Price Currency');
-  assert.equal(mena('Date,Type,Symbol,Quantity,Price,Price Currency,Total,Currency', '2025-01-10,Buy,AAPL,10,200,USD,48000,CZK'), 'Currency');
-  // Celková částka, ale měna jen u ceny: jestli je částka ve stejné měně, nevíme
-  const p1 = navrh('Date,Type,Symbol,Quantity,Price,Price Currency,Total\n2025-01-10,Buy,AAPL,10,200,USD,48000\n', { pevne: { druh: 'cenny-papir' } });
-  assert.equal(p1.navrh.sloupce.mena, null);
-  assert.match(chybyMapovani(p1.navrh, p1.tabulka).join(' '), /Vyber sloupec s měnou protihodnoty, nebo jednu měnu pro celý soubor\./);
-  // Dvě měny, ani jedna se nejmenuje po částce
-  const p2 = navrh('Date,Type,Symbol,Quantity,Total,Currency,Settlement Currency\n2025-01-10,Buy,AAPL,10,48000,CZK,USD\n', { pevne: { druh: 'cenny-papir' } });
-  assert.equal(p2.navrh.sloupce.mena, null);
-  assert.match(chybyMapovani(p2.navrh, p2.tabulka).join(' '), /Ve výpisu je víc sloupců s měnou \(„Currency“, „Settlement Currency“\)\. Vyber ten, který patří k částce ve sloupci „Total“\./);
+test('R-36: změna sloupce s částkou znovu navrhne měnu, ruční výběr měny se nepřepíše', () => {
+  const { tabulka, navrh: m } = pripravMapovani(VSTUP_M);
+  zmenSloupec(tabulka, m, 'protihodnota', '');
+  assert.equal(m.sloupce.mena, 'Price Currency', 'bez částky se počítá z ceny za kus');
+  zmenSloupec(tabulka, m, 'protihodnota', 'Total');
+  assert.equal(m.sloupce.mena, 'Total Currency');
+  zmenSloupec(tabulka, m, 'mena', 'Price Currency');
+  zmenSloupec(tabulka, m, 'protihodnota', 'Total');
+  assert.equal(m.sloupce.mena, 'Price Currency');
+});
+
+/* ---------- R-37: pence nejsou libry ---------- */
+
+test('R-37: částky v pencích (GBp) se dělí stem', () => {
+  const text = (mena) => radkySouboru('Date,Type,Symbol,Quantity,Price,Currency', `2025-01-10,Buy,VOD,1000,70,${mena}`, `2026-06-10,Sell,VOD,1000,80,${mena}`);
+  for (const mena of ['GBp', 'GBX']) {
+    const p = pruvodce(text(mena), CP);
+    assert.equal(p.chyby, '');
+    assert.match(p.poznamky, new RegExp(`„${mena}“ je setina měny GBP`));
+    // 1 000 × 80 p = 800 GBP, asi 22 tisíc Kč, pod limitem 100 000 Kč → daň 0 Kč (dřív příjem 2 244 720 Kč a daň 21 950 Kč)
+    assert.deepEqual(obchody(p.v), [['nakup', 1000, 700, 'GBP'], ['prodej', 1000, 800, 'GBP']]);
+    assert.equal(p.dan, 0);
+  }
+  assert.deepEqual(obchody(pruvodce(text('GBP'), CP).v)[1], ['prodej', 1000, 80000, 'GBP'], 'libry se nedělí');
+  assert.deepEqual([prectiMenu('GBp'), prectiMenu('GBP'), dilciMena('GBP'), dilciMena('gbp')], [null, 'GBP', null, null]);
+});
+
+test('R-37: poplatek bez vlastní měny u částky v pencích se nehádá; poplatek v librách se nemíchá s pencemi', () => {
+  const text = radkySouboru('Date,Type,Symbol,Quantity,Price,Currency,Fee', '2025-01-10,Buy,VOD,1000,70,GBp,5', '2026-06-10,Sell,VOD,1000,80,GBp,5');
+  const p = pruvodce(text, CP);
+  assert.match(p.chyby, /Vyber, v jaké měně je poplatek/);
+  assert.equal(p.v.nerozpoznane.length, 2);
+  const s = pruvodce(text, CP, (m) => { m.pevne.menaPoplatku = 'GBP'; });
+  assert.equal(s.chyby, '');
+  assert.deepEqual(s.v.transakce.map((t) => [t.protihodnota, t.poplatek, t.menaPoplatku]), [[700, 5, 'GBP'], [800, 5, 'GBP']]);
+  const vPencich = pruvodce(text, CP, (m) => { m.pevne.menaPoplatku = 'GBp'; });
+  assert.deepEqual([vPencich.chyby, vPencich.v.transakce[0].poplatek, vPencich.v.transakce[0].menaPoplatku], ['', 0.05, 'GBP']);
+  // v šabloně taky
+  const { v } = spocti(['s.csv', radkySouboru(H, '2026-01-10;nakup;akcie;VOD;1000;70000;GBp;;;;;A;')]);
+  assert.deepEqual(obchody(v), [['nakup', 1000, 700, 'GBP']]);
 });
 
 /* ---------- R-38: poplatek za směnu měny ---------- */
 
-// Vstup N: „Total“ je částka po poplatku. Nákup 50 000 Kč včetně poplatku 75 Kč, prodej 99 900 Kč po stržení 200 Kč.
-// Příjem před poplatkem 99 900 + 200 = 100 100 Kč je nad limitem. Výdaje: 50 000 (nákup s poplatkem) + 200 = 50 200 Kč.
-// Zisk 100 100 − 50 200 = 49 900 Kč, daň 15 % = 7 485 Kč. Před opravou se poplatek nenašel a vyšlo 0 Kč.
-const N = `Action,Time,ISIN,Ticker,Name,No. of shares,Price / share,Currency (Price / share),Total,Currency (Total),Currency conversion fee,Currency (Currency conversion fee)
-Market buy,2025-01-10 14:30:00,US0378331005,AAPL,Apple,10,200.00,USD,50000.00,CZK,75.00,CZK
-Market sell,2026-06-10 15:30:00,US0378331005,AAPL,Apple,10,600.00,USD,99900.00,CZK,200.00,CZK
-`;
+const VSTUP_N = radkySouboru('Action,Time,ISIN,Ticker,Name,No. of shares,Price / share,Currency (Price / share),Total,Currency (Total),Currency conversion fee,Currency (Currency conversion fee)',
+  'Market buy,2025-01-10 14:30:00,US0378331005,AAPL,Apple,10,200.00,USD,50000.00,CZK,75.00,CZK', 'Market sell,2026-06-10 15:30:00,US0378331005,AAPL,Apple,10,600.00,USD,99900.00,CZK,200.00,CZK');
 
-test('R-38: vstup N: „Currency conversion fee“ je poplatek, „Currency (Currency conversion fee)“ jeho měna', () => {
-  const p = navrh(N, { pevne: { druh: 'cenny-papir' } });
-  assert.equal(p.navrh.sloupce.poplatek, 'Currency conversion fee');
-  assert.equal(p.navrh.sloupce.menaPoplatku, 'Currency (Currency conversion fee)');
-  assert.equal(p.navrh.sloupce.mena, 'Currency (Total)');
-  // Otázka, jestli je poplatek v částce, teď padne a bez odpovědi průvodce nepustí
-  assert.deepEqual(otazkaNaPoplatek(p.tabulka, p.navrh), { sloupec: 'Total', radek: 3, typ: 'prodej', castka: 99900, poplatek: 200 });
-  assert.match(chybyMapovani(p.navrh, p.tabulka).join(' '), /Vyber, jestli je poplatek už započítaný ve sloupci „Total“\./);
-  p.navrh.poplatekVCastce = 'ano';
-  assert.deepEqual(chybyMapovani(p.navrh, p.tabulka), []);
-  const { v, r } = spocti(N, p.navrh);
-  assert.deepEqual(v.transakce.map((t) => [t.typ, t.protihodnota, t.poplatek]), [['nakup', 49925, 75], ['prodej', 100100, 200]]);
-  assert.equal(r.vysledek.zdanitelnyRozdil, 49900);
-  assert.equal(r.vysledek.orientacniDan, 7485);
+test('R-38: „Currency conversion fee“ je poplatek a průvodce se na něj zeptá (vstup N)', () => {
+  const p = pruvodce(VSTUP_N, CP);
+  assert.deepEqual([p.m.sloupce.poplatek, p.m.sloupce.menaPoplatku, p.m.sloupce.mena], ['Currency conversion fee', 'Currency (Currency conversion fee)', 'Currency (Total)']);
+  assert.match(p.chyby, /Vyber, jestli je poplatek už započítaný ve sloupci „Total“/);
+  const s = pruvodce(VSTUP_N, CP, (m) => { m.poplatekVCastce = 'ano'; });
+  assert.equal(s.chyby, '');
+  // prodej před poplatkem 99 900 + 200 = 100 100 Kč, nad limitem; nákup 50 000 včetně poplatku
+  // 100 100 − 200 − 50 000 = 49 900 Kč zisk × 15 % = 7 485 Kč (dřív 0 Kč)
+  assert.equal(s.dan, 7485);
 });
 
-test('R-38: sloupec s měnou poplatku se za poplatek nevezme ani v prázdném souboru; na další sloupce s poplatkem průvodce upozorní', () => {
-  const prazdny = navrh(`${N.split('\n')[0]}\n`);
-  assert.equal(prazdny.navrh.sloupce.poplatek, 'Currency conversion fee');
-  assert.equal(prazdny.navrh.sloupce.menaPoplatku, 'Currency (Currency conversion fee)');
-  assert.equal(navrh('Date,Type,Symbol,Quantity,Total,Currency,Fee currency\n2025-01-10,Buy,AAPL,10,48000,CZK,CZK\n').navrh.sloupce.poplatek, null);
-  const dva = navrh('Date,Type,Symbol,Quantity,Total,Currency,Fee,Stamp duty fee\n2025-01-10,Buy,AAPL,10,48000,CZK,10,25\n', { pevne: { druh: 'cenny-papir' } });
-  assert.equal(dva.navrh.sloupce.poplatek, 'Fee');
-  assert.match(poznamkyMapovani(dva.navrh, dva.tabulka).join(' '), /Ve výpisu je víc sloupců s poplatkem\. Počítáme jen se sloupcem „Fee“\. Sloupec „Stamp duty fee“ do výpočtu nevstupuje/);
+test('R-38: měna poplatku patří k vybranému poplatku; další poplatky průvodce ohlásí', () => {
+  const text = VSTUP_N.replace(',Currency conversion fee,', ',Transaction fee,Currency (Transaction fee),Currency conversion fee,').replace('CZK,75.00', 'CZK,1.00,CZK,75.00').replace('CZK,200.00', 'CZK,2.00,CZK,200.00');
+  const p = pruvodce(text, CP);
+  assert.deepEqual([p.m.sloupce.poplatek, p.m.sloupce.menaPoplatku], ['Transaction fee', 'Currency (Transaction fee)']);
+  assert.match(p.poznamky, /Poplatky jsou i ve sloupci „Currency conversion fee“/);
+  zmenSloupec(p.tabulka, p.m, 'poplatek', 'Currency conversion fee');
+  assert.equal(p.m.sloupce.menaPoplatku, 'Currency (Currency conversion fee)');
+  assert.ok(otazkaNaPoplatek(p.tabulka, p.m));
+  assert.equal(pruvodce(radkySouboru('Datum;Typ;Aktivum;Počet;Celkem;Měna;Poplatek za konverzi měny', '10.01.2026;Nákup;A;1;100;CZK;5'), CP).m.sloupce.poplatek, 'Poplatek za konverzi měny');
 });
 
-/* ---------- R-37: britské pence ---------- */
+/* ---------- R-39: Amount jako částka ---------- */
 
-// Nákup 1 000 akcií po 70 pencích = 70 000 pencí = 700 liber, prodej po 80 pencích = 800 liber. Příjem 800 liber je
-// při kurzu kolem 28 Kč asi 22 000 Kč, pod limitem: daň 0 Kč. Před opravou se pence vzaly jako libry (stokrát víc).
-const PENCE = (mena) => `Date,Type,Symbol,Quantity,Price,Currency
-2025-01-10,Buy,VOD,1000,70,${mena}
-2026-06-10,Sell,VOD,1000,80,${mena}
-`;
+test('R-39: počet kusů se bere z „Shares“, „Amount“ je částka', () => {
+  const text = radkySouboru('Date,Type,Symbol,Shares,Price,Amount,Currency', '2025-01-10,Buy,VWCE,10,100,1000,EUR', '2026-06-10,Sell,VWCE,10,600,6000,EUR');
+  const p = pruvodce(text, CP);
+  assert.deepEqual([p.m.sloupce.mnozstvi, p.m.sloupce.protihodnota], ['Shares', 'Amount']);
+  assert.deepEqual(obchody(p.v), [['nakup', 10, 1000, 'EUR'], ['prodej', 10, 6000, 'EUR']]);
+  for (const nazev of ['Units', 'Počet', 'Quantity']) assert.equal(pruvodce(text.replace('Shares', nazev), CP).m.sloupce.mnozstvi, nazev);
+});
 
-test('R-37: „GBp“ a „GBX“ jsou pence: částka se dělí stem a daň je 0 Kč', () => {
-  for (const mena of ['GBp', 'GBX']) {
-    const p = navrh(PENCE(mena), { pevne: { druh: 'cenny-papir' } });
-    const { v, r, s } = spocti(PENCE(mena), p.navrh);
-    assert.deepEqual(obchody(v), [['nakup', 1000, 700, 'GBP'], ['prodej', 1000, 800, 'GBP']], mena);
-    const prodej = v.ocenene.find((t) => t.typ === 'prodej');
-    assert.ok(prodej.hodnotaKc > 15000 && prodej.hodnotaKc < 35000, `příjem v korunách ${prodej.hodnotaKc}`);
-    assert.equal(prodej.hodnotaKc, 800 * kurzy.denni('GBP', '2026-06-10').kurz);
-    assert.equal(r.vysledek.orientacniDan, 0);
-    assert.match(kontrolaHtml(v, s, { vypisy: VYPISY }), /Částky v pencích[\s\S]*100 pencí je 1 libra/);
+test('R-39: když názvy nestačí, rozhodne množství × cena = částka', () => {
+  const text = (a, b) => radkySouboru(`Date,Type,Symbol,${a},Price,${b},Currency`, '2025-01-10,Buy,BTC,2,100,200,EUR', '2026-06-10,Sell,BTC,2,600,1200,EUR');
+  for (const [kusy, penize] of [['Amount', 'Volume'], ['Volume', 'Amount'], ['Objem', 'Částka'], ['Částka', 'Objem']]) {
+    const { m } = pruvodce(text(kusy, penize), KRYPTO);
+    assert.deepEqual([m.sloupce.mnozstvi, m.sloupce.protihodnota], [kusy, penize]);
   }
 });
 
-test('R-37: „GBP“ i „gbp“ zůstávají libry; poplatek bez vlastní měny je v pencích taky', () => {
-  for (const mena of ['GBP', 'gbp']) {
-    const p = navrh(PENCE(mena), { pevne: { druh: 'cenny-papir' } });
-    assert.deepEqual(obchody(spocti(PENCE(mena), p.navrh).v), [['nakup', 1000, 70000, 'GBP'], ['prodej', 1000, 80000, 'GBP']], mena);
+/* ---------- R-40: kurz z dřívějšího dne ---------- */
+
+test('R-40: když přiložené kurzy končí dřív, než byl obchod, stránka to řekne', () => {
+  const dalsi = (n) => new Date(Date.parse(`${kurzy.do}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  // za týden po konci kurzů je aspoň jeden pracovní den vždycky
+  const s = vychoziStav();
+  const text = radkySouboru(H, `${kurzy.do};nakup;akcie;AAPL;1;100;USD;;;;;A;`, `${dalsi(7)};nakup;akcie;MSFT;1;100;USD;;;;;A;`, `${dalsi(7)};nakup;akcie;CEZ;1;100;CZK;;;;;A;`);
+  s.soubory.push({ nazev: 's.csv', vysledek: nactiSoubor({ nazev: 's.csv', text }, { dnesek: dalsi(30) }) });
+  const v = spocitej(s, { kurzy, vypisy: VYPISY });
+  assert.deepEqual(v.problemy.starsiKurz.map((t) => t.aktivum), ['MSFT']);
+  const html = kontrolaHtml(v, s, { vypisy: VYPISY });
+  assert.match(html, /Kurz z dřívějšího dne/);
+  assert.match(html, /Kurzy ČNB na webu končí dnem/);
+  assert.doesNotMatch(html, /Všechny řádky se podařilo přečíst/);
+  // s jednotným kurzem se denní kurzy nepoužívají
+  assert.equal(spocitej({ ...s, nastaveni: { ...s.nastaveni, zpusobKurzu: 'jednotny' } }, { kurzy, vypisy: VYPISY }).problemy.starsiKurz.length, 0);
+});
+
+test('R-40: začátkem ledna se doplní konec prosince, i když nový rok ještě žádný kurz nemá', () => {
+  const hlava = 'Datum|1 EUR|100 JPY|1 USD\n';
+  const rok = (r, ...dny) => hlava + dny.map((d) => `${d}.${r}|25,100|15,000|21,500\n`).join('');
+  const texty = { 2025: rok(2025, '30.12', '31.12'), 2026: rok(2026, '30.12', '31.12') };
+  for (const novy of ['', hlava, rok(2026, '30.12', '31.12')]) {
+    const d = sestavData({ ...texty, 2027: novy }, '2027-01-01');
+    assert.deepEqual([d.od, d.do, Object.keys(d.roky)], ['2025-01-01', '2026-12-31', ['2025', '2026']]);
   }
-  assert.equal(jePence('GBp'), true);
-  assert.equal(jePence('GBP'), false);
-  const tx = novaTransakce({ typ: 'prodej', datum: '2026-06-10', druh: 'cenny-papir', aktivum: 'VOD', mnozstvi: 1000, protihodnota: 80000, mena: 'GBp', poplatek: 150 }).tx;
-  assert.deepEqual([tx.protihodnota, tx.mena, tx.poplatek, tx.menaPoplatku, tx.zPenci], [800, 'GBP', 1.5, 'GBP', true]);
-  // U krypta se pence nepoužívají a „GBX“ je kód mince: nic se neodhaduje
-  const krypto = { typ: 'prodej', datum: '2026-06-10', druh: 'kryptoaktivum', aktivum: 'BTC', mnozstvi: 1, protihodnota: 80000 };
-  assert.match(novaTransakce({ ...krypto, mena: 'GBp' }).duvod, /Měna „GBp“ jsou britské pence/);
-  assert.deepEqual([novaTransakce({ ...krypto, mena: 'GBX' }).tx.mena, novaTransakce({ ...krypto, mena: 'GBX' }).tx.zPenci], ['GBX', false]);
-});
-
-/* ---------- R-39: kusy mají přednost před „Amount“ ---------- */
-
-// Nákup 10 akcií po 100 EUR (Amount 1000), prodej po 600 EUR (Amount 6000). Množství je 10, ne 1 000.
-test('R-39: „Shares“ je množství a „Amount“ částka', () => {
-  const text = 'Date,Type,Symbol,Shares,Price,Amount,Currency\n2025-01-10,Buy,SAP,10,100,1000,EUR\n2026-06-10,Sell,SAP,10,600,6000,EUR\n';
-  const p = navrh(text, { pevne: { druh: 'cenny-papir' } });
-  assert.equal(p.navrh.sloupce.mnozstvi, 'Shares');
-  assert.equal(p.navrh.sloupce.protihodnota, 'Amount');
-  assert.deepEqual(chybyMapovani(p.navrh, p.tabulka), []);
-  assert.deepEqual(obchody(spocti(text, p.navrh).v), [['nakup', 10, 1000, 'EUR'], ['prodej', 10, 6000, 'EUR']]);
-  const cesky = navrh('Datum;Typ;Aktivum;Počet kusů;Částka;Měna\n10.01.2025;Nákup;SAP;10;1000;EUR\n').navrh.sloupce;
-  assert.deepEqual([cesky.mnozstvi, cesky.protihodnota], ['Počet kusů', 'Částka']);
-  // Výpis z kryptoburzy, kde je „Amount“ jediné množství, se čte jako dřív
-  const krypto = navrh('Date,Type,Coin,Amount,Total,Currency\n2025-01-10,Buy,BTC,0.5,500000,CZK\n').navrh.sloupce;
-  assert.deepEqual([krypto.mnozstvi, krypto.protihodnota], ['Amount', 'Total']);
-});
-
-/* ---------- R-40: obchod po konci přiložených kurzů ---------- */
-
-// Tabulka kurzů končí ve středu 23. 12. 2026. Čtvrtek až sobota jsou svátky, neděle víkend: kurz z 23. 12. pro ně
-// opravdu platí. V pondělí 28. 12. už ČNB vyhlásila nový kurz, který v tabulce není.
-const KRATKE = { zdroj: 'test', stazeno: '2026-12-23', od: '2026-12-01', do: '2026-12-23', meny: ['USD'], roky: { 2026: { dny: '12221223', USD: [20.5, 20.6] } } };
-// Totéž s koncem ve čtvrtek 10. 12. 2026 (obchod v testu nesmí být po dnešku, jinak je to překlep v datu).
-const KRATSI = { ...KRATKE, do: '2026-12-10', roky: { 2026: { dny: '12091210', USD: [20.5, 20.6] } } };
-
-test('R-40: kurz po konci tabulky je označený jako přibližný, jen když mezitím byl pracovní den', () => {
-  const k = vytvorKurzy(KRATKE, {}, { maxStariDni: 10 });
-  assert.deepEqual(k.denni('USD', '2026-12-23'), { kurz: 20.6, den: '2026-12-23' });
-  for (const den of ['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27']) assert.deepEqual(k.denni('USD', den), { kurz: 20.6, den: '2026-12-23' }, den);
-  for (const den of ['2026-12-28', '2026-12-29', '2026-12-31', '2027-01-02']) assert.deepEqual(k.denni('USD', den), { kurz: 20.6, den: '2026-12-23', zaKoncemDat: true }, den);
-  assert.equal(k.denni('USD', '2027-01-04'), null, 'víc než deset dní po konci tabulky kurz není');
-  assert.equal(k.prepocet(100, 'USD', '2026-12-29').zaKoncemDat, true);
-  assert.equal('zaKoncemDat' in k.prepocet(100, 'USD', '2026-12-22'), false);
-  assert.equal(muzeBytNovejsiKurz('2026-12-18', '2026-12-20'), false, 'pátek → neděle');
-  assert.equal(muzeBytNovejsiKurz('2026-12-18', '2026-12-21'), true, 'pátek → pondělí');
-});
-
-test('R-40: stránka na přibližný kurz upozorní a vypíše, kterých obchodů se týká', () => {
-  // Nákup ve středu 9. 12. (kurz je v tabulce), prodej v pondělí 14. 12. (tabulka končí čtvrtkem 10. 12.)
-  const text = `${H}\n2026-12-09;nakup;cenný papír;AAPL;1;100;USD;;;;;A;\n2026-12-14;prodej;cenný papír;AAPL;1;120;USD;;;;;A;\n`;
-  const prostredi = { kurzy: pripravKurzy(KRATSI, DANE, VYPISY), vypisy: VYPISY };
-  const { v, s } = spocti(text, undefined, prostredi);
-  assert.deepEqual(v.problemy.staryKurz.map((t) => [t.typ, t.datum, t.hodnotaKc]), [['prodej', '2026-12-14', 120 * 20.6]]);
-  const kontrola = kontrolaHtml(v, s, { vypisy: VYPISY });
-  assert.match(kontrola, /Přibližný kurz/);
-  assert.match(kontrola, /Kurzy ČNB přiložené k webu končí dnem 10\.\s12\.\s2026/);
-  assert.match(kontrola, /Skutečný kurz pro den obchodu se může lišit/);
-  // Obchody v době, kterou tabulka pokrývá, upozornění nemají
-  const stare = spocti(`${H}\n2026-12-09;nakup;cenný papír;AAPL;1;100;USD;;;;;A;\n`, undefined, prostredi);
-  assert.equal(stare.v.problemy.staryKurz.length, 0);
-  assert.doesNotMatch(kontrolaHtml(stare.v, stare.s, { vypisy: VYPISY }), /Přibližný kurz/);
-});
-
-/* ---------- Navíc: zrušený obchod ve výpisu Interactive Brokers ---------- */
-
-// Revize to uvádí mezi věcmi, které nešly zkontrolovat: řádek s kódem „Ca“ (zrušený obchod) se počítal jako prodej.
-// Nákup 10 akcií, „prodej“ 10 akcií s kódem Ca a opravený nákup s kódem Co: počítá se jen první nákup, zbylé dva
-// řádky jsou vidět mezi nerozpoznanými.
-test('R-33 navíc: Interactive Brokers: obchod s kódem „Ca“ nebo „Co“ se nepočítá naslepo a je vidět mezi nerozpoznanými', () => {
-  const text = `Statement,Header,Field Name,Field Value
-Statement,Data,Title,Activity Statement
-Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
-Trades,Data,Order,Stocks,USD,AAPL,"2025-01-15, 10:30:00",10,185.50,186.00,-1855.00,-1.00,1856.00,0,5.00,O
-Trades,Data,Order,Stocks,USD,AAPL,"2026-06-10, 15:45:12",-10,300.00,299.50,3000.00,-1.00,-1856.00,1143.00,2.00,C;Ca
-Trades,Data,Order,Stocks,USD,AAPL,"2026-06-11, 15:45:12",5,290.00,299.50,-1450.00,-1.00,1451.00,0,2.00,O;Co
-`;
-  const v = nactiSoubor({ nazev: 'ibkr.csv', text });
-  assert.equal(v.format.id, 'ibkr-activity');
-  assert.deepEqual(v.transakce.map((t) => [t.typ, t.mnozstvi]), [['nakup', 10]]);
-  assert.deepEqual(v.nerozpoznane.map((x) => [x.radek, x.duvod.slice(0, 24)]), [[5, 'Obchod má kód „Ca“, což '], [6, 'Obchod má kód „Co“, což ']]);
-  // Kód „C“ (uzavírací obchod) ani „P“ (částečné provedení) nic nemění: vzorový výpis se čte jako dřív
-  const vzor = nactiSoubor({ nazev: 'vzor.csv', text: cti('src/js/vypisy/vzory/ibkr-activity.csv') });
-  assert.equal(vzor.nerozpoznane.filter((x) => /kód/.test(x.duvod)).length, 0);
+  const d = sestavData({ ...texty, 2027: rok(2027, '04.01') }, '2027-01-04');
+  assert.deepEqual([d.do, d.roky[2027].EUR, d.roky[2027].JPY], ['2027-01-04', [25.1], [0.15]]);
+  // prázdný nebo cizí soubor uprostřed řady je chyba, nic se nezapíše
+  assert.throws(() => sestavData({ ...texty, 2025: hlava }, ''), /neobsahuje žádné kurzy/);
+  assert.throws(() => sestavData({ ...texty, 2025: texty[2026] }, ''), /dny jiného roku/);
 });

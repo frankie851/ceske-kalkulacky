@@ -12,7 +12,7 @@ Nezávislá revize (`docs/revize/02-revize.md`, kolo 1) skončila verdiktem **Ne
 
 Druhé kolo revize skončilo verdiktem **Pustit po opravách** s jedním vysokým nálezem v průvodci mapováním (směr obchodu v jiném sloupci). Opravy jsou z 26. 12. 2026: šest z osmi nálezů kola 2 je opravených, dva čekají na Davidovo rozhodnutí nebo s krokem nesouvisí. Podrobnosti jsou v `docs/revize/02-revize.md`, část „Stav oprav po kole 2“. Tytéž nálezy opravila souběžně i jiná session. Obě verze jsou spojené, konečný stav popisuje část „Druhé opravy kola 2 a jejich spojení“.
 
-Třetí kolo revize (28. 12. 2026) skončilo znovu verdiktem **Pustit po opravách** se čtyřmi vysokými nálezy v průvodci importem: zrušený pokyn se počítal jako obchod, „odkoupení“ se četlo jako nákup, stránka hlásila „vše přečteno“ s nenačteným souborem a částka dostala měnu ceny za kus. Tentýž den je opravených všech osm nálezů, které se kroku týkají. Kurzy ČNB má po sloučení doplňovat týdenní automat. Podrobnosti jsou v `docs/revize/02-revize.md`, část „Stav oprav po kole 3“.
+Třetí kolo revize skončilo verdiktem **Pustit po opravách** se čtyřmi vysokými a čtyřmi středními nálezy (zrušené pokyny, odkoupení, nenačtený soubor, měna částky, pence, poplatek za směnu měny, „Shares“ a „Amount“, konec kurzů). Všech osm je od 28. 12. 2026 opravených, viz „Stav oprav po kole 3“. Na rozhodnutí čeká jen délka stránek na mobilu.
 
 ## Závěrečná zpráva
 
@@ -66,7 +66,7 @@ Při jednom z běhů `npm run test:e2e` jednou selhal test cizí kalkulačky (Sl
 
 - **Jen dva přednastavené formáty místo tří až pěti** (Kraken – Ledger, Interactive Brokers – Activity Statement). Pro ostatní platformy se oficiální popis sloupců nepodařilo dohledat nebo otevřít. Kde se hledalo, je v `docs/zdroje/02-zdroje.md`, část 9. Ostatní výpisy jdou nahrát přes průvodce mapováním sloupců.
 - **Jednotný kurz za rok 2026** finanční správa ještě nevydala. Nástroj ho nedopočítává a u volby jednotného kurzu pro rok 2026 ukáže „chybí kurz“.
-- **Kurzy ČNB jsou přiložené jako soubor** (1. 1. 2013 až 23. 12. 2026, 12 měn). Pravidelná aktualizace není zautomatizovaná; ručně ji udělá `node tools/vypisy/aktualizuj-kurzy.mjs`.
+- **Kurzy ČNB jsou přiložené jako soubor** (1. 1. 2013 až 23. 12. 2026, 12 měn). Od 28. 12. 2026 je hotový automat `.github/workflows/aktualizace-kurzu.yml`, který každé pondělí otevře návrh s novými kurzy. Běžet začne po sloučení do hlavní větve. Ručně je doplní `node tools/vypisy/aktualizuj-kurzy.mjs`. Začátkem ledna je potřeba zkontrolovat, že kurzy končí 31. 12. 2026.
 - **Stránky jsou na mobilu dlouhé** (kolem 20 obrazovek), protože ukazují import, kontrolu, volby i výsledek pod sebou. Dlouhé části jsou sbalené, ale stálo by za to zvážit rozdělení do kroků.
 - Mimo rozsah podle zadání: štěpení akcií, deriváty, staking a půjčování, dividendy. Nástroj takové řádky ukáže v bloku „Našli jsme, ale nepočítáme“.
 

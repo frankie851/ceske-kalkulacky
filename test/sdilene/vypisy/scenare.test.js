@@ -4,9 +4,9 @@
 // Očekávání jsou spočítaná ručně v komentáři u každého scénáře, ne opsaná z výstupu.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spocitej } from '../../../src/js/vypisy/jadro.js';
+import { spocitej, pripravKurzy } from '../../../src/js/vypisy/jadro.js';
 import { vyhodnotRok } from '../../../src/js/vypisy/dan.js';
-import { soubor, stavZ, vypocet, kurzy, VYPISY, DANE, bliz } from './pomocnik.mjs';
+import { soubor, stavZ, vypocet, kurzy, KURZY_DATA, VYPISY, DANE, bliz } from './pomocnik.mjs';
 
 const zavery = (r) => r.kusy.map((k) => k.zaver);
 
@@ -191,7 +191,12 @@ test('14. cizí měna jednotným kurzem dá jiný výsledek (volba je na uživat
 });
 
 test('15. jednotný kurz za rok, pro který ještě není: „chybí kurz“, ne odhad', () => {
-  const { v, rokVysledek: r } = vypocet(['2025-01-02;nakup;cenný papír;AAPL;10;2000;USD;;;;;Broker;', '2026-03-02;prodej;cenný papír;AAPL;10;3000;USD;;;;;Broker;'], 2026, { nastaveni: { zpusobKurzu: 'jednotny' } });
+  // Kurzy tu schválně končí 23. 12. 2026 a úřední kurz za rok 2026 chybí, aby test platil i po doplnění dalších kurzů.
+  const dane = { ...DANE, kurzy: { ...DANE.kurzy, jednotny: { ...DANE.kurzy.jednotny, 2026: null } } };
+  const bezKonceRoku = pripravKurzy({ ...KURZY_DATA, do: '2026-12-23' }, dane, VYPISY);
+  const stav = stavZ(['2025-01-02;nakup;cenný papír;AAPL;10;2000;USD;;;;;Broker;', '2026-03-02;prodej;cenný papír;AAPL;10;3000;USD;;;;;Broker;'], { nastaveni: { zpusobKurzu: 'jednotny' } });
+  const v = spocitej(stav, { kurzy: bezKonceRoku, vypisy: VYPISY });
+  const r = vyhodnotRok(v.realizace, 2026, DANE, { emt: v.emt });
   assert.equal(v.problemy.chybiKurz.length, 1);
   assert.equal(r.mimoSoucty.length, 1);
   assert.equal(r.neuplne.danNeurcena, true);
