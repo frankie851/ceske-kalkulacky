@@ -308,6 +308,7 @@ function vykresli() {
   prectiHlavicku();
   const vysledek = v.vypocitej(stav, rules);
   const cislo = v.hlavniCislo(vysledek);
+  $('#vysledek .result-kicker').textContent = v.popisSazeb(vysledek, rules);
   $('#vysledek [data-vysledek-cislo]').textContent = cislo;
   $('#vysledek [data-vysledek-popis]').textContent = v.popisVysledku(vysledek);
   $('[data-cp-statistiky]').innerHTML = v.statistiky(vysledek);
