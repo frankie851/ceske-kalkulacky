@@ -2,7 +2,8 @@
 // (storage.googleapis.com, ~/.cache/puppeteer); když chybí, předinstalovaný Chromium.
 import fs from 'node:fs';
 
-export async function spustitProhlizec() {
+// args: další přepínače Chromu nad rámec společných (například pro e2e testy).
+export async function spustitProhlizec({ args = [] } = {}) {
   // Proměnná prostředí v cloudu ukazuje na neexistující /usr/bin/google-chrome
   if (process.env.PUPPETEER_EXECUTABLE_PATH && !fs.existsSync(process.env.PUPPETEER_EXECUTABLE_PATH)) {
     delete process.env.PUPPETEER_EXECUTABLE_PATH;
@@ -20,6 +21,6 @@ export async function spustitProhlizec() {
   return puppeteer.launch({
     executablePath,
     headless: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none', '--disable-background-networking', '--disable-component-update', '--no-first-run'],
+    args: ['--no-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none', '--disable-background-networking', '--disable-component-update', '--no-first-run', ...args],
   });
 }

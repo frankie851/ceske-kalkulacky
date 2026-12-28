@@ -8,12 +8,18 @@
 import { spustitProhlizec } from '../../tools/kontroly/prohlizec.mjs';
 import { spustitServer } from '../../tools/kontroly/server.mjs';
 
+// Web roluje plynule (scroll-behavior: smooth v main.css). Puppeteer při page.click() nejdřív změří
+// polohu prvku a teprve pak klikne; na zatíženém počítači se stránka mezitím posune a klik dopadne
+// vedle. Testy proto rolují skokem. Přepínač nemění prefers-reduced-motion (animace se testují dál)
+// a na rozdíl od emulateMediaFeatures ho nepřepíše test, který si nastaví jen barevný režim.
+const BEZ_PLYNULEHO_ROLOVANI = '--disable-smooth-scrolling';
+
 let sdilene = null;
 
 async function pripravit() {
   if (!sdilene) {
     const srv = await spustitServer({ prefix: process.env.PATH_PREFIX || '/' });
-    const browser = await spustitProhlizec();
+    const browser = await spustitProhlizec({ args: [BEZ_PLYNULEHO_ROLOVANI] });
     sdilene = { srv, browser };
   }
   return sdilene;
