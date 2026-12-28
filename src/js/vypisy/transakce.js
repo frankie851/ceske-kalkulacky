@@ -73,8 +73,20 @@ const MENA_NEJASNA = /^(us|americk\w*)?(dolar(y|u|ech)?|dollars?)$|^(britsk\w*)?
 const TOKEN_JAKO_SLOVO = new Set(['EURA', 'LIBRA', 'FRANK']);
 const bezDiakritiky = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s.]+/g, '');
 
+// Ceny na londýnské burze bývají v pencích, v Johannesburgu v centech a v Tel Avivu v agorách. „GBp“ se od „GBP“
+// liší jen velikostí písmene, ale částka je stokrát jiná.
+const DILCI_MENY = [[/^GBp$|^gbx$|^GBX$/, 'GBP'], [/^(britsk\w* )?(pence|penny|pennies|penci)$/i, 'GBP'], [/^ZAc$/, 'ZAR'], [/^ILA$/, 'ILS']];
+
+/** Setina měny (GBp → { kod: 'GBP', delitel: 100 }), jinak null. */
+export function dilciMena(text) {
+  const t = String(text ?? '').trim();
+  const nalez = DILCI_MENY.find(([vzor]) => vzor.test(t));
+  return nalez ? { kod: nalez[1], delitel: 100 } : null;
+}
+
 /** Kód měny nebo kryptoaktiva, za které se obchodovalo. null = z textu nejde poznat, která měna to je. */
 export function prectiMenu(text) {
+  if (dilciMena(text)) return null; // pence nejsou libry: kdo je umí přepočítat, ptá se dilciMena()
   if (TOKEN_JAKO_SLOVO.has(String(text ?? '').trim())) return String(text).trim();
   const slovo = bezDiakritiky(text);
   const znama = MENA_SLOVEM.find(([vzor]) => vzor.test(slovo));
@@ -99,6 +111,7 @@ export function novaTransakce(s) {
   if (!aktivum) return { ok: false, duvod: 'Chybí aktivum (kód kryptoměny nebo cenného papíru).' };
   if (s.druh != null && !DRUHY[s.druh]) return { ok: false, duvod: 'Neznámý druh: nástroj počítá jen kryptoaktiva a cenné papíry.' };
   for (const pole of ['mena', 'menaHodnoty', 'menaPoplatku']) {
+    if (dilciMena(s[pole])) return { ok: false, duvod: `Měna „${String(s[pole]).trim()}“ je setina měny ${dilciMena(s[pole]).kod}. Přepiš částku na celé jednotky a měnu na ${dilciMena(s[pole]).kod}.` };
     if (s[pole] && !prectiMenu(s[pole])) return { ok: false, duvod: `Měnu „${String(s[pole]).trim()}“ neznáme. Napiš ji zkratkou, například CZK, EUR nebo USD.` };
   }
   const tx = {

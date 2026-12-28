@@ -1,7 +1,7 @@
 // Hlídač časového testu – texty a HTML výsledků. Sdílí je build (ukázka bez JavaScriptu) i prohlížeč.
 // Žádné částky, lhůty ani sazby tu nejsou natvrdo: vše z výsledků hlidac.js a z pravidel Zdaním to?.
 import { kc, cislo, datum, procenta } from '../../js/format.js';
-import { esc, kusy, mnozstvi, tabulka, seznam, stitek, pocet, tvar, jmenaAktiv } from '../../js/vypisy/html.js';
+import { esc, kusy, mnozstvi, tabulka, seznam, stitek, pocet, tvar, jmenaAktiv, vetaCeka, listaCeka, varovaniCeka } from '../../js/vypisy/html.js';
 import { posledniCena } from '../../js/vypisy/oceneni.js';
 import { klicZasoby } from '../../js/vypisy/loty.js';
 import { dniMezi } from '../../js/vypisy/hodnoty.js';
@@ -84,7 +84,7 @@ export function limityHtml(ctx) {
   const neuplne = limity.some((l) => l.neoceneno)
     ? '<p class="vy-varovani"><strong>Některé letošní prodeje nemají ocenění.</strong> V limitu nejsou započítané, skutečný úhrn je vyšší. Doplň je v kontrole.</p>' : '';
   const ht = dane.prodeje.hodnotovyTest;
-  return `<ul class="hc-limity">${polozky}</ul>${neuplne}`
+  return `${varovaniCeka(v)}<ul class="hc-limity">${polozky}</ul>${neuplne}`
     + seznam([
       `${stitek(ht.stav)} Limit se počítá z <strong>příjmů</strong> z prodejů za rok ${rok}, ne ze zisku. Sčítají se všechny burzy a brokeři dohromady. <a href="${esc(ht.zdroj.url)}">${esc(ht.zdroj.pravniZaklad)}</a>`,
       `${stitek(ht.stav)} Cenné papíry a kryptoaktiva mají každý svůj limit. Směna krypta za jiné krypto se do limitu počítá jako prodej.`,
@@ -119,6 +119,7 @@ export function vysledekHlidace(ctx) {
     popis = `do dalšího osvobození: ${mnozstvi(n.zbyva)} ${jmenaAktiv(prehled)(n.aktivum, n.druh)} od ${datum(n.osvobozenoOd)}`;
     vysvetleni = `Nákup je osvobozený den po třetím výročí. Kdo prodá dřív, daní zisk, pokud se nevejde do ročního limitu.`;
   }
+  if (vetaCeka(v)) vysvetleni = `${vetaCeka(v)} ${vysvetleni}`;
   const dn = dane.prodeje.casovyTest.denNabyti;
   const cp = prehled.some((l) => l.druh === 'cenny-papir')
     ? `<p class="vy-varovani">${stitek(ctx.pravidla.prodejNaHrane.stav)} ${esc(ctx.pravidla.prodejNaHrane.text)} <a href="${esc(dn.zdroj.url)}">Zdroj</a></p>` : '';
@@ -127,7 +128,7 @@ export function vysledekHlidace(ctx) {
   const lista = prehled.length && cekajici.length ? (ctx.ukazka ? 'do osvobození' : 'do dalšího osvobození') : 'časový test';
   return {
     nadpis, cislo: hlavni, popis, vysvetleni,
-    lista: { cislo: hlavni, popis: ctx.ukazka ? `Ukázka: ${lista}` : lista },
+    lista: { cislo: hlavni, popis: ctx.ukazka ? `Ukázka: ${lista}` : `${listaCeka(v)}${lista}` },
     detail: tabulkaNakupu(prehled, ctx) + cp + krypto + osaHtml(prehled),
     prehled,
   };

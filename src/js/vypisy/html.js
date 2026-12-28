@@ -57,5 +57,19 @@ export function tabulka({ caption, sloupce, radky, vpravo = [], stack = true, tr
     + `<table${stack ? ' class="stack-table"' : ''}><caption>${esc(caption)}</caption><thead><tr>${hlava}</tr></thead><tbody>${telo}</tbody></table></div>`;
 }
 
+/** Soubory, které čekají na určení sloupců v průvodci: v žádném výsledku nejsou. */
+export const cekajiciSoubory = (v) => (v.soubory ?? []).filter((s) => s.cekaNaMapovani).map((s) => s.nazev);
+const vyjmenuj = (nazvy) => nazvy.map((n) => `„${n}“`).join(', ');
+
+/** Věta do výsledku, když nějaký soubor ještě není načtený, jinak ''. Bez HTML. */
+export function vetaCeka(v) {
+  const n = cekajiciSoubory(v);
+  return n.length ? `Výsledek je bez ${tvar(n.length, 'souboru', 'souborů', 'souborů')} ${vyjmenuj(n)}: ${tvar(n.length, 'čeká', 'čekají', 'čekají')} na určení sloupců v kroku 1.` : '';
+}
+/** Totéž krátce na začátek spodní lišty: „Bez 1 souboru: “, jinak ''. */
+export const listaCeka = (v) => { const n = cekajiciSoubory(v).length; return n ? `Bez ${n} ${tvar(n, 'souboru', 'souborů', 'souborů')}: ` : ''; };
+/** Totéž jako výrazné upozornění (HTML), jinak ''. */
+export const varovaniCeka = (v) => (vetaCeka(v) ? `<p class="vy-varovani"><strong>${esc(vetaCeka(v))}</strong> Dokud ${cekajiciSoubory(v).length === 1 ? 'ho' : 'je'} nenačteš, nemusí závěry sedět.</p>` : '');
+
 /** Seznam zpráv (ul.vy-seznam). Položky jsou hotové HTML. */
 export const seznam = (polozky, trida = 'vy-seznam') => (polozky.length ? `<ul class="${trida}">${polozky.map((p) => `<li>${p}</li>`).join('')}</ul>` : '');

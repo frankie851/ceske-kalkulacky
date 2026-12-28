@@ -1,0 +1,233 @@
+// Co znamenají sloupce cizího výpisu: stav pokynu, skutečně provedené množství, poplatek a měna částky
+// (čistý ES modul bez DOM). Všechno jsou návrhy pro průvodce mapováním. Kde název ani obsah nestačí,
+// vrací se null a průvodce se zeptá.
+import { prectiCislo, odhadniDesetinnou } from './hodnoty.js';
+
+/** Název sloupce nebo hodnota typu bez diakritiky, malými písmeny, jen písmena a číslice. */
+export const klic = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+export const NEJVIC_HODNOT = 20; // sloupec s víc různými texty je popis, ne typ ani stav
+
+/** Hodnoty jednoho sloupce řádek po řádku (oříznuté texty). */
+const bunkySloupce = (radky, i) => radky.map((r) => String(r.bunky[i] ?? '').trim());
+const ruzne = (hodnoty) => [...new Set(hodnoty.filter(Boolean))];
+
+/**
+ * Jsou v hodnotách čísla? Prázdný sloupec číselný není, pomlčka nic neříká, procenta nejsou počet ani částka.
+ * @param {number} [podil] – jaká část hodnot musí jít přečíst (nečitelný zbytek se pak ukáže mezi nerozpoznanými)
+ */
+function jsouCisla(hodnoty, podil = 1) {
+  const h = hodnoty.filter((x) => x && prectiCislo(x) !== null);
+  return h.length > 0 && h.filter((x) => !Number.isNaN(prectiCislo(x)) && !x.includes('%')).length >= podil * h.length;
+}
+
+/** Čísla ze sloupce bez znaménka (nečitelná a prázdná = null). */
+function cislaSloupce(radky, i) {
+  const hodnoty = bunkySloupce(radky, i);
+  const desetinna = odhadniDesetinnou(hodnoty) ?? 'auto';
+  return hodnoty.map((h) => { const n = prectiCislo(h, { desetinna }); return n == null || Number.isNaN(n) ? null : Math.abs(n); });
+}
+
+/* ---------- Stav pokynu: proběhl obchod, nebo ne? ---------- */
+
+const PREDMET = '(?:(?:user|system|auto|order|trade|pokyn|objednavka|obchod|transakce) )?';
+const NEPROVEDENO = new RegExp(`^${PREDMET}(cancel(l?ed)?|cancell?ation|rejected|expired|failed|failure|declined|denied|void(ed)?|aborted|unfilled|unexecuted|not (filled|executed)`
+  + '|zrusen[oyai]?|storno|stornovan[oyai]?|zamitnut[oyai]?|odmitnut[oyai]?|expirovan[oyai]?|neproveden[oyai]?|nevyrizen[oyai]?|nerealizovan[oyai]?|neuspesn[eyoa]|selhal[oai]?|vyprsel[oai]?|propadl[oyai]?)'
+  + '( by( \\w+)+| (uzivatelem|klientem|burzou|systemem|order|trade|pokyn|objednavka|obchod|transakce))?$');
+const PROVEDENO = new RegExp(`^${PREDMET}((fully|completely|plne|uplne|zcela) )?(filled|executed|completed?|done|settled|success(ful|fully)?|succeeded|finished|traded|ok`
+  + '|vyrizen[oyai]?|proveden[oyai]?|dokoncen[oyai]?|hotov[oyai]|uspesn[eyoa]|splnen[oyai]?|realizovan[oyai]?|zobchodovan[oyai]?|vyporadan[oyai]?)$');
+// Slova, u kterých ani v poznámce nejde předpokládat, že obchod proběhl celý.
+const PODEZRELE = /cancel|zrus|storn|reject|zamit|odmit|fail|selh|expir|vyprs|pending|ceka|partial|castec|\bopen\b|otevren|\bne(prov|vyriz|usp|real)/;
+
+const SLOUPEC_STAVU = /\b(status|state|stav)\b/;
+const SLOUPEC_STORNA = /\b(storn\w*|cancel\w*|zrus\w*|reject\w*|zamitn\w*)\b/;
+// „Stav účtu“ nebo „Stav po obchodu“ je zůstatek, ne stav pokynu.
+const ZUSTATEK = /\b(uctu|konta|zasob\w*|majetku|portfolia|penezenky|balance|po|pred)\b/;
+
+/**
+ * Co říká hodnota ze sloupce se stavem pokynu.
+ * @returns {'pocitat'|'nepocitat'|null} null = nejde poznat (Pending, Partially filled, Closed…)
+ */
+export function navrhniStav(hodnota, sloupec = '') {
+  const k = klic(hodnota);
+  if (SLOUPEC_STORNA.test(klic(sloupec))) {
+    if (/^(ano|a|yes|y|true|1|x)$/.test(k)) return 'nepocitat';
+    if (/^(ne|n|no|false|0)$/.test(k)) return 'pocitat';
+  }
+  return NEPROVEDENO.test(k) ? 'nepocitat' : PROVEDENO.test(k) ? 'pocitat' : null;
+}
+
+/**
+ * Pojistka pro sloupce, které průvodce jako stav nevybral: je v buňce napsané, že obchod neproběhl? Ve sloupci
+ * s názvem Status stačí i delší text („Cancelled at 10:33“).
+ */
+export const jeZruseno = (text, sloupec) => navrhniStav(text) === 'nepocitat' || (SLOUPEC_STAVU.test(klic(sloupec)) && PODEZRELE.test(klic(text)));
+
+/**
+ * Sloupec, který říká, jestli se obchod provedl: podle názvu (Status, Stav), nebo podle obsahu (někde je „Zrušeno“).
+ * @param {Set<number>} pouzite – sloupce, které už mají jiný význam
+ * @returns {number} pořadí sloupce, -1 = žádný
+ */
+export function najdiSloupecStavu(hlavicka, radky, pouzite = new Set()) {
+  const volne = hlavicka.map((h, i) => ({ i, k: klic(h), h, hodnoty: ruzne(bunkySloupce(radky, i)) })).filter(({ i, k }) => k && !pouzite.has(i));
+  const podleNazvu = volne.filter(({ k }) => SLOUPEC_STAVU.test(k) && !ZUSTATEK.test(k));
+  if (!radky.length) return podleNazvu[0]?.i ?? -1;
+  const mozne = volne.filter(({ hodnoty }) => hodnoty.length > 0 && hodnoty.length <= NEJVIC_HODNOT);
+  const znamych = ({ hodnoty, h }) => hodnoty.filter((x) => navrhniStav(x, h)).length / hodnoty.length;
+  const stavy = mozne.filter((s) => podleNazvu.some((p) => p.i === s.i) && (!jsouCisla(s.hodnoty) || s.hodnoty.every((x) => /^\d$/.test(x)))).sort((a, b) => znamych(b) - znamych(a));
+  return (stavy[0] ?? mozne.find((s) => SLOUPEC_STORNA.test(s.k) && znamych(s) === 1) ?? mozne.find(({ hodnoty }) => hodnoty.some((x) => navrhniStav(x) === 'nepocitat')))?.i ?? -1;
+}
+
+/**
+ * Návrh, které hodnoty stavu se počítají: { hodnota: 'pocitat' | 'nepocitat' | null }. Klíč '' = prázdná buňka.
+ * @param {string|null} sloupecMnozstvi – zrušený pokyn se mohl zčásti provést: když sloupec s provedeným množstvím
+ *   (Filled) u takového řádku není nulový, návrh se nedělá
+ */
+export function stavySloupce({ hlavicka, radky }, sloupec, sloupecMnozstvi = null) {
+  const i = sloupec ? hlavicka.indexOf(sloupec) : -1;
+  if (i < 0) return {};
+  const bunky = bunkySloupce(radky, i);
+  const k = klic(sloupec);
+  const hodnoty = ruzne(bunky);
+  const provedeno = jeProvedene(klic(sloupecMnozstvi)) ? cislaSloupce(radky, hlavicka.indexOf(sloupecMnozstvi)) : null;
+  // Sloupec s jiným názvem, kde je mezi jinými texty i „zrušeno“: ostatní texty o stavu nic neříkají.
+  const jeStav = SLOUPEC_STAVU.test(k) || SLOUPEC_STORNA.test(k) || hodnoty.some((h) => navrhniStav(h, sloupec) === 'pocitat');
+  const stavy = {};
+  for (const h of hodnoty) {
+    const navrh = navrhniStav(h, sloupec);
+    stavy[h] = navrh === 'nepocitat' && provedeno?.some((n, r) => n > 0 && bunky[r] === h) ? null
+      : navrh ?? (jeStav || PODEZRELE.test(klic(h)) ? null : 'pocitat');
+  }
+  if (bunky.includes('')) stavy[''] = jeStav && Object.values(stavy).some((s) => s !== 'nepocitat') ? null : 'pocitat';
+  return stavy;
+}
+
+/* ---------- Množství a částka ---------- */
+
+const SLOVO_PROVEDENO = /^(filled|executed|exec|proveden[eo]|zobchodovan[eo])$/;
+const SLOVO_MNOZSTVI = /^(qty|quantity|amount|size|volume|vol|shares|units|mnozstvi|pocet|kusu|ks|objem|base|asset|coin)$/;
+/** Název sloupce se skutečně provedeným množstvím („Filled“, „Executed Qty“), ne cena nebo čas provedení. */
+export function jeProvedene(k) {
+  const slova = String(k ?? '').split(' ');
+  return slova.some((s) => SLOVO_PROVEDENO.test(s)) && slova.every((s) => SLOVO_PROVEDENO.test(s) || SLOVO_MNOZSTVI.test(s));
+}
+
+/** Sloupec se skutečně provedeným množstvím, nebo -1. Pokyn a provedení se můžou lišit, počítá se provedení. */
+export function najdiProvedene(hlavicka, radky) {
+  return hlavicka.findIndex((h, i) => jeProvedene(klic(h)) && (!radky.length || jsouCisla(bunkySloupce(radky, i), 0.5)));
+}
+
+export const TOLERANCE_SOUCINU = 0.05; // o kolik se smí množství × cena lišit od částky (zaokrouhlení, poplatek v částce)
+
+/** Vychází u většiny řádků částka = množství × cena? null = není na čem to ověřit. */
+function sediSoucin(castky, mnozstvi, ceny) {
+  const radky = castky.map((c, i) => [c, mnozstvi[i] * ceny[i]]).filter(([c, s]) => c > 0 && s > 0);
+  return radky.length ? radky.filter(([c, s]) => Math.abs(c - s) <= TOLERANCE_SOUCINU * c).length * 2 > radky.length : null;
+}
+
+// Názvy, které mohou znamenat počet kusů i částku v penězích.
+const OBOJAKE = /^(amount|volume|vol|objem|castka|value|change)$/;
+
+/**
+ * „Amount“ je někdy počet kusů a jindy částka v penězích. Když je v souboru cena za kus, rozhodne součin.
+ * @param {{ mnozstvi: number, protihodnota: number, cena: number }} i – pořadí navržených sloupců (-1 = není)
+ * @returns {{ mnozstvi: number, protihodnota: number }}
+ */
+export function rozlisMnozstviACastku(hlavicka, radky, i, pouzite) {
+  let { mnozstvi, protihodnota } = i;
+  if (mnozstvi < 0 || !radky.length) return { mnozstvi, protihodnota };
+  const cisla = new Map();
+  const c = (j) => { if (!cisla.has(j)) cisla.set(j, cislaSloupce(radky, j)); return cisla.get(j); };
+  const obojake = hlavicka.map((h, j) => j).filter((j) => j !== mnozstvi && OBOJAKE.test(klic(hlavicka[j])) && (j === protihodnota || !pouzite.has(j)) && jsouCisla(bunkySloupce(radky, j)));
+  if (i.cena >= 0 && OBOJAKE.test(klic(hlavicka[mnozstvi]))) {
+    const jiny = obojake.find((j) => sediSoucin(c(mnozstvi), c(j), c(i.cena)) && !sediSoucin(c(j), c(mnozstvi), c(i.cena)));
+    if (jiny != null) return { mnozstvi: jiny, protihodnota: protihodnota < 0 || protihodnota === jiny ? mnozstvi : protihodnota };
+  }
+  if (protihodnota < 0) {
+    // Bez ceny jen tam, kde množství nemůže být „provedeno z objednaného“ (Amount by pak byl objednaný počet kusů).
+    const stejne = (j) => c(j).every((n, r) => n == null || n === c(mnozstvi)[r]);
+    protihodnota = obojake.find((j) => (i.cena >= 0 ? sediSoucin(c(j), c(mnozstvi), c(i.cena)) : !jeProvedene(klic(hlavicka[mnozstvi])) && !stejne(j))) ?? -1;
+  }
+  return { mnozstvi, protihodnota };
+}
+
+/* ---------- Poplatek a jeho měna ---------- */
+
+const POPLATEK = /\b(poplat\w+|fees?|commissions?)\b/;
+const MENA = /\b(mena|currency|ccy)\b/;
+// „Currency conversion fee“ je poplatek za směnu měny, ne měna poplatku.
+const bezSmenyMen = (k) => k
+  .replace(/\b(currency|foreign|fx|mena|menova) (conversion|exchange|konverz\w*|prevod\w*)\b/g, ' ')
+  .replace(/\b(conversion|konverz\w*|prevod\w*|smen\w*) (of )?(currency|men[ay]?)\b/g, ' ').replace(/ +/g, ' ').trim();
+// „Celkem včetně poplatků“, „Měna poplatku“ nebo „Sazba poplatku“ poplatek nejsou.
+const NE_POPLATEK = /\b(mena|currency|ccy|coin|asset|total|celkem|castka|amount|value|incl\w*|excl\w*|vcetne|bez|po|pred|net\w*|gross|after|before|rate|sazba|percent\w*|procent\w*|typ|type)\b/;
+
+/** Sloupce, jejichž název říká, že je v nich poplatek (a obsah tomu neodporuje). */
+export function sloupcePoplatku(hlavicka, radky) {
+  return hlavicka.map((h, i) => i).filter((i) => {
+    const k = bezSmenyMen(klic(hlavicka[i]));
+    const hodnoty = bunkySloupce(radky, i);
+    return POPLATEK.test(k) && !NE_POPLATEK.test(k) && (!hodnoty.some(Boolean) || jsouCisla(hodnoty, 0.5));
+  });
+}
+
+/** Sloupec s poplatkem podle názvu: přednost má ten, ve kterém nejsou samé nuly. */
+export function najdiPoplatek(hlavicka, radky, pouzite) {
+  const mozne = sloupcePoplatku(hlavicka, radky).filter((i) => !pouzite.has(i));
+  return mozne.find((i) => cislaSloupce(radky, i).some((n) => n > 0)) ?? mozne[0] ?? -1;
+}
+
+/** Sloupec s měnou poplatku: nejdřív ten, který patří k vybranému poplatku, pak obvyklé názvy. */
+export function najdiMenuPoplatku(hlavicka, radky, poplatek, synonyma) {
+  const klice = hlavicka.map(klic);
+  const p = klic(poplatek);
+  const text = (i) => i >= 0 && !jsouCisla(bunkySloupce(radky, i));
+  const presne = p ? klice.findIndex((k) => [`currency ${p}`, `${p} currency`, `mena ${p}`, `${p} mena`].includes(k)) : -1;
+  if (text(presne)) return presne;
+  for (const syn of synonyma) { const i = klice.indexOf(syn); if (text(i)) return i; }
+  return klice.findIndex((k, i) => { const x = bezSmenyMen(k); return MENA.test(x) && POPLATEK.test(x) && text(i); });
+}
+
+/* ---------- Měna částky ---------- */
+
+// Měny něčeho jiného než částky nebo ceny.
+const CIZI_MENA = /\b(fees?|poplat\w*|commissions?|aktiv\w*|asset|base|coin|result|vysled\w*|withholding|tax|dan|dane|duty|stamp|srazk\w*|balance|zustat\w*|profit|zisk\w*|pnl|rate|account|uctu|smeny)\b/;
+const MENA_CASTKY = /\b(total|celk\w*|castk\w*|protihodnot\w*|subtotal|amount|proceeds|hodnot\w*|value|gross|net|settle\w*)\b/;
+const MENA_CENY = /\b(price|cen[ay]?|share|kus|unit|spot)\b/;
+
+/**
+ * Sloupce, ve kterých může být měna částky: { i, nazev, druh }.
+ * druh: 'presne' = patří k vybranému sloupci s částkou (Total → „Total Currency“, „Currency (Total)“),
+ *       'castka' = podle názvu měna nějaké částky, 'cena' = měna ceny za kus, 'obecna' = jen „Currency“ nebo „Měna“
+ */
+export function kandidatiMeny(hlavicka, radky, sloupce) {
+  const zaklad = klic(sloupce.protihodnota ?? sloupce.cenaZaKus);
+  const jine = new Set([sloupce.aktivum, sloupce.typ, sloupce.menaPoplatku, sloupce.menaHodnoty].filter(Boolean));
+  return hlavicka.map((nazev, i) => {
+    const k = bezSmenyMen(klic(nazev));
+    if (!MENA.test(k) || jine.has(nazev) || CIZI_MENA.test(k) || jsouCisla(bunkySloupce(radky, i))) return null;
+    const zbytek = k.replace(MENA, ' ').replace(/ +/g, ' ').trim();
+    if (zbytek && zbytek === klic(sloupce.mnozstvi) && zbytek !== zaklad) return null; // „Amount currency“ u množství je aktivum
+    const druh = zbytek && zbytek === zaklad ? 'presne' : MENA_CASTKY.test(zbytek) ? 'castka' : MENA_CENY.test(zbytek) ? 'cena' : 'obecna';
+    return { i, nazev, druh };
+  }).filter(Boolean);
+}
+
+/**
+ * Sloupec s měnou vybrané částky. Když je sloupců s měnou víc, liší se a z názvu nejde poznat, který k částce patří,
+ * vrátí null a průvodce se zeptá: špatná měna znamená i dvacetkrát jinou daň.
+ */
+export function navrhniMenu(hlavicka, radky, sloupce) {
+  const mozne = kandidatiMeny(hlavicka, radky, sloupce);
+  const shodne = (seznam) => seznam.every((m) => radky.every((r) => {
+    const [a, b] = [r.bunky[seznam[0].i], r.bunky[m.i]].map((x) => String(x ?? '').trim());
+    return !a || !b || a === b;
+  }));
+  const vyber = (...druhy) => { const s = mozne.filter((m) => druhy.includes(m.druh)); return s.length ? (shodne(s) ? s[0].nazev : null) : undefined; };
+  const presne = mozne.find((m) => m.druh === 'presne');
+  if (presne) return presne.nazev;
+  const sOdlisenim = sloupce.protihodnota ? vyber('castka') : sloupce.cenaZaKus ? vyber('cena') : undefined;
+  if (sOdlisenim !== undefined) return sOdlisenim;
+  if (!shodne(mozne)) return null;
+  return (mozne.find((m) => m.druh === 'obecna') ?? mozne[0])?.nazev ?? null;
+}

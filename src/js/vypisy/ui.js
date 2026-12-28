@@ -3,13 +3,13 @@
 // Soubory se čtou jen v prohlížeči (File API). Nic se nikam neposílá a nic se neukládá,
 // dokud uživatel neklikne na „Uložit v tomto prohlížeči“ (src/js/uloziste.js).
 import { dekodujSoubor } from './csv.js';
-import { nactiSoubor, typySloupce, pripravMapovani } from './formaty.js';
+import { nactiSoubor, typySloupce, pripravMapovani, zmenSloupec } from './formaty.js';
 import { vychoziStav, spocitej, pripravKurzy, zkontrolujRucniNakup, ciziMeny } from './jadro.js';
 import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml, TYP_ZE_ZNAMENKA } from './vystup-import.js';
 import { prectiKusy, dnes } from './hodnoty.js';
 import { prectiCislo } from '../cislo-vstup.js';
 import { datum } from '../format.js';
-import { pocet } from './html.js';
+import { pocet, cekajiciSoubory } from './html.js';
 import { pripojUlozeni } from '../uloziste.js';
 
 export const $ = (sel, koren = document) => koren.querySelector(sel);
@@ -166,7 +166,10 @@ export function spustVypisy({ priZmene }) {
       }
       await zajistiKurzy();
       prepocitej();
-      zpravy.unshift(`Načteno. Celkem ${pocet(stav.soubory.length, 'soubor', 'soubory', 'souborů')}, ${pocet(posledni.transakce.length, 'transakce', 'transakce', 'transakcí')}, ${pocet(posledni.nerozpoznane.length, 'nerozpoznaný řádek', 'nerozpoznané řádky', 'nerozpoznaných řádků')}.`);
+      const ceka = cekajiciSoubory(posledni).length;
+      const hotovo = stav.soubory.length - ceka;
+      if (ceka) zpravy.unshift(`${pocet(ceka, 'soubor čeká', 'soubory čekají', 'souborů čeká')} na určení sloupců, zatím ${ceka === 1 ? 'není' : 'nejsou'} ve výsledku. Níže potvrď, co je který sloupec.`);
+      if (hotovo) zpravy.unshift(`Načteno. Celkem ${pocet(hotovo, 'soubor', 'soubory', 'souborů')}, ${pocet(posledni.transakce.length, 'transakce', 'transakce', 'transakcí')}, ${pocet(posledni.nerozpoznane.length, 'nerozpoznaný řádek', 'nerozpoznané řádky', 'nerozpoznaných řádků')}.`);
     }
     oznam(zpravy.join(' '));
     el.vstup.value = '';
@@ -254,14 +257,16 @@ export function spustVypisy({ priZmene }) {
         s.vysledek = pripravMapovani(s.text, Number(t.value));
       } else if (d.mapSloupec === 'typ') nastavTyp(t.value);
       else if (d.mapSloupec) {
-        n.sloupce[d.mapSloupec] = t.value || null;
-        // Jiná částka nebo jiný poplatek = jiná otázka, jestli je jedno započítané v druhém.
-        if (d.mapSloupec === 'protihodnota' || d.mapSloupec === 'poplatek') n.poplatekVCastce = null;
+        zmenSloupec(s.vysledek.tabulka, n, d.mapSloupec, t.value);
       } else if ('mapSmer' in d) {
         // Hodnota atributu je sloupec, na který se průvodce ptá: jeho volba je potvrzení, jiná volba ho mění.
         if (t.value && t.value !== d.mapSmer) nastavTyp(t.value);
         else n.typPotvrzen = t.value || null;
-      } else if (d.mapPevne) n.pevne[d.mapPevne] = t.value.trim() || null;
+      } else if (d.mapPevne) {
+        n.pevne[d.mapPevne] = t.value.trim() || null;
+        n.rucne = { ...n.rucne, [d.mapPevne]: true }; // co si uživatel vybral, další změna sloupců nepřepíše
+      }
+      else if (d.mapStav != null) (n.stavy ??= {})[d.mapStav] = t.value || null;
       else if (d.mapTyp != null) {
         n.typy[d.mapTyp] = t.value || null;
         if (n.znamenka) delete n.znamenka[d.mapTyp]; // jiný typ = jiná otázka na minus

@@ -2,7 +2,7 @@
 // Co burza hlásí, je v rules.json; stav zákona v src/_data/zmeny2027.json; daňová pravidla
 // (limit, časový test, sazba) počítá kalkulačka Zdaním to? přes src/js/vypisy/dan.js.
 import { kc, cislo, procenta } from '../../js/format.js';
-import { esc, mnozstvi, tabulka, stitek, pocet, tvar } from '../../js/vypisy/html.js';
+import { esc, mnozstvi, tabulka, stitek, pocet, tvar, vetaCeka, listaCeka, varovaniCeka } from '../../js/vypisy/html.js';
 import { vyhodnotRok } from '../../js/vypisy/dan.js';
 import { souhrnDac8, hlaseneRoky, dopady, KATEGORIE } from './dac8.js';
 
@@ -88,12 +88,13 @@ export function hlavaZrcadla(ctx, rok) {
   const { hlasene } = rokyZrcadla(ctx);
   const r = hlasene.find((x) => x.rok === rok);
   const navrh = ctx.stavZakona.stav === 'navrh' ? ' Podle návrhu zákona, který zatím neplatí.' : '';
+  const ceka = vetaCeka(ctx.v) ? `${vetaCeka(ctx.v)} ` : '';
   if (!r) {
     return {
       nadpis: `Za rok ${ctx.stavZakona.prvniObdobi} a pozdější tu nic k hlášení není`, cislo: '–',
       popis: 'Nahraj výpis z burzy za hlášený rok.',
-      vysvetleni: `Burzy mají poprvé hlásit za rok ${ctx.stavZakona.prvniObdobi}.${navrh}`,
-      lista: { cislo: '–', popis: ctx.ukazka ? 'Ukázka: úřad uvidí' : 'úřad uvidí' },
+      vysvetleni: `${ceka}Burzy mají poprvé hlásit za rok ${ctx.stavZakona.prvniObdobi}.${navrh}`,
+      lista: { cislo: '–', popis: ctx.ukazka ? 'Ukázka: úřad uvidí' : `${listaCeka(ctx.v)}úřad uvidí` },
     };
   }
   const { prodejFiat: p, prodejSmena: s } = r.soucet;
@@ -103,9 +104,9 @@ export function hlavaZrcadla(ctx, rok) {
     nadpis: `Co o tobě burzy nahlásí za rok ${rok}`,
     cislo: celkem,
     popis: `prodeje a směny krypta, které úřad uvidí${bezHodnotyText(vse)}`,
-    vysvetleni: `Úřad dostane roční součty za každé kryptoaktivum, ne jednotlivé obchody. Nákupní ceny ani zisk v nich nejsou.${navrh}`,
+    vysvetleni: `${ceka}Úřad dostane roční součty za každé kryptoaktivum, ne jednotlivé obchody. Nákupní ceny ani zisk v nich nejsou.${navrh}`,
     // Slovo „ukázka“ je v liště první a popis krátký, aby ho úzký displej neuřízl. Rok je v kartě výsledku.
-    lista: { cislo: celkem, popis: ctx.ukazka ? 'Ukázka: úřad uvidí' : `úřad uvidí za rok ${rok}` },
+    lista: { cislo: celkem, popis: ctx.ukazka ? 'Ukázka: úřad uvidí' : `${listaCeka(ctx.v)}úřad uvidí za rok ${rok}` },
   };
 }
 
@@ -114,7 +115,7 @@ export function vystupB(ctx, rok) {
   const { v, dane, pravidla, zdanimTo } = ctx;
   const { hlasene } = rokyZrcadla(ctx);
   const r = hlasene.find((x) => x.rok === rok);
-  if (!r) return '<p class="muted vy-prazdne">Až tu budou obchody za hlášený rok, uvidíš, co z nich plyne pro daně.</p>';
+  if (!r) return `${varovaniCeka(v)}<p class="muted vy-prazdne">Až tu budou obchody za hlášený rok, uvidíš, co z nich plyne pro daně.</p>`;
   const krypto = v.realizace.filter((k) => k.druh === 'kryptoaktivum');
   const vyh = vyhodnotRok(krypto, rok, dane, { emt: v.emt });
   const d = dopady(r, vyh);
@@ -194,5 +195,5 @@ export function vystupB(ctx, rok) {
   pridej('ok', 'Co s tím do přiznání',
     `Zrcadlo ukazuje, co uvidí úřad. Jestli musíš podat přiznání a co do něj napsat, projdi v kalkulačce Zdaním to?. ${odkaz}`,
     'Stejná pravidla osvobození používá zrcadlo i Zdaním to?. Jejich zdroje najdeš tam.');
-  return `<ul class="dz-zavery">${zavery.join('')}</ul>`;
+  return `${varovaniCeka(v)}<ul class="dz-zavery">${zavery.join('')}</ul>`;
 }
