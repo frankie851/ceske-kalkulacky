@@ -248,7 +248,7 @@ Sestavení proběhlo s `PATH_PREFIX=/ceske-kalkulacky/`, stejně jako v CI.
      (workflow_dispatch nebo zavřít a znovu otevřít PR).
 9. **Cestovní příkaz:** `rules.json` je klíčovaný rokem a UI bere jen klíče `RRRR`. Sazby 2027
    jsou `null`, web proto u cest v roce 2027 řekne, že vyhláška vyjde koncem prosince.
-   Po vydání stačí doplnit `rules.json["2027"]`.
+   Po vydání stačí doplnit `rules.json["2027"]`. (Doplněno 25. 12. 2026, viz poslední oddíl.)
 10. **Volno 2027 je nový nástroj.** Zadání je v `docs/zadani-volno-2027.md`.
     - Svátky jsou podle zákona č. 245/2000 Sb. a zavřené obchody podle zákona č. 223/2016 Sb.
     - Velikonoce se počítají algoritmem.
@@ -1482,3 +1482,20 @@ ze společného slovníku a štítek se z něj vykreslí na jednom místě.
     `stav: kalendar` pole `druh: kalendar` (štítek „Podle kalendáře“ beze změny).
   - Bydlometr, Slevy 2027, Inflační kalkulačka, Cestovní příkaz 2027, Volno 2027: stav pravidel v datech
     nemají, beze změny (test je hlídá).
+
+# Cestovní příkaz 2027: sazby pro rok 2027 (25. 12. 2026)
+
+- **Zdroj.** Vyhláška č. 301/2026 Sb. (vyhlášena 22. 12. 2026, účinnost 1. 1. 2027). Hodnoty jsou opsané
+  z právně závazného PDF z e-sbirka.gov.cz a porovnané s textem na zakonyprolidi.cz: auto 6 Kč/km,
+  jednostopá vozidla a tříkolky 1,60 Kč/km, stravné 162/245/385 Kč, veřejná sféra
+  162–192/245–296/385–460 Kč, benzin 95 39,70 Kč, benzin 98 43,30 Kč, nafta 44,90 Kč, elektřina 6,50 Kč/kWh.
+- **Zákoník práce** ve znění od 1. 1. 2027 má stejná procenta krácení (§ 163 odst. 2, § 176 odst. 3),
+  přívěs +15 % i zaokrouhlení jako dřív.
+- **Blok `2027`** má stejné klíče jako `2026`, navíc `stav: "schvaleno"` a `platnostOd`. Vyhláška č. 573/2025 Sb.
+  je od 1. 1. 2027 zrušená, blok `2026` zůstává pro cesty v roce 2026.
+- **Dva roky vedle sebe.** Tabulky sazeb, řádek nad výsledkem a řádek „Sazby“ na výtisku uvádějí vyhlášku
+  podle roku cest, novely se vypíšou jen u svého roku. Cesta přes Silvestr: auto a palivo podle dne odjezdu,
+  stravné za každý den podle jeho roku, společné posouzení dvou dnů (§ 163 odst. 4) podle dne odjezdu.
+- **Ukázka na stránce** používá poslední rok se sazbami, tedy 2027 (1 398 Kč místo 1 336 Kč).
+- **Rok 2028** v `rules.json` není, web u něj řekne, že sazby nemá. Po vydání další vyhlášky stačí přidat
+  blok `2028` a zdroj do `meta.zdroje`.
