@@ -12,6 +12,8 @@ Nezávislá revize (`docs/revize/02-revize.md`, kolo 1) skončila verdiktem **Ne
 
 Druhé kolo revize skončilo verdiktem **Pustit po opravách** s jedním vysokým nálezem v průvodci mapováním (směr obchodu v jiném sloupci). Opravy jsou z 26. 12. 2026: šest z osmi nálezů kola 2 je opravených, dva čekají na Davidovo rozhodnutí nebo s krokem nesouvisí. Podrobnosti jsou v `docs/revize/02-revize.md`, část „Stav oprav po kole 2“. Tytéž nálezy opravila souběžně i jiná session. Obě verze jsou spojené, konečný stav popisuje část „Druhé opravy kola 2 a jejich spojení“.
 
+Třetí kolo revize (28. 12. 2026) skončilo znovu verdiktem **Pustit po opravách** se čtyřmi vysokými nálezy v průvodci importem: zrušený pokyn se počítal jako obchod, „odkoupení“ se četlo jako nákup, stránka hlásila „vše přečteno“ s nenačteným souborem a částka dostala měnu ceny za kus. Tentýž den je opravených všech osm nálezů, které se kroku týkají. Kurzy ČNB má po sloučení doplňovat týdenní automat. Podrobnosti jsou v `docs/revize/02-revize.md`, část „Stav oprav po kole 3“.
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.

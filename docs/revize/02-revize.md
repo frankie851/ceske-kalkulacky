@@ -733,3 +733,55 @@ Soubory nikam neposílej, stačí je nahrát ve svém prohlížeči.
 - Výpis z jiné burzy přes průvodce. Po načtení zkontroluj čtyři věci: že v něm nejsou zrušené pokyny, že prodeje jsou vedené jako prodeje, že počet držených kusů odpovídá skutečnosti a že měna je ta, ve které je částka.
 - Projít obě stránky na vlastním mobilu a rozhodnout, jestli délka stránky vadí (R-20).
 - Po zveřejnění začátkem ledna zkontrolovat, že jsou doplněné kurzy do 31. 12. 2026 (R-40).
+
+## Stav oprav po kole 3 (2026-12-28)
+
+Opravovala session, která krok původně stavěla, na Davidův pokyn. Tentokrát opravovala sama, žádná druhá souběžná oprava není. Kolo 3 nekontrolovala. Verdikt **Pustit po opravách** platí dál, změnit ho může až další kolo revize.
+
+Opraveno je všech 8 nálezů, které se tohoto kroku týkají (čtyři vysoké a čtyři střední). Nesouhlas nemám s žádným. R-19 a R-32 vyřešil jiný návrh už dřív, R-20 čeká na Davidovo rozhodnutí.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-33 | Opraveno | Průvodce zná sloupec se stavem pokynu (Status, State, Stav i sloupec s neznámým názvem, ve kterém jsou samé stavy). Zrušený, odmítnutý, prošlý nebo čekající pokyn se nepočítá a je vidět mezi vynechanými řádky. Na stav, kterému nerozumí, a na částečně provedený pokyn se průvodce zeptá a bez odpovědi nepustí. Když je ve výpisu zadané i provedené množství („Amount“ a „Filled“), bere se provedené. Platí to i pro vzorovou šablonu, do které si někdo sloupec se stavem přidal. | Vstup J v DAC8 zrcadle na šířce 375 px: 1 transakce, 1 vynechaný řádek, „nic k hlášení“, daň 0 Kč. Zrušený nákup z roku 2022 před skutečným prodejem: daň 150 000 Kč, ne 0 Kč. Částečně provedený prodej 0,5 BTC: daň 75 000 Kč. Testy „R-33“ (7 výpočtových, 2 v prohlížeči). |
+| R-34 | Opraveno | Odkoupení, odkup, buyback a redemption jsou prodej. Slova se stornem, zrušením, vrácením nebo opravou („Cancel Buy“, „Nákup - storno“) se neodhadují: průvodce se zeptá, ve vzorové šabloně je takový řádek mezi nerozpoznanými. | Vstup K v Hlídači: žádné držené kusy, „Letos prodáno za 2 000 000 Kč“, daň 150 000 Kč. Testy „R-34“ (3 výpočtové, 1 v prohlížeči). |
+| R-35 | Opraveno | Dokud některý soubor čeká na určení sloupců, stránka nepíše „Všechny řádky se podařilo přečíst“. V kontrole, u výsledku, u ročního limitu a u závěrů je věta „Výsledek je zatím bez souboru …“, nadpis výsledku je „Výsledek ještě není úplný“ (když jinak není co ukázat) a spodní lišta říká „Neúplné: soubor čeká“. Oznámení po nahrání začíná „1 soubor čeká na určení sloupců“ místo „Načteno“. | Vstup L na obou stránkách na šířce 375 px, popisek v liště se vejde celý. Po určení sloupců varování zmizí a daň vyjde 150 000 Kč. Testy „R-35“ (3 výpočtové, 2 v prohlížeči). |
+| R-36 | Opraveno | Měna se bere ze sloupce, který se jmenuje po částce, ze které se počítá („Total Currency“, „Currency (Total)“, „Měna celkem“). Když je ve výpisu víc sloupců s měnou a z názvů to poznat nejde, průvodce nic nepředvybere, vyjmenuje je a zeptá se. | Vstup M v Hlídači: „Letos prodáno za 62 000 Kč“, daň 0 Kč. Testy „R-36“ (2 výpočtové, 1 v prohlížeči). |
+| R-37 | Opraveno | „GBp“ a „GBX“ jsou u cenných papírů pence: částka se dělí stem a v kontrole je to napsané („Částky v pencích“). „GBP“ a „gbp“ zůstávají libry. U krypta se nic neodhaduje: „GBX“ tam je kód mince a řádek s „GBp“ je mezi nerozpoznanými. | 1 000 akcií po 70 a 80 pencích: nákup 700 liber, prodej 800 liber, daň 0 Kč. Testy „R-37“ (2 výpočtové, 1 v prohlížeči). |
+| R-38 | Opraveno | Jestli je sloupec poplatek, nebo měna poplatku, rozhoduje obsah (čísla, nebo kódy měn), ne slovo „currency“ v názvu. Měna poplatku se bere ze sloupce pojmenovaného po sloupci s poplatkem. Když má výpis víc sloupců s poplatkem, průvodce řekne, se kterým počítá a které do výpočtu nevstupují. | Vstup N v Hlídači: průvodce se zeptá, jestli je poplatek v částce; po odpovědi „ano“ je příjem 100 100 Kč, zisk 49 900 Kč, daň 7 485 Kč. Testy „R-38“ (2 výpočtové, 1 v prohlížeči). |
+| R-39 | Opraveno | Jako množství mají přednost sloupce s kusy („Shares“, „Units“, „Počet“) před „Amount“ a „Částka“. Ty se pak nabídnou jako celková částka. Výpis z kryptoburzy, kde je „Amount“ jediné množství, se čte jako dřív. | Příklad z revize: množství 10, ne 1 000. Test „R-39“. |
+| R-40 | Opraveno zčásti, zbytek po sloučení | Obchod po posledním dni přiložených kurzů se dál přepočte posledním kurzem, ale stránka ho vypíše v bloku „Přibližný kurz“ a řekne, že skutečný kurz se může lišit. Když jsou mezi koncem kurzů a obchodem jen víkendy a svátky, je kurz správný a upozornění není. Přibyl týdenní automat `.github/workflows/aktualizace-kurzy.yml` (v prvním lednovém týdnu denně), který nové kurzy navrhne přes pull request. Skript na kurzy soubor nepřepisuje, když se nic nezměnilo. | Testy „R-40“ (2 výpočtové). Skript jsem pustil 28. 12. 2026 v 12:25 našeho času: ČNB ještě neměla novější kurz než z 23. 12., takže data zůstala stejná. **Automat začne běžet až po sloučení do hlavní větve a vyzkoušený není.** |
+| R-19, R-32 | Vyřešeno jinde | Kolísavé testy cizích kalkulaček opravil návrh 51, který je v hlavní větvi. | V mém běhu prošly. |
+| R-20 | Neopraveno, čeká na rozhodnutí | Délka stránek je rozhodnutí o návrhu. Průvodce je po opravách delší o pole „Stav pokynu“. | – |
+
+### Co jsem udělal navíc nebo jinak
+
+- **Interactive Brokers, kódy „Ca“ a „Co“.** Revize uvádí mezi věcmi, které nešly zkontrolovat, že zrušený obchod s kódem „Ca“ se počítá jako prodej. Řádek s kódem „Ca“ (zrušený) nebo „Co“ (opravený) se teď nepočítá a je mezi nerozpoznanými s vysvětlením. Význam kódů mám jen z výsledků vyhledávače, příručka IBKR se odsud neotevřela. Jak přesně výpis zrušení zapisuje, doložené nemám.
+- **Pořadí v průvodci na mobilu jsem neměnil.** Revize u R-34 poznamenává, že volba „co slovo znamená“ je až pod všemi poli pro sloupce. Přesun by změnil stavbu průvodce, patří to k rozhodnutí o délce stránek (R-20).
+- **Kurz po konci dat se nezahazuje.** Revize navrhovala „napsat to“, nástroj to píše. Druhá možnost by byla takový obchod vůbec nepřepočítat; zvolil jsem přibližný výsledek s viditelným upozorněním.
+
+### Změněná očekávání v dřívějších testech
+
+Žádný dřívější test se nevypnul, nesmazal ani se mu nezměnilo očekávání. Změnila se jen pomocná funkce `nahraj` v `test/e2e/vypisy.test.js`: po nahrání čeká i na oznámení „čeká na určení sloupců“, které u souboru v průvodci nahradilo slovo „Načteno“ (R-35).
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1 015 z 1 015, před opravami jich bylo 993 |
+| `npm run build` (s adresou `/ceske-kalkulacky/`) | v pořádku, 32 souborů |
+| Testy v prohlížeči | 239 z 239, před opravami jich bylo 231 |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, ukázka bez JavaScriptu | 31 stránek bez chyby |
+| Lighthouse, obě stránky | výkon 99, přístupnost 100, doporučené postupy 100, SEO 100 |
+| Vstupy J, K, M, N a tři další (pence, kusy, částečné provedení) přehrané skriptem mimo repozitář | výsledky sedí s ručním výpočtem v testech |
+| Průvodce se stavem pokynu a stav „Neúplné“ na šířce 375 px | prohlédnuto na snímcích, stránka nepřetéká |
+
+Nekontrolovalo se: skutečné výpisy (žádné nemám), běh automatu na kurzy na GitHubu a to, jak které burzy zrušené pokyny ve výpisu opravdu zapisují.
+
+### Na co se zaměřit v kole 4
+
+- **Slova pro stav pokynu** jsem sestavil sám (`STAV_PLATI`, `STAV_NEPLATI` ve `formaty.js`). Stav „closed“ beru jako provedený, „open“, „new“ a „pending“ jako neprovedený. Řádek s prázdným stavem se počítá.
+- **Sloupec se stavem, který si člověk v průvodci sám odebere,** už nástroj nehlídá. Je to jeho výslovná volba.
+- **Měna k částce:** pravidlo stojí na názvech sloupců. Výpis, kde se sloupec s měnou jmenuje po něčem jiném, než čemu patří, průvodce nepozná.
+- **Víc sloupců s poplatkem:** počítá se jen s jedním, na ostatní průvodce upozorní. Zisk pak vyjde o ně vyšší, tedy opatrněji.
+- **Velikonoce** v seznamu svátků pro kurzy nejsou. Na Velký pátek a Velikonoční pondělí po konci dat se může ukázat upozornění na přibližný kurz zbytečně.
+- **Automat na kurzy** otevírá pull request stejně jako automaty pro inflaci a ceny elektřiny. Každý takový návrh musí David sloučit, jinak kurzy na webu zastarají.
