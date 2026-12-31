@@ -78,13 +78,16 @@ test('R-41: i po ruční volbě měny průvodce zkontroluje množství × cena (
   const prvni = pruvodce(VSTUP_P, CP, (m) => { m.sloupce.mena = 'Currency'; });
   assert.match(prvni.chyby, /Částka ve sloupci „Total“ nevychází jako množství × cena\..*v měně USD/);
   assert.match(holy(prvni.html), /10 × 200 = 2 000, ale částka je 48 000.*Na stejném řádku je i CZK \(sloupec „Currency \(2\)“\)/);
-  const druhy = pruvodce(VSTUP_P, CP, (m, t) => { m.sloupce.mena = 'Currency (2)'; m.menaPotvrzena = otazkaNaMenu(t, m).klic; });
+  // Od R-61 se po výběru druhého sloupce průvodce znovu neptá: cena v dolarech a částka v korunách se liší o kurz.
+  const druhy = pruvodce(VSTUP_P, CP, (m) => { m.sloupce.mena = 'Currency (2)'; });
   // prodej za 62 000 Kč se vejde do limitu 100 000 Kč (s dolary vycházela daň 19 705 Kč)
   assert.deepEqual([druhy.chyby, druhy.dan], ['', 0]);
 });
 
 test('R-41: potvrzení platí jen pro měnu, u které vzniklo', () => {
-  const p = pruvodce(VSTUP_P, CP, (m, t) => { m.sloupce.mena = 'Currency (2)'; m.menaPotvrzena = otazkaNaMenu(t, m).klic; m.sloupce.mena = 'Currency'; });
+  // Druhá měna je tu euro: u podobného kurzu se průvodce ptá na oba sloupce (u korun se od R-61 ptá jen na ten špatný).
+  const vEurech = VSTUP_P.replace('48000,CZK', '1860,EUR').replace('62000,CZK', '2790,EUR');
+  const p = pruvodce(vEurech, CP, (m, t) => { m.sloupce.mena = 'Currency (2)'; m.menaPotvrzena = otazkaNaMenu(t, m).klic; m.sloupce.mena = 'Currency'; });
   assert.match(p.chyby, /v měně USD/);
 });
 

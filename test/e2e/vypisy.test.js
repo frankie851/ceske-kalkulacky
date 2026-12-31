@@ -665,14 +665,13 @@ test('R-36: měna částky: „Total Currency“ se navrhne sama, u dvou stejný
   await page.select('[data-map-pevne="druh"]', 'cenny-papir');
   assert.equal(await zamcene(page), true);
   assert.match(await text(page, '.vy-map-chyby'), /víc sloupců s měnou: „Currency“, „Currency \(2\)“/);
-  // R-41: v nabídce je vidět, jaká měna v kterém sloupci je, a i zvolenou měnu je potřeba potvrdit
+  // R-41: v nabídce je vidět, jaká měna v kterém sloupci je, a špatně zvolený sloupec neprojde
   assert.match(await page.$eval('[data-map-sloupec="mena"]', (e) => e.textContent), /Currency – USD.*Currency \(2\) – CZK/s);
   await page.select('[data-map-sloupec="mena"]', 'Currency');
   assert.equal(await zamcene(page), true);
   assert.match(await text(page, '[data-map="0"]'), /Na stejném řádku je i CZK \(sloupec „Currency \(2\)“\)/);
+  // R-60: u správného sloupce rozdíl odpovídá kurzu (48 000 ÷ 2 000 = 24), potvrzovat ho není potřeba
   await page.select('[data-map-sloupec="mena"]', 'Currency (2)');
-  assert.equal(await zamcene(page), true);
-  await page.select('[data-map-volba="menaPotvrzena"]', 'Total|Currency (2)|');
   assert.equal(await zamcene(page), false);
   await pouzijMapovani(page);
   assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 62 000 Kč/);
@@ -801,9 +800,12 @@ test('R-49: cizí obchody v menšině: průvodce se zeptá a po výběru korun p
 
 test('R-52 a R-53: neobvyklý název ceny se zkontroluje a u malého rozdílu koruny bez varování neprojdou', async () => {
   const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
-  await nahraj(page, soubor('cena-jinak.csv', 'Date,Type,Symbol,Quantity,Price per share,Currency,Total\n'
+  // „Fill price“ průvodce jako cenu za kus sám nepřiřadí, jen podle ní kontroluje měnu částky (R-63)
+  await nahraj(page, soubor('cena-jinak.csv', 'Date,Type,Symbol,Quantity,Fill price,Currency,Total\n'
     + '2025-01-05,Buy,CEZ,10,1000,CZK,10000\n2025-01-10,Buy,AAPL,10,200,USD,48000\n2026-03-05,Sell,CEZ,10,5000,CZK,50000\n2026-06-10,Sell,AAPL,10,300,USD,70000\n'));
   await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  assert.equal(await page.$eval('[data-map-sloupec="cenaZaKus"]', (e) => e.value), '');
+  assert.match(await text(page, '[data-map="0"]'), /10 × 200 = 2 000, ale částka je 48 000/);
   assert.equal(await zamcene(page), true);
   await page.select('[data-map-sloupec="mena"]', '');
   await page.select('[data-map-pevne="mena"]', 'CZK');
@@ -879,6 +881,49 @@ test('R-52 a R-59: cenu za kus nejde najít a měn je víc: průvodce se zeptá 
   // 50 000 + 70 000 Kč; s dolary místo korun by to bylo přes milion a půl
   assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 120 000 Kč\. Limit 100 000 Kč je překročený/);
   assert.equal(await pretek(page), 0);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-60 až R-62: dva sloupce s měnou, cena v pencích, kurz a cena v korunách: otázky dávají smysl a prodeje sedí', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  const nahrajAkcie = async (nazev, obsah) => { await nahraj(page, soubor(nazev, obsah)); await page.select('[data-map-pevne="druh"]', 'cenny-papir'); };
+  const prodano = async (castka) => {
+    await pouzijMapovani(page);
+    assert.match(await text(page, '[data-hc-limity]'), new RegExp(`Letos prodáno za ${castka} Kč`));
+    await page.click('[data-akce="odebrat-soubor"]');
+  };
+  // R-61, vstup P1: měna obchodu a měna platby; průvodce řekne, co zkontrolovat, a „Ano, je“ stačí
+  await nahrajAkcie('dve-meny.csv', 'Date,Type,Symbol,Quantity,Price,Currency,Total,Payment currency\n2025-01-05,Buy,CEZ,10,1000,CZK,10000,CZK\n2025-01-06,Buy,MSFT,100,200,USD,20000,CZK\n'
+    + '2026-03-02,Sell,CEZ,10,5000,CZK,50000,CZK\n2026-03-02,Sell,MSFT,100,250,USD,25000,CZK\n');
+  await page.select('[data-map-sloupec="mena"]', 'Payment currency');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /Když v USD, vyber u pole Měna protihodnoty sloupec „Currency“ a potvrď to u něj/);
+  assert.equal(await pretek(page), 0);
+  await page.select('[data-map-sloupec="mena"]', 'Currency');
+  assert.match(await text(page, '[data-map="0"]'), /V souboru jsou ale u toho řádku dvě měny: USD \(sloupec „Currency“\) a CZK \(sloupec „Payment currency“\)/);
+  assert.equal(await pretek(page), 0);
+  await page.select('[data-map-volba="menaPotvrzena"]', 'Total|Currency|');
+  await prodano('568 425'); // 50 000 + 25 000 USD × 20,737
+  // R-62, vstup PC: cena v pencích pod názvem „Price (GBX)“, částka v librách
+  await nahrajAkcie('pence.csv', 'Date,Type,Symbol,Quantity,Price (GBX),Currency,Total\n2025-01-05,Buy,CEZ,10,1000,CZK,10000\n2025-02-01,Buy,VOD,10000,80,GBX,8000\n'
+    + '2026-03-05,Sell,CEZ,10,5000,CZK,50000\n2026-06-10,Sell,VOD,10000,100,GBX,10000\n');
+  assert.equal(await zamcene(page), false);
+  assert.match(await text(page, '[data-map="0"]'), /částka už je v GBP, tu nedělíme/);
+  await prodano('330 590'); // 50 000 + 10 000 GBP × 28,059
+  // R-60, vstup R1: jediný sloupec s číslem navíc je kurz; otázka je bez nesmyslného „10 × 1“
+  const bezCeny = (nazev, h) => `Date,Type,Symbol,Quantity,Currency,Total,${nazev}\n2025-01-05,Buy,CEZ,10,CZK,10000,${h[0]}\n2025-01-06,Buy,MSFT,100,USD,20000,${h[1]}\n2026-03-02,Sell,CEZ,10,CZK,50000,${h[2]}\n2026-03-02,Sell,MSFT,100,USD,25000,${h[3]}\n`;
+  await nahrajAkcie('kurz.csv', bezCeny('Rate', [1, 24.137, 1, 20.737]));
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /nenašli cenu za kus/);
+  assert.doesNotMatch(await text(page, '[data-map="0"]'), /10 × 1 =/);
+  assert.equal(await pretek(page), 0);
+  await page.$eval('[data-map-volba="menaPotvrzena"]', (e) => { e.value = e.options[1].value; e.dispatchEvent(new Event('change', { bubbles: true })); });
+  await prodano('568 425'); // 50 000 + 25 000 USD × 20,737
+  // R-60, vstup R4: cena přepočtená na koruny, částka v dolarech
+  await nahrajAkcie('cena-v-korunach.csv', bezCeny('Price in CZK', [1000, 4827.4, 5000, 5184.25]));
+  assert.equal(await zamcene(page), false);
+  await prodano('568 425'); // 50 000 + 25 000 USD × 20,737
   assert.deepEqual(chyby, []);
   await page.close();
 });

@@ -26,6 +26,8 @@ Střední nálezy R-54 až R-57 (zbytečné otázky na měnu, menšina nesedíc�
 
 Nezávislá kontrola oprav R-52 a R-53 (31. 12. 2026) skončila verdiktem **Pustit po opravách**. Otevřený je vysoký nález R-59 (cena za kus s názvem jako „Price excl. fees“ nebo „Cena bez poplatku“ se nezkontroluje a daň může vyjít špatně bez upozornění), střední R-60 až R-63 a nízký R-64. Tichý špatný výsledek z R-59 je od téhož dne pryč: když měnu částky není čím ověřit, průvodce se zeptá (oddíl „Pojistka k R-52 a R-59“). Příčina R-59 (cena s takovým názvem se nepozná) a R-60 až R-64 zůstávají.
 
+Střední nálezy R-60 až R-63 (kurz nebo cena v korunách brané jako cena za kus, dva sloupce s měnou, pence u nepřiřazené ceny, slabé testy) jsou od 31. 12. 2026 opravené, viz „Stav oprav R-60 až R-63“. Přitom se našly a opravily dvě starší tiché chyby: cena i částka v korunách u obchodu s měnou USD a sloupec „Settlement currency“, který průvodce vybral sám. Tuhle opravu zatím nikdo nezávisle nezkontroloval. Otevřené zůstávají nízké R-20, R-46, R-47, R-48, R-51, R-58 a R-64 a příčina R-59.
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.

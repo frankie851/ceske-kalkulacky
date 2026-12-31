@@ -258,10 +258,18 @@ const NAZEV_CENY = /\b(price|cena|kurz|kurs|rate|preis|px|unit cost)\b|\b(per|za
 // Kurz měny, poplatek, limitní nebo tržní cena a částka celkem cena za kus nejsou.
 const NE_CENA = /\b(total|celk\w*|castk\w*|amount|value|hodnot\w*|fees?|poplat\w*|commission\w*|currency|men[auy]|ccy|exchange|fx|tax|vat|dph|dan|interest|urok\w*|smen\w*|devizo\w*|cnb|conversion|konverz\w*|stop|limit|trigger|target|market|current|aktualni|trzni|close|date|datum|time|cas)\b/;
 
+// Podle názvu to může být cena, ale taky kurz měny, cena z jiného dne nebo nákupní cena u prodeje.
+const NEJISTA_CENA = /\b(rate|kurz|kurs|last|posledni|open\w*|otevirac\w*|purchase|buy|nakupni|porizovaci|cost|change|zmena|prev\w*|predchozi|high|low|max\w*|min\w*|bid|ask|mid)\b/;
+
+/** Název sám neříká, že je ve sloupci cena, za kterou se obchod provedl. Rozhodnou až čísla (viz cenyKeKontrole). */
+export const jeNejistaCena = (nazev) => !NAZEV_CENY.test(klic(nazev)) || NEJISTA_CENA.test(klic(nazev));
+
+/** „Rate“, „Kurz“ a podobně: cena za kus, nebo kurz měny. */
+export const muzeBytKurz = (nazev) => /\b(rate|kurz|kurs)\b/.test(klic(nazev));
+
 /**
- * Sloupce, ve kterých může být cena za kus, i když je průvodce nepřiřadil: poznají se podle názvu. Když žádný název
- * neodpovídá, podle toho, že množství × hodnota vychází aspoň u dvou řádků jako částka. Slouží jen ke kontrole měny
- * částky: nic se z nich nepočítá, takže špatný tip stojí nanejvýš jednu otázku.
+ * Sloupce, ve kterých může být cena za kus, i když je průvodce nepřiřadil: nejdřív podle názvu, pak ty, kde množství ×
+ * hodnota vychází aspoň u dvou řádků jako částka. Slouží jen ke kontrole měny částky (viz cenyKeKontrole).
  */
 export function kandidatiCeny(hlavicka, radky, sloupce) {
   const pouzite = new Set(Object.values(sloupce));
@@ -270,12 +278,12 @@ export function kandidatiCeny(hlavicka, radky, sloupce) {
   const volne = hlavicka.map((nazev, i) => ({ nazev, i, k: klic(nazev) }))
     .filter(({ nazev, i, k }) => nazev && !pouzite.has(nazev) && !NE_CENA.test(k) && jsouCisla(bunkySloupce(radky, i), 0.5));
   const podleNazvu = volne.filter(({ k }) => NAZEV_CENY.test(k));
-  if (podleNazvu.length) return podleNazvu.map(({ nazev }) => nazev);
   const mnozstvi = cislaSloupce(radky, iMnozstvi);
   const castky = cislaSloupce(radky, iCastka);
   // Jeden kus nic nedokazuje: s ním se cena rovná jakékoli kopii částky.
-  return volne.filter(({ i }) => cislaSloupce(radky, i).filter((cena, r) => cena > 0 && castky[r] > 0 && Math.abs((mnozstvi[r] ?? 1) - 1) > TOLERANCE_SOUCINU
-    && Math.abs(castky[r] - mnozstvi[r] * cena) <= TOLERANCE_SOUCINU * castky[r]).length >= 2).map(({ nazev }) => nazev);
+  const podleCisel = volne.filter((s) => !podleNazvu.includes(s) && cislaSloupce(radky, s.i).filter((cena, r) => cena > 0 && castky[r] > 0 && Math.abs((mnozstvi[r] ?? 1) - 1) > TOLERANCE_SOUCINU
+    && Math.abs(castky[r] - mnozstvi[r] * cena) <= TOLERANCE_SOUCINU * castky[r]).length >= 2);
+  return [...podleNazvu, ...podleCisel].map(({ nazev }) => nazev);
 }
 
 /* ---------- Poplatek a jeho měna ---------- */
@@ -319,7 +327,8 @@ export function najdiMenuPoplatku(hlavicka, radky, poplatek, synonyma) {
 
 // Měny něčeho jiného než částky nebo ceny.
 const CIZI_MENA = /\b(fees?|poplat\w*|commissions?|aktiv\w*|asset|base|coin|result|vysled\w*|withholding|tax|dan|dane|duty|stamp|srazk\w*|balance|zustat\w*|profit|zisk\w*|pnl|rate|account|uctu|smeny)\b/;
-const MENA_CASTKY = /\b(total|celk\w*|castk\w*|protihodnot\w*|subtotal|amount|proceeds|hodnot\w*|value|gross|net|settle\w*)\b/;
+// „Settlement currency“ tu není: v měně vypořádání částka obchodu být může, ale nemusí. Když se liší od „Currency“, vybírá uživatel.
+const MENA_CASTKY = /\b(total|celk\w*|castk\w*|protihodnot\w*|subtotal|amount|proceeds|hodnot\w*|value|gross|net)\b/;
 const MENA_CENY = /\b(price|cen[ay]?|share|kus|unit|spot)\b/;
 
 /**

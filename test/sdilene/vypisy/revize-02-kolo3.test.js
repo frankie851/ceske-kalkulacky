@@ -201,8 +201,8 @@ test('R-36: když z názvu nejde poznat, která měna patří k částce, průvo
     assert.match(p.chyby, /víc sloupců s měnou: .* ten, ve kterém je měna částky „Total“/);
     assert.equal(p.v.transakce.length, 0);
   }
-  // dva sloupce se stejným názvem jdou v průvodci rozlišit a vybrat; volbu je potřeba potvrdit (R-41, kolo 4)
-  const dva = pruvodce(VSTUP_M.replace('Price Currency', 'Currency').replace('Total Currency', 'Currency'), CP, (m, t) => { m.sloupce.mena = 'Currency (2)'; m.menaPotvrzena = otazkaNaMenu(t, m).klic; });
+  // dva sloupce se stejným názvem jdou v průvodci rozlišit a vybrat; koruny u ceny v dolarech už není potřeba potvrzovat (R-61)
+  const dva = pruvodce(VSTUP_M.replace('Price Currency', 'Currency').replace('Total Currency', 'Currency'), CP, (m) => { m.sloupce.mena = 'Currency (2)'; });
   assert.deepEqual([dva.chyby, dva.dan], ['', 0]);
   assert.deepEqual(nactiTabulku('a,b,a,a (2),a,,\n1,2,3,4,5,6,7\n').hlavicka, ['a', 'b', 'a (3)', 'a (2)', 'a (4)', '', '']);
   // stejné měny v obou sloupcích otázku nepotřebují

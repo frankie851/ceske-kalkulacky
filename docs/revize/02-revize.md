@@ -1576,3 +1576,56 @@ Než svou opravu odeslala, opravily tytéž nálezy dvě jiné session (oddíly 
 **Co jsem při zkoušce viděl a neopravoval** (pravidlo z opravy R-54 a R-55, není to nový nález z kontroly): když cenu za kus průvodce nepřiřadil a má ji jen ke kontrole („Avg price“, „Px“, „Kurs“) a násobně nesedí jen prodeje, tlačítko zůstane odemčené a průvodce jen vypíše poznámku s čísly řádků. V náhodné zkoušce tak prošlo s poznámkou 75 z 6 000 souborů, u kterých byla část částek v korunách. Bez poznámky žádný.
 
 **Na co se zaměřit při kontrole:** jestli nová otázka nepadá u běžných výpisů zbytečně (hlavně krypto se směnami a výpisy bez ceny za kus); jestli je text otázky srozumitelný; R-59 až R-64 zůstávají otevřené s výjimkou tichého výsledku u R-59.
+
+## Stav oprav R-60 až R-63 (2026-12-31)
+
+Na Davidův pokyn „Opravit R-60 až R-63“ je opravila session, která dělala i opravy R-54 až R-57. **Tuhle opravu zatím nikdo nezávisle nezkontroloval.** Oddíly výše jsem neměnil. Skutečné výpisy nemám, všechna data jsou vymyšlená.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-60 | Opraveno, čeká na kontrolu | Sloupec, který průvodce jako cenu nepřiřadil, se nejdřív posoudí pro každou měnu zvlášť. Kurz měny („Rate“, „Kurz“, „Kurz USD/CZK“), změna ceny a cena z jiného dne už otázku s nesmyslným součinem nevyvolají a nepřebijí skutečnou cenu, ze které částka vychází. U ceny přepočtené na koruny („Price in CZK“, „Cena v Kč“) se čte měna z názvu: když se částka liší právě o kurz, průvodce se neptá. „Nejspíš CZK“ radí jen tam, kde se částka liší správným směrem. | Vstup R4 bez otázky 11 353 Kč; po volbě CZK se zeptá (dřív 0 Kč). Vstup R1: otázka zůstává, protože cena za kus v souboru není (pojistka k R-52), ale bez „10 × 1 = 10“; po „Ano, je“ 11 353 Kč. |
+| R-61 | Opraveno, čeká na kontrolu | Když částka vychází z ceny a řádek má v souboru dvě měny, text řekne jen to, co ze souboru plyne: částka je ve stejné měně jako cena za kus. Pak poradí, co vybrat, když je cena v jedné, a co, když je v druhé. Netvrdí už, která to nejspíš není. Když se druhý sloupec jmenuje „Price currency“, neptá se vůbec. | Vstup P1 u obou sloupců; po „Ano, je“ 11 353 Kč. |
+| R-62 | Opraveno, čeká na kontrolu | Pravidlo „množství × cena ÷ 100 = částka, takže částka už je v librách“ platí i pro cenu, kterou průvodce nepřiřadil („Price (GBX)“, „Price (pence)“, „Avg price“). U sloupce, který cenou být nemusí, jen při shodě do 5 %. Rozumí i měně GBP s cenou „Price (GBX)“. | Vstup PC bez otázky 11 975 Kč. Částka opravdu v pencích dává totéž. |
+| R-63 | Opraveno, čeká na kontrolu | Nový soubor `revize-02-kolo8.test.js` (15 testů): vstupy R1, R4, P1 a PC, názvy kurzu mimo seznam výjimek včetně samotného „Rate“, dva sloupce s měnou, pence a náhodné soubory. Vstup W hlídá `revize-02-bez-ceny.test.js`. Test v prohlížeči „neobvyklý název ceny“ teď zkouší „Fill price“ a přibyl test vstupů P1, PC, R1 a R4 na šířce 375 px. Daň u nich hlídají testy výpočtu, v prohlížeči se ověřuje součet prodejů, protože Hlídač roční daň neukazuje. | Na kódu před opravou padá 14 z 15. |
+
+**Oprava dřívějších tvrzení (R-63).** V oddílu „Stav oprav po nezávislé kontrole R-49“ neplatí obecně dvě věci: že se cena s neznámým názvem pozná podle čísel (R-59: slova na seznamu výjimek ji vyřadí) a že u správných souborů nepřibyla žádná otázka (R-60).
+
+**Kde jsem se odchýlil od doporučení.** U R-60 revize navrhla neptat se, když aspoň jeden sloupec sedí u všech měn. To by schovalo soubor s cenou v dolarech, cenou v korunách a částkou v korunách: sloupec „Price in CZK“ sedí všude, a přesto je částka v jiné měně, než říká „Currency“. Průvodce se tam proto ptá.
+
+**Dvě starší tiché chyby, které jsem při tom našel a opravil** (v žádném nálezu nebyly, vznikly dřív než tahle oprava):
+
+1. Cena „Price in CZK“ nebo „Cena v Kč“, částka taky v korunách, ale u obchodu měna USD. Bez otázky vyšlo 50 863 Kč místo 9 300 Kč. Teď se průvodce zeptá a poradí CZK.
+2. Vedle „Currency“ je „Settlement currency“ (nebo „Net currency“) s korunami a částka je v dolarech. Průvodce sloupec s korunami vybral sám a bez otázky vyšlo 0 Kč místo 11 353 Kč. Teď měnu vypořádání sám nevybírá a u „Net currency“ se zeptá.
+
+**Změněná očekávání v dřívějších testech** (žádný test se nevypnul ani nesmazal):
+
+- `revize-02-kolo4.test.js`, dva testy k R-41: po výběru správného sloupce s korunami už druhá otázka nepřijde, protože rozdíl odpovídá kurzu. Výsledná daň je stejná. Že potvrzení platí jen pro jednu měnu, teď hlídá varianta s eurem.
+- `revize-02-kolo3.test.js` a test v prohlížeči, oba k R-36: „Currency (2)“ s korunami nechce potvrzení, ze stejného důvodu. Špatně vybraný sloupec s dolary dál zamyká.
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1204 z 1204, nových 15 |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 263 z 263, nový je 1 a dva mají změněný vstup nebo očekávání (R-52 a R-53, R-36) |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, ukázka bez JavaScriptu | 33 stránek bez chyby |
+| Nová zkouška na 5 000 náhodných souborech, které jsem při ladění nepoužil (neobvyklé názvy ceny, kurz, cena z jiného dne, cena v korunách, druhý sloupec s měnou, pence) | Špatná měna bez otázky i bez poznámky: 340 → 6 souborů. Jen s poznámkou: 44 → 12. Správné soubory s neobvyklou cenou a dalším sloupcem navíc: zamčeno 800 → 250 z 1 282, tichá chyba 92 → 0. Ztracený řádek žádný |
+| Zkouška na 6 000 náhodných souborech z opravy R-54 až R-57 | Zbytečná otázka 1 742 → 762, s poznámkou 17 → 4, tichá chyba 0 → 0 |
+| Dřívější zkoušky na 6 000, 6 000 a 4 000 souborech | beze změny: žádná špatná částka, žádný ztracený řádek |
+| Rychlost průvodce, soubor s 20 000 řádky a čtyřmi sloupci s cenou | kontrola nastavení 1,5 → 2,5 s, načtení 0,8 → 2,1 s. U běžného výpisu (stovky řádků) to jsou setiny sekundy |
+| Nápovědy u P1 a u ceny v korunách na šířce 375 px | prohlédnuto na snímku, stránka nepřetéká |
+
+### Co zůstává otevřené
+
+- **Zbylých 6 tichých chyb** je jediný případ: krypto s jedinou cizí měnou, bez ceny za kus, a částka je přitom v korunách. Ze souboru to poznat nejde a ptát se u každého takového výpisu by obtěžovalo všechny ostatní. Je to vědomé rozhodnutí z pojistky k R-52.
+- **Jediný nesedící řádek** u ceny s neobvyklým názvem tlačítko nezamkne, průvodce jen vypíše poznámku s číslem řádku. U ceny, kterou přiřadil sám, zamkne.
+- **R-64** (drobné obchody v pencích s velkým poplatkem) a nízké R-20, R-46, R-47, R-48, R-51 a R-58: neopraveno, v pokynu nebyly.
+- **R-59:** tichý špatný výsledek je pryč, příčina (seznam slov, která cenu vyřadí) zůstává. „Price excl. fees“ se proto dál nepoužije a průvodce se zeptá.
+- Pravidlo pro kurz počítá s 12 až 42 korunami za dolar, euro, libru, frank a kanadský i australský dolar. U ostatních měn (zlotý, forint, jen) se cena v korunách pozná jen podle názvu sloupce nebo podle podobného násobku na víc řádcích, takže se průvodce může zeptat zbytečně.
+
+### Na co se zaměřit při příští kontrole
+
+- Vstupy R1, R4, P1 a PC a jejich kombinace s poplatkem, směnami a prázdnou částkou.
+- Jestli pravidlo pro cenu v korunách nepustí bez otázky částku, která je ve skutečnosti v jiné měně.
+- Dvě starší tiché chyby popsané výše: jestli nemají další podobu s jiným názvem sloupce.

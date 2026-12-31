@@ -331,6 +331,16 @@ function napovedaMeny(o, mena) {
       + 'Zkontroluj to na výpisu. Když je částka u všech řádků v jedné měně, vyber u pole Měna protihodnoty „V souboru není“ a pod tím tu měnu. Když v souboru cena za kus je, vyber ji výš u pole Cena za kus.';
   }
   const soucin = `Na řádku ${o.radek} je ${mnozstvi(o.mnozstvi)} × ${mnozstvi(o.cena)} = ${mnozstvi(o.mnozstvi * o.cena)}`;
+  const stem = dilciMena(o.spor?.mena) ? ` (÷ 100 = ${mnozstvi((o.mnozstvi * o.cena) / 100)})` : '';
+  if (o.spor?.vNazvu) {
+    return `${soucin}${stem} a částka je ${mnozstvi(o.castka)}. Cena je podle názvu sloupce „${esc(o.spor.nazev)}“ v ${esc(o.spor.kod)}, takže v ${esc(o.spor.kod)} je nejspíš i částka. `
+      + `Vyber u pole Měna protihodnoty „V souboru není“ a pod tím ${esc(o.spor.kod)}. „Ano, je“ vyber jen tehdy, když je ${mena} i cena.`;
+  }
+  if (o.spor?.zvoleny) {
+    // Dva sloupce s měnou: z čísel víme jen to, že částka je v měně ceny. Která to je, ví uživatel.
+    return `${soucin}${stem} a částka je ${mnozstvi(o.castka)}. Částka je tedy ve stejné měně jako cena za kus. V souboru jsou ale u toho řádku dvě měny: ${esc(o.meny[0])} (sloupec „${esc(o.spor.zvoleny)}“) a ${esc(o.spor.mena)} (sloupec „${esc(o.spor.nazev)}“). `
+      + `Podívej se na výpis, ve které z nich je cena za kus. Když v ${esc(o.meny[0])}, vyber „Ano, je“. Když v ${esc(o.spor.mena)}, vyber u pole Měna protihodnoty sloupec „${esc(o.spor.nazev)}“ a potvrď to u něj.`;
+  }
   if (o.spor) {
     return `${soucin} a částka je ${mnozstvi(o.castka)}, sloupec „${esc(o.spor.nazev)}“ u něj ale říká ${esc(o.spor.mena)}. Částka pak nejspíš není ${mena}. `
       + `Jestli je v ${esc(o.spor.kod)}, vyber u pole Měna protihodnoty sloupec „${esc(o.spor.nazev)}“.`;
@@ -348,7 +358,9 @@ function napovedaMeny(o, mena) {
       + `ale taky jiná měna s podobným kurzem. Zkontroluj na výpisu, v jaké měně částka opravdu je.${jine}${o.jine.length ? '' : ` Když je u všech řádků v jiné měně, ${jednaMena}`}`;
   }
   // Žádný jiný sloupec s měnou na výběr: částka bývá celá v měně účtu.
-  const rada = o.jine.length ? '' : ` Jestli je částka „${esc(o.sloupec)}“ u všech řádků ve stejné měně${o.sedi && o.vsechnyVelke ? ` (nejspíš ${esc(o.sedi)}, tam to vychází)` : ''}, ${jednaMena}`;
+  const nejspis = o.sedi && o.vsechnyVelke;
+  const rada = o.jine.length ? '' : ` Jestli je částka „${esc(o.sloupec)}“ u všech řádků ve stejné měně${nejspis ? ` (nejspíš ${esc(o.sedi)}, tam to vychází)` : ''}, ${jednaMena}`
+    + (nejspis ? '' : ` Když je v jiné měně jen cena za kus a částka je opravdu ${mena}, vyber „Ano, je“.`);
   return `${soucin}, ale částka je ${mnozstvi(o.castka)}. Cena za kus a částka bývají každá v jiné měně.${jine}${rada}`
     + (o.vsechnyVelke ? '' : ' Kde se liší jen o málo (třeba o poplatek), je částka nejspíš v měně ceny.') + stokrat;
 }
