@@ -1629,3 +1629,154 @@ Na Davidův pokyn „Opravit R-60 až R-63“ je opravila session, která dělal
 - Vstupy R1, R4, P1 a PC a jejich kombinace s poplatkem, směnami a prázdnou částkou.
 - Jestli pravidlo pro cenu v korunách nepustí bez otázky částku, která je ve skutečnosti v jiné měně.
 - Dvě starší tiché chyby popsané výše: jestli nemají další podobu s jiným názvem sloupce.
+
+## Kolo 6 (závěrečná kontrola před zveřejněním) – 2026-12-31
+Kontroloval: Claude v nové session, která na nástroji ani opravách nepracovala, effort high (přesný název modelu je v chatu) · Větev: `claude/wonderful-faraday-a3ye68` · Commit: `660c238`
+
+### Verdikt
+**Nepouštět**
+
+Opravy z posledních kol drží a všechny testy procházejí. Našel jsem ale dva soubory, jaké může mít běžný člověk, na kterých nástroj bez upozornění ukáže **daň 0 Kč, i když se platit má**: výpis, kde je nákup i prodej na jednom řádku (tak vypadají uzavřené pozice u XTB, prodeje z něj úplně zmizí), a obchodní historie Binance, kde je u čísel napsaná mince (poplatek v minci se vezme jako poplatek v eurech). Žádný z obou případů žádné dřívější kolo nezkoušelo; nejsou to chyby nových oprav.
+
+### Ověření oprav
+Vstupy W, R1, R4, P1, PC a po jednom ke každému z R-54 až R-57 jsem prošel v sestaveném webu na šířce 375 px, stránka nikde nepřetekla a v konzoli nic nebylo.
+
+| ID | Drží oprava? | Jak ověřeno |
+|---|---|---|
+| R-35 (zbytek) | Ano | Simulace s čekajícím souborem: věta „daň nejvýš“ se neukazuje, u úspory je „zatím“. |
+| R-44 (zbytek) | Ano | Dnes stejný stav zákona na všech třech stránkách, s JavaScriptem i bez. V kopii jsem přepnul stav na „schváleno“: 2 testy neprošly, takže by se web s rozpornými texty nenasadil. |
+| R-45 (zbytek) | Ano | „Provedeno = Ne“: řádek je mezi vynechanými a v průvodci je o tom poznámka. |
+| R-50 | Ano | „Cum Filled Qty“: průvodce se zeptá, po „Proběhl“ daň 60 000 Kč (nákup 2025 za 1 000 000, prodej 0,4 za 800 000). |
+| R-54 | Ano | Vstup O s opcí: bez otázky, 5 353 Kč, opce vypsaná mezi nerozpoznanými. |
+| R-55 | Ano | Vstup P: tlačítko zamčené, rada „oprav měnu v souboru“. Po opravě se ptá ještě jednou („Ano, je“) a vyjde 9 300 Kč. |
+| R-56 | Ano, s výhradou R-69 | Vstup E po volbě korun: řádky bez částky se nezapočítají a je řečeno proč. Výsledek dole ale píše 0 Kč bez zmínky, že dva řádky chybí. |
+| R-57 | Ano | Vstup F: rada „V souboru není“ a CZK vede na 9 300 Kč, nic se neztratí. |
+| Pojistka k R-52 a R-59 | U akcií ano, u krypta s jedinou cizí měnou ne | Vstup W: zamčeno, po radě 9 300 Kč. Krypto viz R-59 níže. |
+| R-60 | Ano | Vstup R4 bez otázky 11 353 Kč; vstup R1 se zeptá, „Ano, je“ dá 11 353 Kč. |
+| R-61 | Ano | Vstup P1: otázka už netvrdí, co neví, po „Ano, je“ 11 353 Kč, netočí se dokola. |
+| R-62 | Ano | Vstup PC: bez otázky 11 975 Kč, v průvodci je vysvětlení pencí. |
+| R-63 | Ano | Nové testy na kódu před opravou opravdu padají: 14 z 15, u pojistky 6 ze 7, u R-54 až R-57 19 z 24. |
+| Dvě starší tiché chyby z `660c238` | Ano | Zkusil jsem 9 názvů sloupce s cenou v korunách (pokaždé se zeptá) a 14 názvů druhého sloupce s měnou. Chyba v jiné podobě se neukázala. |
+
+**Spuštěné kontroly** (v kopii mimo repozitář): `npm ci`, `npm test` 1204 z 1204, `npm run build` 34 souborů, testy v prohlížeči 263 z 263, kontrola webu s vypsanými stránkami 33 stránek bez chyby. Změněná očekávání ve starších testech jsou oprávněná: počítaná daň v nich zůstala stejná nebo test nově čeká otázku, kterou nález žádal.
+
+**Soukromí a rozsah:** po nahrání souboru odešel jen požadavek na soubor s kurzy z téhož webu, žádná data, nic cizího a nic se neuložilo do prohlížeče. Proti hlavní větvi nepřibyla žádná závislost, heslo, klíč ani osobní údaj. Změny mimo oba nástroje ke kroku patří (odkazy, stav DAC8 na jednom místě, upozornění na MiCA ve Zdaním to?, automat na kurzy).
+
+**Zbytečné otázky:** 16 vymyšlených výpisů po vzoru známých burz a brokerů na `95ed3a9` a `660c238`. 13 se chová stejně. U 3 přibyla jedna otázka (výpisy bez ceny za kus), viz R-71. Jiný správný soubor se nově nezamkl.
+
+**Vlastní náhodná zkouška:** tři běhy po asi 7 800 různých souborech se známou pravdou. Špatná daň bez otázky i poznámky: vždy 35 až 37 souborů (asi 0,5 %), ve třech skupinách: krypto s jedinou cizí měnou a částkou v měně účtu (asi 22, z toho 4 až 8 se „zakázaným“ slovem v názvu ceny), podobné kurzy jako euro a dolar, kde vyjde jen malá odchylka (asi 10), a sloupec říká CZK, ale částka je v cizí měně (asi 5, velmi neobvyklé). Tvrzení, že zbývá jediný tichý případ, proto neplatí. Generátor nezkoušel rozložení z R-65 až R-68; ta jsem našel ručně.
+
+### Nálezy
+Počty: **2 kritické, 2 vysoké, 4 střední, 8 nízkých.** Vstupy ke kritickým a vysokým jsou pod tabulkou.
+
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-65 | **Kritická** | průvodce mapováním | **Nákup i prodej na jednom řádku: všechny prodeje zmizí.** Sloupec `Type = BUY` znamená směr pozice, průvodce ho čte jako nákup. Sloupce s uzavřením (čas, cena, hodnota prodeje) si nevšimne a na směr se nezeptá. Pravděpodobnost: **vysoká** u klientů XTB (v Česku rozšířený broker; podobu jeho exportu jsem složil z druhotných zdrojů, ne ze skutečného souboru). **Zdržet zveřejnění.** | Daň **0 Kč** a „Letos jsme v nahraných datech nenašli žádný prodej“, správně **11 091 Kč**. Nástroj navíc píše „Všechny řádky se podařilo přečíst“. | Když jsou v souboru sloupce o uzavření (Close time, Close price, Sale value, Date sold, Čas uzavření, Hodnota prodeje), soubor nenačíst a říct, že takové rozložení nástroj neumí. |
+| R-66 | **Kritická** | čtení čísel (`hodnoty.js`), poplatek | **Mince napsaná u čísla se zahodí.** Poplatek `20000SHIB` se vezme jako 20 000 eur. Jediná otázka (je poplatek v částce?) se dá odpovědět pravdivě a nic nenapoví. Pravděpodobnost: **střední**; týká se Binance a podobných výpisů. Velká chyba je u velmi levných mincí (SHIB, PEPE), u mince za 0,02 € je to v řádu stovek korun, u dražších zanedbatelné. **Zdržet zveřejnění.** | Daň **0 Kč** („zisk z nich 0 Kč“ i v DAC8 zrcadle), správně **18 851 Kč**. | Když je u čísla zkratka mince nebo měny, která není měnou řádku, použít ji (poplatek v nakoupené minci snižuje množství), nebo řádek nezapočítat a říct proč. |
+| R-67 | **Vysoká** | čtení čísel, všechny sloupce s částkou | **Měna napsaná v buňce se nečte ani neporovnává.** Když jsou v souboru `€` i `$` a žádný sloupec s měnou, uživatel musí vybrat jednu měnu pro celý soubor a druhá se tiše přepočte špatně. Když sloupec „Měna“ říká EUR, ale v buňce je „150 600 Kč“, věří se sloupci. Pravděpodobnost: **nižší** (výpisy se symboly v buňkách existují, míchání měn v jednom souboru je méně časté). **Opravit před zveřejněním**, je to stejná příčina jako R-66. | Vstup A: **40 244 Kč** místo **36 919 Kč**, po volbě CZK **0 Kč**. Vstup B: **51 012 Kč** místo **2 925 Kč**, bez otázky. | Totéž jako R-66: porovnat symbol nebo kód v buňce s vybranou měnou. |
+| R-68 | **Vysoká** | průvodce mapováním, typ transakce | **Štěpení akcií: nabízí se „Přeskočit (na daň nemá vliv)“ a žádné varování.** Na daň vliv má. Zadání žádá upozornit, že štěpení nástroj nepočítá; v nápovědě to je, u rozhodnutí ne. Ve výpisu úplně bez řádku o štěpení to nástroj nepozná vůbec. Pravděpodobnost: **střední** (Nvidia, Tesla, Apple, Amazon a Google akcie štěpily). **Opravit před zveřejněním**, stačí varování. | Vstup C: daň **0 Kč** místo **39 170 Kč**. | U slov split a štěpení nepsat „na daň nemá vliv“, ukázat varování u výsledku a přidat stejnou větu k nahrávání. |
+| R-69 | Střední | Hlídač (limit) a DAC8 zrcadlo (Výstup B) | **Nerozpoznaný řádek se ve výsledku neohlásí.** Kontrola v kroku 2 ho ukáže, ale výsledek dál tvrdí „Vejdeš se do ročního limitu“. Čekající soubor a chybějící ocenění přitom výhradu mají. Pravděpodobnost: **střední**. Doporučuji opravit zároveň, je to drobnost. | Prodej za 90 000 Kč a druhý za 500 000 Kč s datem `2.III.2026`: „Vejdeš se… osvobozené všechny“, správně je limit překročený a daň 82 500 Kč. | Když je aspoň jeden řádek nerozpoznaný, psát u výsledku „Bez N řádků“ a netvrdit „vejdeš se“. |
+| R-70 | Střední | `dan.js`, `prodeje.js` (roční úhrn) | **Přesně 100 000 Kč rozdělených mezi víc nákupů vyjde jako přes limit.** Každý kus se zaokrouhlí zvlášť a součet je 100 000,02. Pravděpodobnost: **velmi malá** (přesná částka), ale pak v 14 až 28 % případů. Může počkat. | 6 nákupů po 1 kuse, prodej 6 kusů za 100 000 Kč: daň **6 000 Kč** místo **0 Kč**. Test „přesně na limitu“ zkouší jen jeden nákup. | Porovnávat zaokrouhlený součet a přidat test s více nákupy. |
+| R-71 (nové po pojistce) | Střední | rada u otázky bez ceny za kus | **Rada neříká, kdy zvolit „Ano, je“.** U správného výpisu v dolarech i korunách nabízí jen jednu měnu pro celý soubor nebo sloupec s cenou. Pravděpodobnost: **střední**. Může počkat. | Řádky `…,Buy,AAPL,10,2000,USD` a `…,Buy,CEZ,10,10000,CZK` bez sloupce s cenou. | Doplnit „Když je částka opravdu v těchto měnách, zvol Ano, je.“ |
+| R-59 (trvá) | Střední (dřív Vysoká) | hledání ceny, pojistka k R-52 | **U krypta s jedinou cizí měnou zůstává tichá chyba**, a to nejen bez ceny za kus, ale i s cenou pod názvy z R-59 (zkusil jsem „Cena bez poplatku“, „Price excl. fees“, „Market price“, „Hodnota za kus“ a „Value per share“, všech pět tiše). Snižuji proto, že se musí sejít čtyři věci a u částky v korunách vyjde nápadně velké „prodáno za“. Pravděpodobnost: **malá**. Nezdržuje; obecná věta „zkontroluj, že Prodáno za odpovídá výpisu“ by pomohla. | 2 ETH koupené a prodané, „Měna“ EUR, částka v Kč 150 600 a 170 100: **51 012 Kč** místo **2 925 Kč**, „prodáno za 4 129 178 Kč“. | Porovnání čísel pustit i nad vyřazenými názvy. |
+| R-72 | Nízká | `loty.js`, typ Poplatek u akcií | Řádek s poplatkem, který má počet kusů, ty kusy odečte ze zásoby. Velmi neobvyklý zápis. | 10 ks z 2022, 10 ks z 2025, „Custody fee“ 10 ks, prodej 10 ks: **18 379 Kč** místo **0 Kč**. | U cenných papírů poplatkem kusy neodečítat. |
+| R-20 (trvá) | Nízká | obě stránky na mobilu | Stránky jsou velmi dlouhé. | 22 742 a 19 594 bodů při šířce 375. | Rozdělit do kroků. |
+| R-46 (trvá) | Nízká | spodní lišta na mobilu | Popisek se uřízne. | „Bez 1 souboru: do dalšího osvobození“: potřebuje 227 bodů, má 169. | Zkrátit. |
+| R-47 (trvá) | Nízká | průvodce, „Celkem měny“ | Předvybere „Měna ceny“, pak se správně zeptá. | Tlačítko zamčené. | Rozpoznat tvar „měny“. |
+| R-48 (trvá) | Nízká | průvodce | „Unstake“ a „Unstaking“ se navrhnou jako odměna. | Ověřeno spuštěním. | Nic nenavrhovat a zeptat se. |
+| R-51 (trvá) | Nízká | průvodce | Zbytečná otázka u sloupce „Cancel After“. | Ověřeno spuštěním. | Vyjmout „after“, „policy“, „fee“. |
+| R-58 (trvá) | Nízká | návrh typu | Otázka u „Buy - NETFLIX“, „OPEN BUY“ a podobných. Nic tichého. | Ověřeno spuštěním. | Hledat jen konkrétní záporná slova. |
+| R-64 (trvá) | Nízká | pence | Na drobné řádky se už zeptá, po „Ano, je“ ale dál vyjde o 32 Kč víc. | Vstup PD: 11 974 místo 11 942 Kč. | Viz dřívější návrh. |
+
+#### Vstupy k zopakování
+Data jsou vymyšlená. Ulož jako `.csv` a nahraj do Hlídače časového testu.
+
+**R-65.** V průvodci: Datum „Open time“, Protihodnota „Purchase value“, jedna měna CZK, cenné papíry. Žádná otázka. Správně: příjem 212 211, náklady 138 274, daň 11 091 Kč.
+
+```
+Position;Symbol;Type;Volume;Open time;Open price;Close time;Close price;Purchase value;Sale value;Commission;Gross P/L
+900001;AAPL.US;BUY;10;16.01.2025 16:00:00;200;13.03.2026 16:00:00;300;48274;62211;0;13937
+900002;CEZ.CZ;BUY;100;16.01.2025 10:00:00;900;13.03.2026 10:00:00;1500;90000;150000;0;60000
+```
+
+**R-66.** Aktivum „Pair“, Množství „Executed“, Protihodnota „Amount“, jedna měna EUR, kryptoaktiva, poplatek „Ne, poplatek se platil navíc“. Daň ukáže DAC8 zrcadlo.
+
+```
+Date(UTC),Pair,Side,Price,Executed,Amount,Fee
+2025-02-03 10:00:00,SHIBEUR,BUY,0.000015,20000000SHIB,300.00EUR,20000SHIB
+2026-03-02 10:00:00,SHIBEUR,SELL,0.000275,19980000SHIB,5494.50EUR,5.49EUR
+```
+
+**R-67, vstup A.** Kryptoaktiva, jedna měna EUR.
+
+```
+Symbol,Type,Quantity,Price,Value,Fees,Date
+BTC,Buy,0.5,"€40,000.00","€20,000.00",€0.00,"Jan 6, 2025, 10:00:00 AM"
+ETH,Buy,2,"$3,000.00","$6,000.00",$0.00,"Jan 6, 2025, 11:00:00 AM"
+BTC,Sell,0.5,"€60,000.00","€30,000.00",€0.00,"Mar 2, 2026, 10:00:00 AM"
+ETH,Sell,2,"$4,000.00","$8,000.00",$0.00,"Mar 2, 2026, 11:00:00 AM"
+```
+
+**R-67, vstup B.** Kryptoaktiva, jen potvrdit.
+
+```
+Datum,Typ,Kryptoměna,Množství,Měna,Celkem
+6.1.2025,Nákup,ETH,2,EUR,150 600 Kč
+2.3.2026,Prodej,ETH,2,EUR,170 100 Kč
+```
+
+**R-68, vstup C.** Cenné papíry, „Stock split“ → Přeskočit.
+
+```
+Date,Type,Symbol,Quantity,Price,Currency,Total
+2024-01-10,Buy,NVDA,100,500,USD,50000
+2024-06-10,Stock split,NVDA,900,,USD,0
+2026-03-02,Sell,NVDA,100,180,USD,18000
+```
+
+### Kontrolní příklady
+Očekávané částky jsem spočítal sám dřív, než jsem pustil nástroj.
+
+| Vstup | Můj výpočet | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| Limit: nákup za 60 000, prodej za 99 999 / 100 000 / 100 001 Kč | 0 / 0 / 6 000 Kč | 0 / 0 / 6 000 Kč | ano |
+| Časový test: BTC z 15. 3. 2023 za 500 000, prodej za 900 000 dne 14. / 15. / 16. 3. 2026 (i simulace u akcií) | 60 000 / 60 000 / 0 Kč | 60 000 / 60 000 / 0 Kč | ano |
+| ETH: 10 ks po 2 000 € a 10 ks po 3 000 €, prodej 10 ks po 3 500 €, denní kurz, od nejstaršího / průměr | 53 764 / 34 849 Kč | 53 764 / 34 849 Kč | ano |
+| AAPL 100 ks, nákup 200 a prodej 250 USD v roce 2025, denní / jednotný kurz | 5 349 / 16 380 Kč | 5 349 / 16 380 Kč | ano |
+| Akcie za 80 000 (v limitu) a krypto za 120 000 (nákup 100 000) | 3 000 Kč | 3 000 Kč | ano |
+| Dva nákupy ETH (2022 a 2025), prodej obou za 240 000 | 6 000 Kč | 6 000 Kč | ano |
+| Přesně 100 000 Kč ze 6 nákupů | 0 Kč | 6 000 Kč | **ne (R-70)** |
+| R-65 | 11 091 Kč | 0 Kč | **ne** |
+| R-66 | 18 851 Kč | 0 Kč | **ne** |
+| R-67 A / B | 36 919 / 2 925 Kč | 40 244 / 51 012 Kč | **ne** |
+| R-68 | 39 170 Kč | 0 Kč | **ne** |
+
+### Ověřená fakta
+| Pravidlo | Hodnota v nástroji | Hodnota ve zdroji | Zdroj | Sedí |
+|---|---|---|---|---|
+| Stav DAC8 | Sněmovna schválila 18. 12. 2026, Senát ne, zákon neplatí (ověřeno 25. 12.) | K 31. 12.: třetí čtení 18. 12., usnesení č. 418; žádný senátní krok; platné znění zákona o mezinárodní spolupráci o kryptu nic neobsahuje (přečtena část textu) | [psp.cz tisk 98](https://www.psp.cz/sqw/historie.sqw?o=10&t=98), [usnesení 418](https://www.psp.cz/sqw/text/orig2.sqw?idd=293341), [zakonyprolidi 164/2013](https://www.zakonyprolidi.cz/cs/2013-164) | ano |
+| Účinnost, první rok, lhůta | den po vyhlášení, rok 2026, do 30. 4. 2027 | totéž (výjimka od 2028 se netýká krypta) | [vládní návrh, tisk 98/0](https://www.psp.cz/sqw/text/orig2.sqw?idd=267359) | ano |
+| Co burza hlásí | roční úhrny podle druhu krypta | § 15zf odst. 1 písm. h) body 1 až 9 | tisk 98/0 | ano |
+| Roční limit | 100 000 Kč, zvlášť cenné papíry a krypto, bez elektronických peněžních tokenů | § 4 odst. 1 písm. t) a zj) | [586/1992, znění do 31. 12. 2026](https://www.zakonyprolidi.cz/cs/1992-586) | ano |
+| Časový test | déle než 3 roky | „přesáhne… dobu 3 let“, písm. u) a zk) | tamtéž | ano |
+| Strop 40 mil. Kč | jen krypto po časovém testu | § 4 odst. 3 | tamtéž | ano |
+| Sazby | 15 % a 23 % | § 16 odst. 1 | tamtéž | ano |
+| Hranice 23 % pro 2026 | 1 762 812 Kč | 36 × 48 967 Kč (NV 365/2025) | jen druhotné zdroje | ano |
+| Krypto a MiCA | osvobození jen pro krypto podle MiCA (nejasné) | totéž, stanovisko GFŘ „souhlas“ | [Koordinační výbor 04/26](https://financnisprava.gov.cz/assets/cs/prilohy/d-placeni-dani/Krypto-29_4_2026.pdf) | ano |
+| Denní kurzy | přiložený soubor | 10 zkoušených dnů se shoduje | [ČNB, roční soubory](https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/) | ano |
+| Jednotný kurz 2025 | USD 21,84, EUR 24,66, GBP 28,80 | totéž | GFŘ-D-75 podle [Sagit](https://www.sagit.cz/info/fz26003) (úřední text jsem neotevřel) | ano |
+| Stejný stav na DAC8 zrcadle, v „Co se mění 2027“ a v průvodci | – | shodné, s JavaScriptem i bez | sestavený web | ano |
+
+### Co se nepodařilo zkontrolovat
+- Žádný skutečný výpis. Rozložení XTB, Binance, Revolutu, Degira, Fio, Coinbase a dalších jsem složil z veřejných popisů a znalosti; přesné hlavičky se mi v úředních nápovědách ověřit nepodařilo.
+- Stránky Senátu požadavek odmítly, e-Sbírku jsem nečetl. Znění zákona po pozměňovacích návrzích jsem nečetl jako celek.
+- Znění zákona o daních z příjmů účinné od 1. 1. 2027 (simulace prodeje ho od zítřka použije).
+- Rychlost stránek (Lighthouse), jiné prohlížeče než Chromium, běh automatu na kurzy na GitHubu.
+
+### Co má David vyzkoušet sám
+1. Dokud nejsou opravené R-65 až R-68, nespoléhat na výsledek u exportu z XTB, Binance, se symboly měn v buňkách a u štěpených akcií.
+2. Po opravě nahrát vlastní výpis a porovnat „Letos prodáno za“ a počet prodejů s tím, co ukazuje broker nebo burza. Tohle odhalí většinu chyb tohoto druhu.
+3. Po sloučení spustit na GitHubu „Aktualizace kurzů ČNB“: kurzy na webu končí 23. 12. 2026, ČNB už má 31. 12.
+4. Po hlasování Senátu a vyhlášení zákona upravit stav DAC8 podle návodu ve „Stavu oprav po kole 5, druhá část“.
+
+O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
