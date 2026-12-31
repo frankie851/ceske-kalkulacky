@@ -318,7 +318,7 @@ function otazkaPoplatku(o, zvoleno, id) {
 
 /** Otázka, jestli je částka opravdu ve zvolené měně, s příkladem ze souboru (viz otazkaNaMenu). */
 function otazkaMeny(o, potvrzena, id) {
-  const mena = `v ${o.meny.length > 1 ? 'měnách' : 'měně'} ${o.meny.map(esc).join(' a ')}`;
+  const mena = `v ${o.meny.length > 1 ? 'měnách' : 'měně'} ${o.meny.map(esc).join(o.meny.length > 2 ? ', ' : ' a ')}`;
   return `<label class="vy-map-minus" for="${id}">Je částka ve sloupci „${esc(o.sloupec)}“ ${o.mensina ? `${naRadcich(o.radky).toLowerCase()} ` : ''}opravdu ${mena}?</label>`
     + vyber(id, 'data-map-volba="menaPotvrzena"', moznost('', 'Vyber, nebo změň měnu výš', potvrzena !== o.klic) + moznost(o.klic, 'Ano, je', potvrzena === o.klic), `${id}-hint`)
     + `<span class="hint" id="${id}-hint">${napovedaMeny(o, mena)}</span>`;
@@ -326,6 +326,10 @@ function otazkaMeny(o, potvrzena, id) {
 
 /** Proč se na měnu ptáme a co s tím. Na koruny navádí jen tam, kde se čísla liší tak, že to poplatek být nemůže. */
 function napovedaMeny(o, mena) {
+  if (o.bezCeny) {
+    return `V souboru jsme nenašli cenu za kus, podle které by to šlo ověřit. Některé výpisy mají ve sloupci „${esc(o.bezCeny.sloupec)}“ měnu, ve které se obchodovalo, ale částku celkem v měně účtu (třeba v korunách). `
+      + 'Zkontroluj to na výpisu. Když je částka u všech řádků v jedné měně, vyber u pole Měna protihodnoty „V souboru není“ a pod tím tu měnu. Když v souboru cena za kus je, vyber ji výš u pole Cena za kus.';
+  }
   const soucin = `Na řádku ${o.radek} je ${mnozstvi(o.mnozstvi)} × ${mnozstvi(o.cena)} = ${mnozstvi(o.mnozstvi * o.cena)}`;
   if (o.spor) {
     return `${soucin} a částka je ${mnozstvi(o.castka)}, sloupec „${esc(o.spor.nazev)}“ u něj ale říká ${esc(o.spor.mena)}. Částka pak nejspíš není ${mena}. `

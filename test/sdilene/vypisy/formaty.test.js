@@ -201,8 +201,11 @@ test('číslo „45,000“ bez dalšího vodítka: průvodce neodhaduje a chce d
   assert.equal(navrh.desetinna, 'auto');
   assert.deepEqual(nejednoznacnaCisla(t, navrh), ['1,234', '45,000']);
   assert.match(chybyMapovani(navrh, t).join(' '), /„1,234“, „45,000“ jdou přečíst dvěma způsoby/);
-  // Po výběru desetinné značky chyba zmizí a čísla se čtou podle ní
-  assert.deepEqual(chybyMapovani({ ...navrh, desetinna: '.' }, t), []);
+  // Po výběru desetinné značky chyba zmizí a čísla se čtou podle ní.
+  // Očekávání změněné kvůli R-52 a R-59: u cenných papírů v cizí měně bez ceny za kus se průvodce ještě zeptá na měnu částky.
+  const { otazkaNaMenu } = await import('../../../src/js/vypisy/formaty.js');
+  assert.match(chybyMapovani({ ...navrh, desetinna: '.' }, t).join(' '), /^Ve sloupci „Currency“ je měna USD a v souboru není cena za kus/);
+  assert.deepEqual(chybyMapovani({ ...navrh, desetinna: '.', menaPotvrzena: otazkaNaMenu(t, navrh).klic }, t), []);
   const us = nactiSoubor({ nazev: 'us.csv', text: 'Date,Type,Asset,Amount,Total,Currency\n2026-01-05,BUY,XYZ,"1,234","45,000",USD\n' }, { mapovani: { ...navrh, desetinna: '.' } });
   assert.deepEqual([us.transakce[0].mnozstvi, us.transakce[0].protihodnota], [1234, 45000]);
   const cz = nactiSoubor({ nazev: 'cz.csv', text: 'Date,Type,Asset,Amount,Total,Currency\n2026-01-05,BUY,XYZ,"1,234","45,000",USD\n' }, { mapovani: { ...navrh, desetinna: ',' } });

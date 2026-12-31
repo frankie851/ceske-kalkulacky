@@ -858,6 +858,31 @@ test('R-55 až R-57: menšina nesedících řádků zamkne načtení; po volbě 
   await page.close();
 });
 
+test('R-52 a R-59: cenu za kus nejde najít a měn je víc: průvodce se zeptá a s korunami je prodáno za 120 000 Kč (vstup W)', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('cena-bez-poplatku.csv', 'Date,Type,Symbol,Quantity,Price excl. fees,Currency,Total\n'
+    + '2025-01-05,Buy,CEZ,10,1000,CZK,10000\n2025-01-10,Buy,AAPL,10,200,USD,48000\n2026-03-05,Sell,CEZ,10,5000,CZK,50000\n2026-06-10,Sell,AAPL,10,300,USD,70000\n'));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  assert.equal(await zamcene(page), true);
+  const pruvodce = await text(page, '[data-map="0"]');
+  assert.match(pruvodce, /Je částka ve sloupci „Total“ opravdu v měnách CZK a USD\?/);
+  assert.match(pruvodce, /V souboru jsme nenašli cenu za kus, podle které by to šlo ověřit/);
+  assert.equal(await pretek(page), 0);
+  // „Ano, je“ tlačítko odemkne (kdo má částky opravdu v obou měnách, pokračuje jedním kliknutím)
+  await page.$eval('[data-map-volba="menaPotvrzena"]', (e) => { e.value = e.options[1].value; e.dispatchEvent(new Event('change', { bubbles: true })); });
+  assert.equal(await zamcene(page), false);
+  // rada z otázky: částka je u všech řádků v korunách
+  await page.select('[data-map-sloupec="mena"]', '');
+  await page.select('[data-map-pevne="mena"]', 'CZK');
+  assert.equal(await zamcene(page), false);
+  await pouzijMapovani(page);
+  // 50 000 + 70 000 Kč; s dolary místo korun by to bylo přes milion a půl
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 120 000 Kč\. Limit 100 000 Kč je překročený/);
+  assert.equal(await pretek(page), 0);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
 /* ---------- Mobil ---------- */
 
 test('375 px: stránky nepřetékají ani s nahranými daty, průvodcem mapováním a tabulkami', async () => {

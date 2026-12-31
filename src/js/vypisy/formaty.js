@@ -749,9 +749,12 @@ function podezreleRadky(tabulka, mapovani, { porovnane }) {
  * Posuzuje se každá měna zvlášť: v souboru s hromadou korunových obchodů a dvěma dolarovými by se jinak ztratilo, že
  * u těch dolarových je částka v korunách. Ptá se i tehdy, když zvolené měně odporuje jiný sloupec (viz rozporMeny)
  * nebo když se v jinak správné měně některé řádky liší násobně (viz podezreleRadky).
- * Cenu za kus, kterou průvodce nepřiřadil, hledá kandidatiCeny.
+ * Cenu za kus, kterou průvodce nepřiřadil, hledá kandidatiCeny. Když se žádná nenajde nebo u některé cizí měny nejde
+ * porovnat ani jeden řádek, není čím měnu částky ověřit a průvodce se zeptá taky (viz neovereneMeny).
  * @returns {null | { sloupec, mena, meny: string[], radky: number[], mensina: boolean, klic, radek, mnozstvi, cena, castka, jine: Array<{ nazev, mena }>,
- *   sedi: string|null, spor: null|{ nazev, mena, kod }, velke: boolean, vsechnyVelke: boolean, stokrat: boolean }}
+ *   sedi: string|null, spor: null|{ nazev, mena, kod }, velke: boolean, vsechnyVelke: boolean, stokrat: boolean,
+ *   bezCeny: null|{ sloupec: string, meny: string[] } }}
+ *   bezCeny = otázka bez příkladu: v souboru není cena za kus, podle které by šla měna částky ověřit (meny = které);
  *   příklad ze souboru; meny = všechny měny, u kterých částka nesedí; jine = jiné měny na stejném řádku;
  *   sedi = jediná další měna v souboru, u které částka sedí: částky jsou nejspíš všechny v ní;
  *   velke, vsechnyVelke = aspoň jeden, resp. každý nesedící řádek se liší násobně
@@ -766,9 +769,11 @@ export function otazkaNaMenu(tabulka, mapovani) {
   if (zvolena?.druh === 'presne' || zvolena?.druh === 'castka') return null;
   const spolecne = { sloupec: sloupce.protihodnota, klic: [sloupce.protihodnota, sloupce.mena ?? '', pevne.mena ?? ''].join('|') };
   const ceny = sloupce.cenaZaKus ? [sloupce.cenaZaKus] : kandidatiCeny(tabulka.hlavicka, tabulka.radky, sloupce);
+  const overene = new Set(); // měny, u kterých šel aspoň jeden řádek porovnat s množstvím × cena
   for (const cena of ceny) {
     const soucin = porovnejSoucin(tabulka, mapovani, cena);
     const { porovnane, meny: podleMeny } = soucin;
+    for (const x of porovnane) overene.add(kodMeny(x.mena) ?? x.mena);
     const { vetsina, mensina } = podezreleRadky(tabulka, mapovani, soucin);
     const rozpor = vetsina.length ? null : rozporMeny(tabulka, porovnane, mozne.filter((m) => m.nazev !== sloupce.mena));
     if (rozpor) {
@@ -789,7 +794,41 @@ export function otazkaNaMenu(tabulka, mapovani) {
       };
     }
   }
-  return null;
+  const neoverene = neovereneMeny(tabulka, mapovani, overene);
+  if (!neoverene.length) return null;
+  // Jiný klíč než u otázky s příkladem: odpověď na jednu neplatí pro druhou.
+  return {
+    ...spolecne, klic: `${spolecne.klic}|bez-ceny`, bezCeny: { sloupec: sloupce.mena, meny: neoverene }, meny: neoverene, radky: [], mensina: false, jine: [], sedi: null, spor: null,
+    velke: false, vsechnyVelke: false, stokrat: false,
+  };
+}
+
+/**
+ * Pojistka k otazkaNaMenu: běžné měny ze sloupce s měnou, u kterých není v souboru nic, čím by šlo ověřit, že je
+ * v nich i částka celkem. Výpis z účtu v korunách mívá u cizí akcie její měnu a částku celkem v korunách; bez ceny
+ * za kus to ze souboru nejde poznat a daň pak vyjde i dvacetkrát jinak. Ptáme se proto, když je měn víc, a u cenných
+ * papírů i u jediné cizí měny. Neptáme se u korun, u vzorové šablony (tam je sloupec „mena“ měna částky z definice),
+ * když je cena za kus přiřazená, a když uživatel zvolil jednu měnu pro celý soubor.
+ * @param {Set<string>} overene měny, u kterých šlo množství × cena s částkou porovnat
+ * @returns {string[]} měny, na které se zeptat (prázdné = neptat se)
+ */
+function neovereneMeny(tabulka, mapovani, overene) {
+  const { sloupce, pevne = {}, typy = {} } = mapovani;
+  if (!sloupce.mena || !sloupce.protihodnota || !sloupce.mnozstvi || sloupce.cenaZaKus || mapovani.jeSablona) return [];
+  const meny = new Map();
+  for (const r of pocitaneRadky(tabulka, mapovani)) {
+    const o = radekJakoObjekt(tabulka.hlavicka, r.bunky);
+    const typ = sloupce.typ ? typy[o[sloupce.typ]] : null;
+    if (typ && !jeSmer(typ) && typ !== 'smena') continue; // u dividendy nebo odměny se částka k ničemu nepoužije
+    if (sloupce.druh && o[sloupce.druh] && !prectiDruh(o[sloupce.druh])) continue;
+    const mena = String(o[sloupce.mena] ?? '').trim();
+    const kod = kodMeny(mena);
+    if (mena && jeFiat(kod) && String(o[sloupce.protihodnota] ?? '').trim()) meny.set(kod, mena);
+  }
+  const neoverene = [...meny].filter(([kod]) => !overene.has(kod));
+  if (!neoverene.some(([kod]) => kod !== 'CZK')) return [];
+  if (meny.size === 1 && pevne.druh === 'kryptoaktivum') return [];
+  return neoverene.map(([, mena]) => mena);
 }
 
 /** Cena za kus, kterou průvodce nepřiřadil: sloupec, podle kterého množství × cena nejčastěji vychází, i s porovnáním. */
@@ -931,7 +970,9 @@ export function chybyMapovani(mapovani, tabulka = null) {
   }
   const mena = tabulka ? otazkaNaMenu(tabulka, mapovani) : null;
   if (mena && mapovani.menaPotvrzena !== mena.klic) {
-    chyby.push(mena.spor
+    chyby.push(mena.bezCeny
+      ? `Ve sloupci „${mena.bezCeny.sloupec}“ je ${mena.meny.length > 1 ? `víc měn (${mena.meny.join(', ')})` : `měna ${mena.meny[0]}`} a v souboru není cena za kus, podle které by šlo ověřit, že je v ${mena.meny.length > 1 ? 'nich' : 'ní'} i částka „${mena.sloupec}“. Potvrď to u pole Měna protihodnoty.`
+      : mena.spor
       ? `Částka ve sloupci „${mena.sloupec}“ vypadá, že není v měně ${mena.meny.join(', ')}. Ověř u pole Měna protihodnoty.`
       : `Částka ve sloupci „${mena.sloupec}“ ${mena.mensina ? `${naRadcich(mena.radky).toLowerCase()} ` : ''}nevychází jako množství × cena. Ověř u pole Měna protihodnoty, jestli je opravdu v měně ${mena.meny.join(', ')}.`);
   }

@@ -74,11 +74,18 @@ test('R-52: kontrola běží, i když uživatel cenu za kus zruší', () => {
   assert.match(p.chyby, /v měně USD/);
 });
 
-test('R-52: kurz, limitní nebo tržní cena a částka bez ceny otázku nevyvolají', () => {
+// Očekávání změněné kvůli R-59: dřív tu bylo „žádná otázka“. Soubor má dvě měny a nic, čím by šla měna částky
+// ověřit, takže se průvodce zeptá (pojistka neovereneMeny). Že se kurz nebo limitní cena nebere jako cena za kus
+// (to by byla otázka s příkladem „10 × 24,3“), test hlídá dál.
+test('R-52: kurz, limitní nebo tržní cena se jako cena za kus neberou; se dvěma měnami se průvodce zeptá bez příkladu', () => {
   for (const nazev of ['Exchange rate', 'Kurz ČNB', 'Stop price', 'Limit price', 'Market price', 'Fee rate', 'Balance', 'Kurz měny', 'Tax rate']) {
     const text = radkySouboru(`Date,Type,Symbol,Quantity,${nazev},Currency,Total`,
       '2025-01-05,Buy,CEZ,10,24.3,CZK,10000', '2025-01-10,Buy,AAPL,10,24.3,USD,2000', '2026-03-05,Sell,CEZ,10,20.7,CZK,50000', '2026-06-10,Sell,AAPL,10,21,USD,3000');
-    assert.equal(pruvodce(text).otazka, null, nazev);
+    const { otazka } = pruvodce(text);
+    assert.deepEqual([otazka.bezCeny, otazka.radek], [{ sloupec: 'Currency', meny: ['CZK', 'USD'] }, undefined], nazev);
+    assert.equal(pruvodce(text, potvrd()).chyby, '', nazev);
+    // celé v korunách: není co ověřovat
+    assert.equal(pruvodce(text.replace(/USD/g, 'CZK')).otazka, null, nazev);
   }
 });
 

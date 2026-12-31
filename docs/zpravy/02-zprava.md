@@ -24,7 +24,7 @@ Nezávislá kontrola opravy R-49 (31. 12. 2026) skončila verdiktem **Pustit po 
 
 Střední nálezy R-54 až R-57 (zbytečné otázky na měnu, menšina nesedících řádků, prázdná částka, provedené množství u cizích obchodů) jsou od 31. 12. 2026 opravené taky, viz „Stav oprav R-54 až R-57“. Ani tuhle opravu zatím nikdo nezávisle nezkontroloval. Nízké R-20, R-46, R-47, R-48, R-51 a R-58 zůstávají otevřené.
 
-Nezávislá kontrola oprav R-52 a R-53 (31. 12. 2026) skončila verdiktem **Pustit po opravách**. Otevřený je vysoký nález R-59 (cena za kus s názvem jako „Price excl. fees“ nebo „Cena bez poplatku“ se nezkontroluje a daň může vyjít špatně bez upozornění), střední R-60 až R-63 a nízký R-64.
+Nezávislá kontrola oprav R-52 a R-53 (31. 12. 2026) skončila verdiktem **Pustit po opravách**. Otevřený je vysoký nález R-59 (cena za kus s názvem jako „Price excl. fees“ nebo „Cena bez poplatku“ se nezkontroluje a daň může vyjít špatně bez upozornění), střední R-60 až R-63 a nízký R-64. Tichý špatný výsledek z R-59 je od téhož dne pryč: když měnu částky není čím ověřit, průvodce se zeptá (oddíl „Pojistka k R-52 a R-59“). Příčina R-59 (cena s takovým názvem se nepozná) a R-60 až R-64 zůstávají.
 
 ## Závěrečná zpráva
 

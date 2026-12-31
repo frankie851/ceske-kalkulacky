@@ -1542,3 +1542,37 @@ Nekontrolovalo se: skutečné výpisy (žádné nemám), rychlost stránek (Ligh
 - Vstupy N, O, P, E a F a soubory, které kombinují víc těchto situací najednou.
 - Jestli pravidla pro malé rozdíly (R-54) nepustí bez otázky částku v podobné měně.
 - Opravy R-50, R-45, R-35, R-44, R-52 a R-53, které taky zatím nikdo nezávisle neprošel.
+
+## Pojistka k R-52 a R-59: otázka, když měnu částky není čím ověřit (2026-12-31)
+
+Na Davidův pokyn „Opravit nálezy R-52 až R-57“ pracovala session, která stavěla krok 02 a opravovala kola 1 až 3. Žádnou z kontrol výše nedělala. **Tuhle změnu zatím nikdo nezávisle nezkontroloval.**
+
+Než svou opravu odeslala, opravily tytéž nálezy dvě jiné session (oddíly „Stav oprav po nezávislé kontrole R-49“ a „Stav oprav R-54 až R-57“). Platí jejich verze, moje se do repozitáře nedostala. Z mé opravy je tu jen jedna věc, kterou jejich verze neměla: druhá půlka doporučení u R-52 („pro jistotu: když je ve sloupci s měnou víc měn a cenu za kus nástroj nemá, zeptat se“). Právě ta chybějící pojistka je příčina tichého špatného výsledku v R-59.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-52 (zbytek) a R-59 | Tichý špatný výsledek odstraněn, příčina R-59 ne | Když se v souboru nenajde cena za kus (ani jen ke kontrole) nebo u některé cizí měny nejde porovnat ani jeden řádek, průvodce zamkne tlačítko a zeptá se, jestli je částka opravdu v měnách ze sloupce. Text vysvětlí, že některé výpisy mají u obchodu měnu akcie a částku celkem v měně účtu, a poradí, kde vybrat jednu měnu pro celý soubor nebo sloupec s cenou. Ptá se, když je měn víc, a u cenných papírů i u jediné cizí měny. Neptá se u korun, u krypta s jedinou měnou, u směny krypta za krypto, u sloupce „Total Currency“, u vzorové šablony, když je cena přiřazená a když uživatel zvolil jednu měnu pro celý soubor. Seznam slov z R-59 (`NE_CENA`) jsem neměnil: cena „Price excl. fees“ se dál nepozná jako cena, jen už neprojde bez otázky. | Vstup W: zamčeno (dřív odemčeno a 50 863 Kč), po radě 9 300 Kč. Všech 18 názvů z R-59 stejně. Vstup K: zamčeno, po radě 3 675 Kč. Soubor úplně bez sloupce s cenou: zamčeno, po radě 9 300 Kč. |
+| R-60 až R-64 | Neopraveno | V pokynu nebyly. Vstupy R1, R4, P1 a PC se chovají stejně jako před touhle změnou. | – |
+
+**Změněná očekávání v dřívějších testech** (žádný test se nevypnul ani nesmazal):
+
+- `formaty.test.js`, „číslo „45,000“ bez dalšího vodítka“: po výběru desetinné značky zbývá ještě otázka na měnu, protože soubor má dolary a žádnou cenu za kus.
+- `revize-02-kolo6.test.js`, „kurz, limitní nebo tržní cena…“: soubor má dvě měny a žádnou cenu, test čekal „žádná otázka“, teď čeká otázku bez příkladu. Že se kurz 24,3 nebere jako cena za kus, hlídá dál.
+
+**Výsledky kontrol:**
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` | 1189 z 1189, nových 7 (`revize-02-bez-ceny.test.js`). Na kódu před změnou jich 6 padá |
+| `PATH_PREFIX=/ceske-kalkulacky/ npm run build` | bez chyby, 34 souborů |
+| `npm run test:e2e` (celý web) | 262 z 262, nový je 1 (vstup W na šířce 375 px, stránka nepřetéká) |
+| `npm run kontrola` | 33 stránek bez chyby |
+| 1 200 náhodných souborů bez použitelné ceny, test je v repozitáři (poslední v `revize-02-bez-ceny.test.js`) | Když průvodce nezamkne, je každá částka ve správné měně |
+| 18 000 náhodných souborů mimo repozitář (tři začátky po 6 000; cena přiřazená, cena jen ke kontrole, soubor bez ceny) | Soubor bez sloupce s cenou a s částkou v jiné měně, než říká sloupec: bez otázky před změnou 276 z 737, po změně 0. Soubor s cenou a částkou v měně ceny: žádná nová otázka |
+| Rychlost stránek (Lighthouse) | neměřeno, měnil se jen kód průvodce |
+
+**Co to stojí.** Otázka přibude i u souboru, který je v pořádku: výpis ve víc měnách (nebo cenné papíry v jedné cizí měně) bez ceny za kus. Stojí jedno kliknutí na „Ano, je“. V náhodné zkoušce to byla zhruba polovina takových souborů. Jestli má pojistka zůstat i u jediné cizí měny, může rozhodnout David; u víc měn ji doporučila revize.
+
+**Co jsem při zkoušce viděl a neopravoval** (pravidlo z opravy R-54 a R-55, není to nový nález z kontroly): když cenu za kus průvodce nepřiřadil a má ji jen ke kontrole („Avg price“, „Px“, „Kurs“) a násobně nesedí jen prodeje, tlačítko zůstane odemčené a průvodce jen vypíše poznámku s čísly řádků. V náhodné zkoušce tak prošlo s poznámkou 75 z 6 000 souborů, u kterých byla část částek v korunách. Bez poznámky žádný.
+
+**Na co se zaměřit při kontrole:** jestli nová otázka nepadá u běžných výpisů zbytečně (hlavně krypto se směnami a výpisy bez ceny za kus); jestli je text otázky srozumitelný; R-59 až R-64 zůstávají otevřené s výjimkou tichého výsledku u R-59.
