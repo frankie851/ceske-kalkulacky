@@ -6,7 +6,7 @@ import { nactiSoubor, pripravMapovani, chybyMapovani, poznamkyMapovani, otazkaNa
 import { vychoziStav, spocitej } from '../../../src/js/vypisy/jadro.js';
 import { vyhodnotRok } from '../../../src/js/vypisy/dan.js';
 import { mapovaniHtml } from '../../../src/js/vypisy/vystup-import.js';
-import { DANE, VYPISY, kurzy } from './pomocnik.mjs';
+import { DANE, VYPISY, kurzy, potvrdOtazkuVzdy } from './pomocnik.mjs';
 
 const CP = 'cenny-papir';
 const KRYPTO = 'kryptoaktivum';
@@ -19,6 +19,7 @@ function pruvodce(text, { druh = CP, uprav = () => {} } = {}) {
   const { tabulka, navrh: m, uvod } = pripravMapovani(text);
   if (!m.sloupce.druh) m.pevne.druh = druh;
   uprav(m, tabulka);
+  potvrdOtazkuVzdy(m, tabulka); // obecné potvrzení u cizí měny, viz pomocnik.mjs
   const stav = vychoziStav();
   stav.soubory.push({ nazev: 'x.csv', vysledek: nactiSoubor({ nazev: 'x.csv', text }, { mapovani: m }) });
   const v = spocitej(stav, { kurzy, vypisy: VYPISY });

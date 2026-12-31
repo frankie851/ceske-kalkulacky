@@ -3,7 +3,7 @@
 import { kc, cislo, datum } from '../format.js';
 import { esc, kusy, mnozstvi, denCas, pocet, tvar, seznam, stitek, cekajiciSoubory } from './html.js';
 import { TYPY, MENY, KRYPTO_MENY, prectiMenu, dilciMena, jeFiat } from './transakce.js';
-import { POLE, chybyMapovani, otazkyNaZnamenko, otazkaNaSmer, otazkaNaPoplatek, otazkaNaMenu, poznamkyMapovani, naRadcich, prikladStorna, maIsin, nejednoznacnaCisla, nejednoznacnaData } from './formaty.js';
+import { POLE, chybyMapovani, otazkyNaZnamenko, otazkaNaSmer, otazkaNaPoplatek, otazkaNaMenuCastky, poznamkyMapovani, naRadcich, prikladStorna, maIsin, nejednoznacnaCisla, nejednoznacnaData } from './formaty.js';
 import { STAV_VYPLNENO } from './navrh-sloupcu.js';
 import { spocitej } from './jadro.js';
 import { vyhodnotRok, rokDne } from './dan.js';
@@ -319,13 +319,24 @@ function otazkaPoplatku(o, zvoleno, id) {
 /** Otázka, jestli je částka opravdu ve zvolené měně, s příkladem ze souboru (viz otazkaNaMenu). */
 function otazkaMeny(o, potvrzena, id) {
   const mena = `v ${o.meny.length > 1 ? 'měnách' : 'měně'} ${o.meny.map(esc).join(o.meny.length > 2 ? ', ' : ' a ')}`;
-  return `<label class="vy-map-minus" for="${id}">Je částka ve sloupci „${esc(o.sloupec)}“ ${o.mensina ? `${naRadcich(o.radky).toLowerCase()} ` : ''}opravdu ${mena}?</label>`
+  return `<label class="vy-map-minus" for="${id}">Je ${o.vzdy && o.bezCastky ? 'cena' : 'částka'} ve sloupci „${esc(o.sloupec)}“ ${o.mensina ? `${naRadcich(o.radky).toLowerCase()} ` : ''}opravdu ${mena}?</label>`
     + vyber(id, 'data-map-volba="menaPotvrzena"', moznost('', 'Vyber, nebo změň měnu výš', potvrzena !== o.klic) + moznost(o.klic, 'Ano, je', potvrzena === o.klic), `${id}-hint`)
     + `<span class="hint" id="${id}-hint">${napovedaMeny(o, mena)}</span>`;
 }
 
 /** Proč se na měnu ptáme a co s tím. Na koruny navádí jen tam, kde se čísla liší tak, že to poplatek být nemůže. */
 function napovedaMeny(o, mena) {
+  if (o.vzdy) {
+    // Otázka, která se u cizí měny klade vždy (viz potvrzeniMeny): řekne, co je v souboru vidět, a co s tím.
+    const jine = o.jine.length ? ` Na stejném řádku je i ${o.jine.map((m) => `${esc(m.mena)} (sloupec „${esc(m.nazev)}“)`).join(' a ')}.` : '';
+    const fakt = o.overeno
+      ? `Na řádku ${o.radek} je ${mnozstvi(o.mnozstvi)} × ${mnozstvi(o.cena)} = ${mnozstvi(o.mnozstvi * o.cena)} a částka je ${mnozstvi(o.castka)}, takže je nejspíš ve stejné měně jako cena za kus.`
+      : `Na řádku ${o.radek} je ${o.bezCastky ? 'cena' : 'částka'} ${mnozstvi(o.castka)} a sloupec „${esc(o.zdroj)}“ u ${o.bezCastky ? 'ní' : 'něj'} říká ${esc(o.mena) || 'prázdno'}.`;
+    const pence = o.meny.find((m) => dilciMena(m));
+    const kPencim = pence ? ` „${esc(pence)}“ je setina měny ${dilciMena(pence).kod}; jak s ní počítáme, je v poznámce pod nastavením.` : '';
+    return `${fakt}${jine}${kPencim} U výpisu s cizí měnou se ptáme vždy: některé výpisy mají u obchodu měnu akcie nebo ceny, ale částku v korunách z účtu. `
+      + 'Zkontroluj to na výpisu. Když to sedí, vyber „Ano, je“. Když je částka u všech řádků v jedné měně (třeba v korunách), vyber u pole Měna protihodnoty „V souboru není“ a pod tím tu měnu.';
+  }
   if (o.bezCeny) {
     return `V souboru jsme nenašli cenu za kus, podle které by to šlo ověřit. Některé výpisy mají ve sloupci „${esc(o.bezCeny.sloupec)}“ měnu, ve které se obchodovalo, ale částku celkem v měně účtu (třeba v korunách). `
       + 'Zkontroluj to na výpisu. Když je částka u všech řádků v jedné měně, vyber u pole Měna protihodnoty „V souboru není“ a pod tím tu měnu. Když v souboru cena za kus je, vyber ji výš u pole Cena za kus.';
@@ -403,7 +414,7 @@ export function mapovaniHtml(soubor, i) {
       + sloupce.map((s) => moznost(s, klic.startsWith('mena') ? sloupecSMenou(t, s) : s, n.sloupce[klic] === s)).join('') + bezTypu);
     const znamenko = klic === 'typ' && n.typZeZnamenka ? `<span class="hint">${Object.values(TYP_ZE_ZNAMENKA).find((v) => v.pole === n.typZeZnamenka).hint}</span>` : '';
     const poplatek = klic === 'poplatek' ? otazkaNaPoplatek(t, n) : null;
-    const mena = klic === 'mena' ? otazkaNaMenu(t, n) : null;
+    const mena = klic === 'mena' ? otazkaNaMenuCastky(t, n) : null;
     const dotaz = poplatek ? otazkaPoplatku(poplatek, n.poplatekVCastce, id('poplatek-v-castce')) : mena ? otazkaMeny(mena, n.menaPotvrzena, id('mena-potvrzena')) : '';
     let pevne = '';
     if (def.pevne && klic === 'druh') {

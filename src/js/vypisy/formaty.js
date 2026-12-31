@@ -210,7 +210,7 @@ export function navrhniMapovani(hlavicka, radky = []) {
     typZeZnamenka: null, // 'mnozstvi' | 'protihodnota': typ ve výpisu není, nákup a prodej se pozná podle znaménka
     typPotvrzen: null, // název sloupce s typem, u kterého uživatel potvrdil, že směr obchodu opravdu říká (viz otazkaNaSmer)
     poplatekVCastce: null, // 'ano' | 'ne': je poplatek už započítaný v protihodnotě (viz otazkaNaPoplatek)
-    menaPotvrzena: null, // klíč z otazkaNaMenu, když uživatel potvrdil, že je částka opravdu ve zvolené měně
+    menaPotvrzena: null, // klíč z otazkaNaMenuCastky, když uživatel potvrdil, že je částka opravdu ve zvolené měně
     znamenka: {}, // hodnota ze sloupce typu → co znamená minus: 'smer' | 'storno' (viz smisenaZnamenka)
     desetinna: odhadniDesetinnou(cisla) ?? 'auto',
     poradiData: (sloupce.datum && odhadniPoradiData(sloupec(sloupce.datum))) || 'auto',
@@ -994,6 +994,59 @@ function neovereneMeny(tabulka, mapovani, overene, sporne) {
   return neoverene.map(([, mena]) => mena);
 }
 
+/**
+ * Pravidlo „otázka vždy“ (rozhodnutí majitele z 31. 12. 2026). Když se měna částky bere ze sloupce, jehož název
+ * neříká, že k částce patří („Currency“, „Měna“, „Price currency“), a u obchodů je v souboru cizí měna, uživatel to
+ * musí potvrdit vždy: i když cena za kus s částkou vychází a i u krypta s jedinou měnou. Hádání sloupce s cenou tak
+ * může otázku jen zpřesnit, ne ji vypnout. Volá se, jen když otazkaNaMenu nic nenašla; odpověď má vlastní klíč.
+ * Neptá se u sloupce pojmenovaného podle částky („Total Currency“), u sloupce „mena“ naší šablony, když uživatel
+ * zvolil jednu měnu pro celý soubor (to je jeho výslovná odpověď) a u měn, které nejsou běžné (směna krypta za krypto).
+ * @returns {null | { vzdy: true, klic, sloupec, zdroj, meny: string[], radek, mena, castka, mnozstvi?, cena?,
+ *   overeno: boolean, bezCastky: boolean, jine: Array<{ nazev, mena }> }} overeno = na příkladu vychází množství × cena
+ *   jako částka; bezCastky = sloupec s částkou není, ptáme se na měnu ceny za kus
+ */
+export function potvrzeniMeny(tabulka, mapovani) {
+  const { sloupce, pevne = {}, typy = {} } = mapovani;
+  const sloupecCastky = sloupce.protihodnota ?? sloupce.cenaZaKus;
+  if (!sloupce.mena || !sloupecCastky) return null;
+  const mozne = kandidatiMeny(tabulka.hlavicka, tabulka.radky, sloupce);
+  const zvolena = mozne.find((m) => m.nazev === sloupce.mena);
+  if (zvolena?.druh === 'presne' || zvolena?.druh === 'castka') return null;
+  if (!sloupce.protihodnota && zvolena?.druh === 'cena') return null; // částka se počítá z ceny a tohle je měna ceny
+  if (mapovani.jeSablona && klic(sloupce.mena) === 'mena') return null;
+  const cizi = (text) => { const kod = kodMeny(text); return Boolean(text) && jeFiat(kod) && kod !== 'CZK'; };
+  const ostatni = mozne.filter((m) => m.nazev !== sloupce.mena);
+  const znacka = znackySloupcu(tabulka, mapovani)[sloupce.protihodnota ? 'protihodnota' : 'cenaZaKus'];
+  const radky = [];
+  for (const r of pocitaneRadky(tabulka, mapovani)) {
+    const o = radekJakoObjekt(tabulka.hlavicka, r.bunky);
+    const typ = sloupce.typ ? typy[o[sloupce.typ]] : null;
+    if (typ && !jeSmer(typ) && typ !== 'smena') continue; // u dividendy nebo odměny se částka k ničemu nepoužije
+    if (sloupce.druh && o[sloupce.druh] && !prectiDruh(o[sloupce.druh])) continue;
+    if (!String(o[sloupecCastky] ?? '').trim()) continue;
+    const mena = String(o[sloupce.mena] ?? '').trim();
+    const jine = ostatni.map((m) => ({ nazev: m.nazev, mena: String(r.bunky[m.i] ?? '').trim() })).filter((m) => m.mena && m.mena !== mena);
+    if (cizi(mena) || jine.some((m) => cizi(m.mena))) radky.push({ radek: r.cislo, mena, jine, castka: Math.abs(prectiCislo(o[sloupecCastky], { desetinna: znacka }) ?? 0), vlastni: cizi(mena) });
+  }
+  if (!radky.length) return null;
+  const vlastni = radky.filter((x) => x.vlastni);
+  const meny = [...new Set((vlastni.length ? vlastni : radky).map((x) => x.mena).filter(Boolean))];
+  // Příklad: nejlépe řádek, na kterém jde měnu ukázat na přiřazené ceně za kus.
+  const cisla = new Set((vlastni.length ? vlastni : radky).map((x) => x.radek));
+  // Jen řádek, kde to vychází přímo: u pencí a u ceny v jiné měně by věta „částka je v měně ceny“ neplatila.
+  const primo = (x) => cisla.has(x.radek) && !dilciMena(x.mena) && Math.abs(x.castka - x.mnozstvi * x.cena) <= TOLERANCE_SOUCINU * x.mnozstvi * x.cena;
+  const overeny = sloupce.protihodnota && sloupce.cenaZaKus ? porovnejSoucin(tabulka, mapovani).porovnane.find(primo) : null;
+  const priklad = radky.find((x) => x.radek === overeny?.radek) ?? vlastni[0] ?? radky[0];
+  return {
+    vzdy: true, klic: [sloupecCastky, sloupce.mena, pevne.mena ?? '', 'vzdy'].join('|'), sloupec: sloupecCastky, zdroj: sloupce.mena, meny, bezCastky: !sloupce.protihodnota,
+    radek: priklad.radek, mena: priklad.mena, castka: priklad.castka, jine: priklad.jine,
+    overeno: Boolean(overeny), ...(overeny && { mnozstvi: overeny.mnozstvi, cena: overeny.cena }),
+  };
+}
+
+/** Otázka na měnu částky, kterou musí uživatel potvrdit: podložená čísly ze souboru (otazkaNaMenu), jinak ta, která se klade vždy. */
+export const otazkaNaMenuCastky = (tabulka, mapovani) => otazkaNaMenu(tabulka, mapovani) ?? potvrzeniMeny(tabulka, mapovani);
+
 /** Cena za kus, kterou průvodce nepřiřadil: sloupec, podle kterého množství × cena nejčastěji vychází, i s porovnáním. */
 function odhadCeny(tabulka, mapovani) {
   return cenyKeKontrole(tabulka, mapovani).ceny.map(({ sloupec, soucin }) => ({ sloupec, ...soucin }))
@@ -1131,9 +1184,11 @@ export function chybyMapovani(mapovani, tabulka = null) {
       ? `V souboru je víc sloupců s měnou: ${mozne.map((m) => `„${m.nazev}“`).join(', ')}. Vyber u pole Měna protihodnoty ten, ve kterém je měna částky „${mapovani.sloupce.protihodnota ?? mapovani.sloupce.cenaZaKus}“.`
       : 'Vyber sloupec s měnou protihodnoty, nebo jednu měnu pro celý soubor.');
   }
-  const mena = tabulka ? otazkaNaMenu(tabulka, mapovani) : null;
+  const mena = tabulka ? otazkaNaMenuCastky(tabulka, mapovani) : null;
   if (mena && mapovani.menaPotvrzena !== mena.klic) {
-    chyby.push(mena.bezCeny
+    chyby.push(mena.vzdy
+      ? `Potvrď u pole Měna protihodnoty, že je ${mena.sloupec === mapovani.sloupce.protihodnota ? 'částka' : 'cena'} ve sloupci „${mena.sloupec}“ opravdu v měně ${mena.meny.join(', ')}. U výpisu s cizí měnou se ptáme vždy.`
+      : mena.bezCeny
       ? `Ve sloupci „${mena.bezCeny.sloupec}“ je ${mena.meny.length > 1 ? `víc měn (${mena.meny.join(', ')})` : `měna ${mena.meny[0]}`} a v souboru není cena za kus, podle které by šlo ověřit, že je v ${mena.meny.length > 1 ? 'nich' : 'ní'} i částka „${mena.sloupec}“. Potvrď to u pole Měna protihodnoty.`
       : mena.spor?.zvoleny && !mena.spor.vNazvu
       ? `V souboru jsou u stejných řádků dvě měny (${mena.meny.join(', ')} a ${mena.spor.mena}). Ověř u pole Měna protihodnoty, ve které je částka „${mena.sloupec}“.`

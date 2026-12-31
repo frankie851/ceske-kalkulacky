@@ -10,7 +10,7 @@ import { vychoziStav, spocitej } from '../../../src/js/vypisy/jadro.js';
 import { vyhodnotRok } from '../../../src/js/vypisy/dan.js';
 import { mapovaniHtml } from '../../../src/js/vypisy/vystup-import.js';
 import { simulaceHtml } from '../../../src/nastroje/hlidac-casoveho-testu/vystup.js';
-import { H, DANE, VYPISY, kurzy, cti } from './pomocnik.mjs';
+import { H, DANE, VYPISY, kurzy, cti, potvrdOtazkuVzdy } from './pomocnik.mjs';
 
 const PRAVIDLA = JSON.parse(cti('src/nastroje/hlidac-casoveho-testu/rules.json'));
 const KRYPTO = 'kryptoaktivum';
@@ -28,6 +28,7 @@ function pruvodce(text, druh, uprav = () => {}) {
   const { tabulka, navrh: m, uvod } = pripravMapovani(text);
   m.pevne.druh = druh;
   uprav(m, tabulka);
+  potvrdOtazkuVzdy(m, tabulka); // obecné potvrzení u cizí měny, viz pomocnik.mjs
   const html = holy(mapovaniHtml({ nazev: 'x.csv', tabulka, navrh: m, uvod }, 0));
   return { tabulka, m, html, chyby: chybyMapovani(m, tabulka).join(' '), poznamky: poznamkyMapovani(m, tabulka).join(' '), ...spocti(['x.csv', text, m]) };
 }

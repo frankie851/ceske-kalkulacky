@@ -11,7 +11,7 @@ import { vyhodnotRok } from '../../../src/js/vypisy/dan.js';
 import { mapovaniHtml, kontrolaHtml } from '../../../src/js/vypisy/vystup-import.js';
 import { vetaCeka, listaCeka, varovaniCeka } from '../../../src/js/vypisy/html.js';
 import { sestavData } from '../../../tools/vypisy/aktualizuj-kurzy.mjs';
-import { H, DANE, VYPISY, kurzy, cti } from './pomocnik.mjs';
+import { H, DANE, VYPISY, kurzy, cti, potvrdOtazkuVzdy } from './pomocnik.mjs';
 
 const KRYPTO = 'kryptoaktivum';
 const CP = 'cenny-papir';
@@ -29,6 +29,7 @@ function pruvodce(text, druh, uprav = () => {}) {
   const { tabulka, navrh: m, uvod } = pripravMapovani(text);
   m.pevne.druh = druh;
   uprav(m, tabulka);
+  potvrdOtazkuVzdy(m, tabulka); // obecné potvrzení u cizí měny, viz pomocnik.mjs
   const html = mapovaniHtml({ nazev: 'x.csv', tabulka, navrh: m, uvod }, 0);
   return { tabulka, m, html, chyby: chybyMapovani(m, tabulka).join(' '), poznamky: poznamkyMapovani(m, tabulka).join(' '), ...spocti(['x.csv', text, m]) };
 }

@@ -460,6 +460,8 @@ test('R-15: spodní lišta říká „ukázka“, dokud není nahraný vlastní 
 
 /** Je tlačítko průvodce zamčené? */
 const zamcene = (page) => page.$eval('[data-akce="pouzit-mapovani"]', (e) => e.disabled);
+/** Odpoví „Ano, je“ na otázku, jestli je částka opravdu ve zvolené měně. */
+const potvrdMenu = (page) => page.$eval('[data-map-volba="menaPotvrzena"]', (e) => { e.value = e.options[1].value; e.dispatchEvent(new Event('change', { bubbles: true })); });
 async function pouzijMapovani(page) {
   await page.click('[data-akce="pouzit-mapovani"]');
   await page.waitForFunction(() => /Vlastní mapování sloupců/.test(document.querySelector('[data-vy-soubory]').textContent));
@@ -670,8 +672,13 @@ test('R-36: měna částky: „Total Currency“ se navrhne sama, u dvou stejný
   await page.select('[data-map-sloupec="mena"]', 'Currency');
   assert.equal(await zamcene(page), true);
   assert.match(await text(page, '[data-map="0"]'), /Na stejném řádku je i CZK \(sloupec „Currency \(2\)“\)/);
-  // R-60: u správného sloupce rozdíl odpovídá kurzu (48 000 ÷ 2 000 = 24), potvrzovat ho není potřeba
+  // R-60: u správného sloupce rozdíl odpovídá kurzu (48 000 ÷ 2 000 = 24), otázka s čísly ze souboru nepřijde.
+  // Pravidlo „otázka vždy“: u obchodu je v souboru cizí měna, proto se volba ještě jednou potvrzuje.
   await page.select('[data-map-sloupec="mena"]', 'Currency (2)');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /Je částka ve sloupci „Total“ opravdu v měně CZK\?.*U výpisu s cizí měnou se ptáme vždy/);
+  assert.doesNotMatch(await text(page, '[data-map="0"]'), /ale částka je/);
+  await potvrdMenu(page);
   assert.equal(await zamcene(page), false);
   await pouzijMapovani(page);
   assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 62 000 Kč/);
@@ -908,8 +915,12 @@ test('R-60 až R-62: dva sloupce s měnou, cena v pencích, kurz a cena v korun�
   // R-62, vstup PC: cena v pencích pod názvem „Price (GBX)“, částka v librách
   await nahrajAkcie('pence.csv', 'Date,Type,Symbol,Quantity,Price (GBX),Currency,Total\n2025-01-05,Buy,CEZ,10,1000,CZK,10000\n2025-02-01,Buy,VOD,10000,80,GBX,8000\n'
     + '2026-03-05,Sell,CEZ,10,5000,CZK,50000\n2026-06-10,Sell,VOD,10000,100,GBX,10000\n');
-  assert.equal(await zamcene(page), false);
+  // otázka s čísly ze souboru nepřijde; zbývá jen potvrzení, které se u cizí měny chce vždy
+  assert.equal(await zamcene(page), true);
   assert.match(await text(page, '[data-map="0"]'), /částka už je v GBP, tu nedělíme/);
+  assert.match(await text(page, '[data-map="0"]'), /„GBX“ je setina měny GBP; jak s ní počítáme, je v poznámce pod nastavením\. U výpisu s cizí měnou se ptáme vždy/);
+  await potvrdMenu(page);
+  assert.equal(await zamcene(page), false);
   await prodano('330 590'); // 50 000 + 10 000 GBP × 28,059
   // R-60, vstup R1: jediný sloupec s číslem navíc je kurz; otázka je bez nesmyslného „10 × 1“
   const bezCeny = (nazev, h) => `Date,Type,Symbol,Quantity,Currency,Total,${nazev}\n2025-01-05,Buy,CEZ,10,CZK,10000,${h[0]}\n2025-01-06,Buy,MSFT,100,USD,20000,${h[1]}\n2026-03-02,Sell,CEZ,10,CZK,50000,${h[2]}\n2026-03-02,Sell,MSFT,100,USD,25000,${h[3]}\n`;
@@ -922,8 +933,41 @@ test('R-60 až R-62: dva sloupce s měnou, cena v pencích, kurz a cena v korun�
   await prodano('568 425'); // 50 000 + 25 000 USD × 20,737
   // R-60, vstup R4: cena přepočtená na koruny, částka v dolarech
   await nahrajAkcie('cena-v-korunach.csv', bezCeny('Price in CZK', [1000, 4827.4, 5000, 5184.25]));
+  // bez nesmyslné rady; zbývá jen potvrzení, které se u cizí měny chce vždy
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /U výpisu s cizí měnou se ptáme vždy/);
+  assert.doesNotMatch(await text(page, '[data-map="0"]'), /nejspíš CZK|ale částka je/);
+  await potvrdMenu(page);
   assert.equal(await zamcene(page), false);
   await prodano('568 425'); // 50 000 + 25 000 USD × 20,737
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('otázka vždy: cizí měna v obecném sloupci se potvrzuje, i když čísla sedí nebo je není čím ověřit', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  // krypto s jedinou cizí měnou a bez ceny za kus; částky jsou ve skutečnosti v korunách
+  await nahraj(page, soubor('krypto-eur.csv', 'Datum,Typ,Aktivum,Množství,Celkem,Měna\n2025-01-10,Nákup,ETH,2,150600,EUR\n2026-03-10,Prodej,ETH,2,170100,EUR\n'));
+  await page.select('[data-map-pevne="druh"]', 'kryptoaktivum');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /Je částka ve sloupci „Celkem“ opravdu v měně EUR\?.*Na řádku 2 je částka 150 600 a sloupec „Měna“ u něj říká EUR/);
+  assert.equal(await pretek(page), 0);
+  await page.select('[data-map-sloupec="mena"]', '');
+  await page.select('[data-map-pevne="mena"]', 'CZK');
+  assert.equal(await zamcene(page), false);
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 170 100 Kč/);
+  await page.click('[data-akce="odebrat-soubor"]');
+  // akcie v dolarech, množství × cena vychází: potvrzení se chce taky, po „Ano, je“ 25 000 USD × 20,737
+  await nahraj(page, soubor('v-dolarech.csv', 'Date,Type,Symbol,Quantity,Price,Currency,Total\n2025-01-06,Buy,MSFT,100,200,USD,20000\n2026-03-02,Sell,MSFT,100,250,USD,25000\n'));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /100 × 200 = 20 000 a částka je 20 000, takže je nejspíš ve stejné měně jako cena za kus/);
+  await potvrdMenu(page);
+  assert.equal(await zamcene(page), false);
+  assert.equal(await pretek(page), 0);
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 518 425 Kč/);
   assert.deepEqual(chyby, []);
   await page.close();
 });

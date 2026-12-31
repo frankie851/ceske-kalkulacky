@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import data from '../../../src/js/vypisy/kurzy-data.js';
-import { nactiSoubor } from '../../../src/js/vypisy/formaty.js';
+import { nactiSoubor, otazkaNaMenu, potvrzeniMeny } from '../../../src/js/vypisy/formaty.js';
 import { vychoziStav, spocitej, pripravKurzy } from '../../../src/js/vypisy/jadro.js';
 import { vyhodnotRok } from '../../../src/js/vypisy/dan.js';
 
@@ -37,3 +37,16 @@ export function vypocet(radky, rok, upravy) {
 
 /** Porovnání čísel s tolerancí (částky v Kč na haléře, množství na 1e-9). */
 export const bliz = (a, b, tol = 0.005) => Math.abs(a - b) <= tol;
+
+/**
+ * Pravidlo „otázka vždy“: u cizí měny ve sloupci, který podle názvu k částce nepatří, se měna částky potvrzuje
+ * pokaždé (potvrzeniMeny). Starší testy zkoušejí otázky podložené čísly ze souboru (otazkaNaMenu); aby dál zkoušely
+ * totéž, tohle obecné potvrzení za ně odklikne pomocník. Kde test píše „průvodce se neptá“, znamená to od teď
+ * „neptá se na nic dalšího“. Otázku podloženou čísly pomocník nepotvrzuje nikdy. Samotné pravidlo hlídá
+ * revize-02-otazka-vzdy.test.js.
+ */
+export function potvrdOtazkuVzdy(mapovani, tabulka) {
+  if (otazkaNaMenu(tabulka, mapovani)) return;
+  const vzdy = potvrzeniMeny(tabulka, mapovani);
+  if (vzdy) mapovani.menaPotvrzena = vzdy.klic;
+}
