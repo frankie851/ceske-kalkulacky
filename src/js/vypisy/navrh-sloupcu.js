@@ -2,6 +2,7 @@
 // (čistý ES modul bez DOM). Všechno jsou návrhy pro průvodce mapováním. Kde název ani obsah nestačí,
 // vrací se null a průvodce se zeptá.
 import { prectiCislo, odhadniDesetinnou } from './hodnoty.js';
+import { jednotkaCisla, souhlasiJednotka, stejnaMena, jeProtimena, nazevMenyUCisla, sloupecCisel } from './jednotky.js';
 
 /** Název sloupce nebo hodnota typu bez diakritiky, malými písmeny, jen písmena a číslice. */
 export const klic = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -103,7 +104,7 @@ export function sloupceStorna(hlavicka, radky) {
     const bunky = bunkySloupce(radky, i);
     const vyplnene = new Set(vyplneneStorno(nazev, ruzne(bunky)));
     return { i, nazev, cisla: jsouCisla([...vyplnene]), radky: bunky.flatMap((b, r) => (vyplnene.has(b) ? [r] : [])) };
-  }).filter((s) => s.radky.length && !(s.cisla && provedene)).map(({ cisla, ...s }) => s);
+  }).filter((s) => s.radky.length && !sloupecCisel(s.nazev) && !(s.cisla && provedene)).map(({ cisla, ...s }) => s);
 }
 
 /**
@@ -229,8 +230,15 @@ function sediSoucin(castky, mnozstvi, ceny) {
 // Názvy, které mohou znamenat počet kusů i částku v penězích.
 const OBOJAKE = /^(amount|volume|vol|objem|castka|value|change)$/;
 
+/** Je u každého čísla ve sloupci napsaná měna, za kterou se obchoduje, a u množství na stejném řádku jiná nebo žádná? */
+function jeVPenezich(radky, i, iMnozstvi) {
+  const jednotky = radky.filter((r) => prectiCislo(r.bunky[i])).map((r) => [i, iMnozstvi].map((j) => (j < 0 ? null : jednotkaCisla(r.bunky[j])?.kod)));
+  return jednotky.length > 0 && jednotky.every(([kod, uMnozstvi]) => kod && jeProtimena(kod) && kod !== uMnozstvi);
+}
+
 /**
- * „Amount“ je někdy počet kusů a jindy částka v penězích. Když je v souboru cena za kus, rozhodne součin.
+ * „Amount“ je někdy počet kusů a jindy částka v penězích. Když je v souboru cena za kus, rozhodne součin, jinak to,
+ * jestli je u čísel napsaná měna.
  * @param {{ mnozstvi: number, protihodnota: number, cena: number }} i – pořadí navržených sloupců (-1 = není)
  * @returns {{ mnozstvi: number, protihodnota: number }}
  */
@@ -245,9 +253,10 @@ export function rozlisMnozstviACastku(hlavicka, radky, i, pouzite) {
     if (jiny != null) return { mnozstvi: jiny, protihodnota: protihodnota < 0 || protihodnota === jiny ? mnozstvi : protihodnota };
   }
   if (protihodnota < 0) {
+    const vPenezich = obojake.find((j) => jeVPenezich(radky, j, mnozstvi));
     // Bez ceny jen tam, kde množství nemůže být „provedeno z objednaného“ (Amount by pak byl objednaný počet kusů).
     const stejne = (j) => c(j).every((n, r) => n == null || n === c(mnozstvi)[r]);
-    protihodnota = obojake.find((j) => (i.cena >= 0 ? sediSoucin(c(j), c(mnozstvi), c(i.cena)) : !jeProvedene(hlavicka[mnozstvi]) && !stejne(j))) ?? -1;
+    protihodnota = obojake.find((j) => (i.cena >= 0 ? sediSoucin(c(j), c(mnozstvi), c(i.cena)) : !jeProvedene(hlavicka[mnozstvi]) && !stejne(j))) ?? vPenezich ?? -1;
   }
   return { mnozstvi, protihodnota };
 }
@@ -312,15 +321,63 @@ export function najdiPoplatek(hlavicka, radky, pouzite) {
   return mozne.find((i) => cislaSloupce(radky, i).some((n) => n > 0)) ?? mozne[0] ?? -1;
 }
 
-/** Sloupec s měnou poplatku: nejdřív ten, který patří k vybranému poplatku, pak obvyklé názvy. */
+/**
+ * Sloupec s měnou poplatku: nejdřív ten, který patří k vybranému poplatku, pak obvyklé názvy. Když je měna nebo mince
+ * napsaná přímo u čísla („0.0001BTC“) a sloupec s měnou poplatku chybí nebo říká něco jiného, platí ta u čísla.
+ */
 export function najdiMenuPoplatku(hlavicka, radky, poplatek, synonyma) {
+  const uCisla = hlavicka.indexOf(nazevMenyUCisla(poplatek));
+  const i = menaPoplatkuZeSloupcu(hlavicka, radky, poplatek, synonyma);
+  return uCisla >= 0 && (i < 0 || !jednotkySouhlasi(radky, hlavicka.indexOf(poplatek), i)) ? uCisla : i;
+}
+
+function menaPoplatkuZeSloupcu(hlavicka, radky, poplatek, synonyma) {
   const klice = hlavicka.map(klic);
   const p = klic(poplatek);
-  const text = (i) => i >= 0 && !jsouCisla(bunkySloupce(radky, i));
+  const text = (i) => i >= 0 && !sloupecCisel(hlavicka[i]) && !jsouCisla(bunkySloupce(radky, i));
   const presne = p ? klice.findIndex((k) => [`currency ${p}`, `${p} currency`, `mena ${p}`, `${p} mena`].includes(k)) : -1;
   if (text(presne)) return presne;
   for (const syn of synonyma) { const i = klice.indexOf(syn); if (text(i)) return i; }
   return klice.findIndex((k, i) => { const x = bezSmenyMen(k); return MENA.test(x) && POPLATEK.test(x) && text(i); });
+}
+
+/* ---------- Měna napsaná u čísla ---------- */
+
+/**
+ * Doplní k číslům, u kterých je v buňce napsaná měna nebo mince („€40,000.00“, „20000SHIB“), sloupec s jejím kódem.
+ * Průvodce s ním pak zachází jako se sloupcem s měnou ze souboru. `vlastnich` = kolik sloupců je opravdu v souboru,
+ * `puvodni` = buňky řádku, jak v něm jsou.
+ */
+export function doplnMenyUCisel(tabulka) {
+  const { hlavicka, radky } = tabulka;
+  const navic = hlavicka.flatMap((nazev, i) => {
+    const hodnoty = nazev ? bunkySloupce(radky, i) : [];
+    if (!hodnoty.some((h) => /\d/.test(h) && /[\p{L}\p{Sc}]/u.test(h)) || !jsouCisla(hodnoty, 0.5)) return [];
+    const kody = hodnoty.map((h) => (Number.isFinite(prectiCislo(h) ?? NaN) && jednotkaCisla(h)?.kod) || '');
+    return kody.some(Boolean) ? [{ nazev: nazevMenyUCisla(nazev), kody }] : [];
+  });
+  if (!navic.length) return tabulka;
+  return {
+    ...tabulka, vlastnich: hlavicka.length, hlavicka: [...hlavicka, ...navic.map((s) => s.nazev)],
+    radky: radky.map((r, k) => ({ ...r, puvodni: r.bunky, bunky: [...hlavicka.map((_, i) => r.bunky[i] ?? ''), ...navic.map((s) => s.kody[k])] })),
+  };
+}
+
+/** Řádky, kde je v sloupci `i` nenulové číslo: jeho značka měny a co říká sloupec `iMeny`. */
+const dvojiceMen = (radky, i, iMeny) => radky.filter((r) => prectiCislo(r.bunky[i])).map((r) => ({ jednotka: jednotkaCisla(r.bunky[i]), mena: String(r.bunky[iMeny] ?? '').trim() }));
+/** Neříká sloupec `iMeny` u žádného čísla jinou měnu, než jaká je u něj napsaná? */
+const jednotkySouhlasi = (radky, i, iMeny, shoda = souhlasiJednotka) => dvojiceMen(radky, i, iMeny).every(({ jednotka, mena }) => !jednotka || !mena || shoda(jednotka, mena));
+
+/** Je u každého nenulového čísla v tom sloupci napsané, v jaké je měně? */
+export function menaUKazdehoCisla(radky, i) {
+  const cisla = radky.filter((r) => prectiCislo(r.bunky[i]));
+  return cisla.length > 0 && cisla.every((r) => jednotkaCisla(r.bunky[i])?.kod);
+}
+
+/** Sloupec s mincí napsanou u množství, když je u každého a žádná běžná měna to není; jinak null. */
+export function aktivumUMnozstvi(hlavicka, radky, mnozstvi, jeFiat) {
+  const [i, u] = [hlavicka.indexOf(mnozstvi), hlavicka.indexOf(nazevMenyUCisla(mnozstvi))];
+  return i >= 0 && u >= 0 && menaUKazdehoCisla(radky, i) && !radky.some((r) => jeFiat(r.bunky[u])) ? hlavicka[u] : null;
 }
 
 /* ---------- Měna částky ---------- */
@@ -335,11 +392,17 @@ const MENA_CENY = /\b(price|cen[ay]?|share|kus|unit|spot)\b/;
  * Sloupce, ve kterých může být měna částky: { i, nazev, druh }.
  * druh: 'presne' = patří k vybranému sloupci s částkou (Total → „Total Currency“, „Currency (Total)“),
  *       'castka' = podle názvu měna nějaké částky, 'cena' = měna ceny za kus, 'obecna' = jen „Currency“ nebo „Měna“
+ * uCisla = není to sloupec ze souboru, ale měna napsaná přímo u částky nebo ceny
  */
 export function kandidatiMeny(hlavicka, radky, sloupce) {
   const zaklad = klic(sloupce.protihodnota ?? sloupce.cenaZaKus);
   const jine = new Set([sloupce.aktivum, sloupce.typ, sloupce.menaPoplatku, sloupce.menaHodnoty].filter(Boolean));
   return hlavicka.map((nazev, i) => {
+    const cisla = sloupecCisel(nazev);
+    if (cisla) {
+      if (cisla !== sloupce.protihodnota && cisla !== sloupce.cenaZaKus) return null;
+      return { i, nazev, druh: cisla === sloupce.protihodnota || !sloupce.protihodnota ? 'presne' : 'cena', uCisla: true };
+    }
     const k = bezSmenyMen(klic(nazev));
     if (!MENA.test(k) || jine.has(nazev) || CIZI_MENA.test(k) || jsouCisla(bunkySloupce(radky, i))) return null;
     const zbytek = k.replace(MENA, ' ').replace(/ +/g, ' ').trim();
@@ -351,10 +414,28 @@ export function kandidatiMeny(hlavicka, radky, sloupce) {
 
 /**
  * Sloupec s měnou vybrané částky. Když je sloupců s měnou víc, liší se a z názvu nejde poznat, který k částce patří,
- * vrátí null a průvodce se zeptá: špatná měna znamená i dvacetkrát jinou daň.
+ * vrátí null a průvodce se zeptá: špatná měna znamená i dvacetkrát jinou daň. Totéž když sloupec „Měna“ říká EUR, ale
+ * u částky je napsané „Kč“.
  */
 export function navrhniMenu(hlavicka, radky, sloupce) {
-  const mozne = kandidatiMeny(hlavicka, radky, sloupce);
+  const vse = kandidatiMeny(hlavicka, radky, sloupce);
+  const mozne = vse.filter((m) => !m.uCisla);
+  const zeSloupcu = menaZeSloupcu(mozne, radky, sloupce);
+  const uCastky = vse.find((m) => m.uCisla && m.druh === 'presne');
+  // „100 CR“ měna být nemusí: co neznáme, to sami nenavrhneme.
+  const zname = (m) => radky.every((r) => !r.bunky[m.i] || jeProtimena(r.bunky[m.i]));
+  if (!uCastky) return zeSloupcu ?? (mozne.length ? null : vse.find(zname)?.nazev ?? null);
+  const i = hlavicka.indexOf(sloupecCisel(uCastky.nazev));
+  const uplna = menaUKazdehoCisla(radky, i) && zname(uCastky);
+  if (!mozne.length || !zeSloupcu) return (mozne.length ? uplna : zname(uCastky)) ? uCastky.nazev : null;
+  const zvolena = mozne.find((m) => m.nazev === zeSloupcu);
+  if (jednotkySouhlasi(radky, i, zvolena.i)) return zeSloupcu;
+  // Libry a pence, nebo sloupec, který podle názvu patří k jiné částce či k ceně: platí to, co je u čísla.
+  const jenSetiny = jednotkySouhlasi(radky, i, zvolena.i, stejnaMena);
+  return uplna && (jenSetiny || zvolena.druh === 'cena' || zvolena.druh === 'castka') ? uCastky.nazev : null;
+}
+
+function menaZeSloupcu(mozne, radky, sloupce) {
   const shodne = (seznam) => seznam.every((m) => radky.every((r) => {
     const [a, b] = [r.bunky[seznam[0].i], r.bunky[m.i]].map((x) => String(x ?? '').trim());
     return !a || !b || a === b;

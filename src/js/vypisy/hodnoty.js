@@ -18,6 +18,13 @@ function ctiSeZnackou(t, des) {
   return Number(`${cela.split(tisicova).join('') || '0'}.${zlomek || '0'}`);
 }
 
+// Mince, jejichž zkratka začíná číslicí. S mezerou („100 1INCH“) je číslo jasné. Bez ní („1001INCH“) to může být
+// 1 001 INCH i 100 1INCH, a proto se to nehádá.
+export const MINCE_S_CISLICI = /\s(1INCH|1000SATS|1000CAT|1000CHEEMS|1CAT|1MBABYDOGE)$/i;
+const MINCE_NEJASNA = /\d(INCH|SATS|CAT|CHEEMS|MBABYDOGE)$/i;
+// „1,5K“, „2 mil. Kč“, „12 tis.“: tisíce a miliony psané písmenem nečteme, bez násobku by to bylo tisíckrát míň.
+const NASOBEK = /\d(k|m|mil|mio|mln|mld|bn|tis)(kč|czk|eur|usd|gbp|[€$£])?$/i;
+
 /**
  * Číslo z buňky výpisu.
  * @param {unknown} text
@@ -29,20 +36,22 @@ function ctiSeZnackou(t, des) {
  * @returns {number|null} číslo; null pro prázdnou buňku; NaN pro nečitelný zápis
  */
 export function prectiCislo(text, { desetinna = 'auto' } = {}) {
-  let t = String(text ?? '').replace(MEZERY, '');
+  const cely = String(text ?? '').trim();
+  if (MINCE_NEJASNA.test(cely) && !MINCE_S_CISLICI.test(cely)) return NaN;
+  let t = cely.replace(MINCE_S_CISLICI, '').replace(MEZERY, '');
   if (t === '' || t === '-' || t === '–' || t === '—') return null;
   let znamenko = 1;
   const zavorky = /^\((.*)\)$/.exec(t);
   if (zavorky) { znamenko = -1; t = zavorky[1]; }
   // „12.V“ nebo „XII.34“: z čísla udělal tabulkový program datum. Původní číslo už poznat nejde.
-  if (/[.,]\p{L}|\p{L}[.,]\d/u.test(t)) return NaN;
+  if (/[.,]\p{L}|\p{L}[.,]\d/u.test(t) || NASOBEK.test(t)) return NaN;
   // měna nebo jednotka před číslem a za ním ($12.5, 12,5 Kč, 0.5 BTC, −3)
   t = t.replace(/^[^\d+\-−.,]+/, '').replace(/−/g, '-');
   const veda = /^(.*\d)(e[+-]?\d+)$/i.exec(t);
   const exponent = veda ? Number(veda[2].slice(1)) : 0;
   if (veda) t = veda[1];
   else t = t.replace(/[^\d.,]+$/, '');
-  if (t[0] === '-' || t[0] === '+') { if (t[0] === '-') znamenko *= -1; t = t.slice(1); }
+  if (t[0] === '-' || t[0] === '+') { if (t[0] === '-') znamenko *= -1; t = t.slice(1).replace(/^[^\d+\-.,]+/, ''); } // i „-$12.50“
   if (!/^[\d.,]+$/.test(t) || !/\d/.test(t)) return NaN;
   let des = desetinna;
   // Ve vědeckém zápisu (1,234E-05) je jediná značka vždy desetinná.

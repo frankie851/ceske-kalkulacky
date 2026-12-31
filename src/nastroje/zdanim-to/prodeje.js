@@ -98,17 +98,18 @@ export function osvobozeniProdeje(prodeje, rok, rules) {
     const druhu = vRoce.filter((p) => p.druh === d);
     const vTestu = druhu.filter((p) => p.vHodnotovemTestu);
     const zapocitane = ht.zahrnoutOsvobozeneCasovymTestem ? vTestu : vTestu.filter((p) => !p.casovySplnen);
-    const uhrnProTest = secti(zapocitane, (p) => p.prijem);
+    // Limit se porovnává v haléřích: součet zlomků by se od přesných 100 000 Kč mohl nepatrně lišit.
+    const uhrnProTest = zaokrouhli(secti(zapocitane, (p) => p.prijem));
     const casove = zapocitane.filter((p) => p.casovySplnen);
     uhrny[d] = {
       limit: ht.limity[d],
       uhrnProTest,
       splneno: uhrnProTest <= ht.limity[d],
-      prijmy: secti(druhu, (p) => p.prijem),
+      prijmy: zaokrouhli(secti(druhu, (p) => p.prijem)),
       pocet: druhu.length,
       mimoTest: druhu.length - vTestu.length,
       zapocitanoCasove: casove.length,
-      uhrnBezCasovych: uhrnProTest - secti(casove, (p) => p.prijem),
+      uhrnBezCasovych: zaokrouhli(uhrnProTest - secti(casove, (p) => p.prijem)),
       limit40: null,
       vysledek: 0,
       zdanitelnyRozdil: 0,
@@ -127,7 +128,7 @@ export function osvobozeniProdeje(prodeje, rok, rules) {
     const limit = pr.limit40mil.limity[d];
     if (limit == null) continue;
     const casove = vRoce.filter((p) => p.druh === d && p.stav === 'casovy');
-    const uhrn = secti(casove, (p) => p.prijem);
+    const uhrn = zaokrouhli(secti(casove, (p) => p.prijem));
     if (uhrn <= limit) continue;
     const pomer = (uhrn - limit) / uhrn;
     uhrny[d].limit40 = { uhrn, limit, pomer };

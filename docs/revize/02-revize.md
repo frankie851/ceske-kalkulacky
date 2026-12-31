@@ -1780,3 +1780,53 @@ Očekávané částky jsem spočítal sám dřív, než jsem pustil nástroj.
 4. Po hlasování Senátu a vyhlášení zákona upravit stav DAC8 podle návodu ve „Stavu oprav po kole 5, druhá část“.
 
 O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
+
+## Stav oprav R-65 až R-71 (2026-12-31)
+
+Na Davidův pokyn „Opravit R-65 až R-71“ je opravila session, která dělala i předchozí opravy. **Tuhle opravu zatím nikdo nezávisle nezkontroloval**, verdikt kola 6 proto platí dál, dokud ho nezmění další kolo. Oddíly výše jsem neměnil. Skutečné výpisy nemám, všechna data jsou vymyšlená.
+
+| ID | Stav | Co se změnilo | Ověření |
+|---|---|---|---|
+| R-65 | Opraveno, čeká na kontrolu | Soubor, kde je nákup i prodej na jednom řádku (sloupce s otevřením a uzavřením, s nákupní a prodejní cenou nebo hodnotou, datum prodeje s pořizovací cenou), se nenačte. Místo formuláře je vysvětlení a rada, co stáhnout od brokera. Chybějící soubor hlásí i kontrola, výsledek a spodní lišta. Pojistka je i v převodu: řádky by skončily mezi nerozpoznanými. Nový modul `uzavrene-pozice.js`. | Vstup z revize: soubor zamčený, žádné „0 Kč“ ani „nenašli jsme prodej“. Pozná 7 dalších rozložení (eToro, „Date acquired / Date sold“, české názvy). 7 běžných výpisů s podobnými názvy (otevřené pozice, čas zadání a dokončení pokynu, denní ceny, IBKR Flex) se nezamkne. |
+| R-66 | Opraveno, čeká na kontrolu | Mince nebo měna napsaná u čísla se čte. Poplatek „20000SHIB“ snižuje množství SHIB, „5.49EUR“ je v eurech. Z páru „SHIBEUR“ a množství „20000000SHIB“ se pozná aktivum SHIB. Když si aktivum a množství odporují, řádek se nezapočítá a je řečeno proč. Nový modul `jednotky.js`. | Vstup z revize **18 851 Kč**, i bez ruční změny sloupců. |
+| R-67 | Opraveno, čeká na kontrolu | Průvodce nabídne „Value (měna u čísla)“ a měnu vezme z každého řádku zvlášť. Když značka u čísla odporuje vybrané měně, zeptá se a bez odpovědi řádek nezapočítá. Značka, u které nejde poznat, která měna to je („kr“, „¥“), se nehádá. Platí i pro cenu, poplatek a vzorovou šablonu. Násobky („1.5K“, „2 mil. Kč“) se nepřečtou jako malé číslo, ale ohlásí se. | Vstup A **36 919 Kč** bez otázky; s jednou měnou EUR se zeptá. Vstup B se zeptá, po volbě korun **2 925 Kč**. |
+| R-68 | Opraveno, čeká na kontrolu | U štěpení je jediná volba „Nepočítat (nástroj to neumí)“ a text „Pozor, na daň to vliv má“. Řádek je mezi nerozpoznanými s návodem, jak upravit počty kusů, a u výsledku je varování. Totéž u sloučení, fúze a odštěpení. V Hlídači je věta o štěpení už u nahrávání. | Vstup C dá dál 0 Kč, protože štěpení nástroj neumí, ale u výsledku je napsáno, že počet kusů, cena ani daň nesedí. |
+| R-69 | Opraveno, čeká na kontrolu | Nepřečtený řádek hlásí výsledek, limity, simulace i spodní lišta („Bez 1 řádku“). DAC8 zrcadlo místo „Vejdeš se“ píše „Zatím nejde určit“, Hlídač píše „nejvýš“. Řádek ze souboru, který je celý o akciích, nezpochybní výsledek o kryptu, a naopak. | Vstup z revize (prodej za 500 000 Kč s datem `2.III.2026`): žádné „Vejdeš se“. |
+| R-70 | Opraveno, čeká na kontrolu | Sčítá se nezaokrouhleně, zaokrouhluje se až součet. Stejně se počítá i strop 40 milionů. | Přesně 100 000 Kč z 1, 3, 6, 7, 9, 11 a 13 nákupů: 0 Kč. O haléř víc: limit překročený. |
+| R-71 | Opraveno, čeká na kontrolu | Rada u otázky bez ceny za kus říká i to, kdy zvolit „Ano, je“. | Text hlídá test. |
+
+**Změněná ukázka a jeden dřívější test.** V ukázkových datech byl schválně řádek „futures“, kterému nástroj nerozumí. Od R-69 by kvůli němu ukázka hned po otevření psala „Zatím nejde určit“, proto jsem ho z ukázky vyjmul. Test ukázky teď hlídá, že se přečte celá, a neznámý typ „futures“ zkouší na řádku přidaném v testu.
+
+**Dvě věci navíc, které s opravou souvisí:**
+
+- Poplatek za vedení účtu nebo dividenda v běžné měně bez názvu titulu (například „CUSTODY FEE“) patří nově mezi vynechané řádky s důvodem. Jinak by kvůli R-69 zpochybnily každý takový výpis. Poplatek v kryptoměně zůstává mezi nerozpoznanými.
+- Záporná částka se značkou měny („-$12.50“, „-€950.00“) se dřív nepřečetla vůbec, teď ano.
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1228 z 1228, nových 24. Na kódu před opravou jich z prvních 23 padá 21, zbylé dva hlídají, že se nezamkne nic běžného a nezmění se dosavadní texty |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 267 z 267, nové 4 (R-65, R-66, R-67, R-68 s R-69), všechny na šířce 375 px |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, ukázka bez JavaScriptu | 33 stránek bez chyby |
+| Nová náhodná zkouška: 7 049 souborů s měnou nebo mincí u čísla a se známou pravdou | Tichá špatná částka 766 → 0. Zamčeno s otázkou 4 099 → 1 804, z toho 1 063 souborů, kde sloupec s měnou opravdu odporuje značce u částky |
+| Dřívější náhodné zkoušky (kola 3 až 6 a pojistka) | beze změny, jen jiný text rady k R-71 |
+| Podoby výpisů Revolut, Trading 212, Coinbase, Degiro, Fio a Bitstamp, složené z veřejných popisů | Nic se nově nezamklo. Revolut krypto, Coinbase a Bitstamp se čtou lépe než dřív |
+| Rychlost, soubor s 20 000 řádky | průvodce 2,7 → 3,0 s, načtení 2,2 → 2,7 s. U běžného výpisu to jsou setiny sekundy |
+
+Náhodná zkouška má stejného autora jako oprava, takže neukáže rozložení, která autora nenapadla. Přesně tak vznikly R-65 až R-68.
+
+### Co zůstává otevřené
+
+- **Štěpení** nástroj dál nepočítá. Když ve výpisu řádek o štěpení není, pozná se to jen z věty u nahrávání.
+- **Přehled uzavřených pozic** (R-65) se dá jen odmítnout, ne načíst. Kdo jiný výpis od brokera nedostane, musí obchody přepsat do šablony.
+- Rozložení, kde má sloupec s uzavřením název, který nástroj nezná, se nepozná. Seznam názvů je v `uzavrene-pozice.js`.
+- **R-59 (střední):** u krypta s jedinou cizí měnou a částkou v měně účtu zůstává tichá špatná daň, když cenu za kus nejde najít. V pokynu nebyl, neopraveno.
+- Nízké R-20, R-46, R-47, R-48, R-51, R-58, R-64 a R-72: neopraveno, v pokynu nebyly.
+
+### Na co se zaměřit při příští kontrole
+
+- Vstupy R-65 až R-70 z kola 6 a jejich obměny s jinými názvy sloupců.
+- Jestli se nezamkne běžný výpis, který má jen podobné názvy sloupců.
+- Míchání značky u čísla, sloupce s měnou a měny poplatku na jednom řádku.
