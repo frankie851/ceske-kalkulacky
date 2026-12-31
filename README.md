@@ -105,6 +105,9 @@ natvrdo zapsané a testy to u Plánu48, Penzijko kompasu a Mám EET? hlídají.
 Při pushi do `main` workflow `.github/workflows/web.yml` spustí testy, sestaví web s
 `PATH_PREFIX=/<název repozitáře>/`, provede kontroly, e2e testy a Lighthouse a pak web nasadí
 na GitHub Pages. Na pull requestech běží stejné kroky, jen bez nasazení.
+Ručně jde web nasadit bez změny kódu: Actions → Web → Run workflow na větvi `main`. Hodí se, když se
+má obsah závislý na datu sestavit znovu (třeba štítky „Platí od…“ po Novém roce). Na jiných větvích
+ruční spuštění jen provede kontroly.
 
 **Jednorázové nastavení:** v repozitáři zapněte Settings → Pages → Build and deployment →
 Source: **GitHub Actions**.
