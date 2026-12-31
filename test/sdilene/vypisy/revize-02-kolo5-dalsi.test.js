@@ -90,10 +90,9 @@ test('R-49: když to v každé měně vychází, průvodce se neptá', () => {
   }
 });
 
-test('R-49: jediný nesedící řádek uvnitř jedné měny průvodce aspoň ukáže', () => {
+test('R-49: jediný nesedící řádek uvnitř jedné měny průvodce neschová (od R-55 se na něj ptá)', () => {
   const p = pruvodce(radkySouboru(HLAVICKA_T, ...NAKUPY_U.filter((r) => !r.includes('USD')), '2025-02-01,Buy,CEZ,1,1000,CZK,10000'), CP);
-  assert.equal(p.chyby, '');
-  assert.match(p.poznamky, /Na řádku 5 nevychází množství × cena jako částka ve sloupci „Total“/);
+  assert.match(p.chyby, /Částka ve sloupci „Total“ na řádku 5 nevychází jako množství × cena/);
 });
 
 test('R-49: dividenda otázku na měnu nevyvolá, její částka se do daně z prodeje nepočítá', () => {

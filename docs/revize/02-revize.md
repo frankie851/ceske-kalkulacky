@@ -1348,3 +1348,57 @@ Na Davidův pokyn „Opravit R-52 a R-53“ opravovala session, která dělala k
 | 25 vymyšlených výpisů běžného rozložení a 4 vzorové soubory | chovají se stejně jako před opravou |
 
 **Kde to dál nepomůže.** Když se sloupec s cenou jmenuje tak, že ho nejde poznat, a v souboru není aspoň dvojice obchodů, u kterých množství × cena vychází (třeba všechny obchody v dolarech a částka v korunách), nástroj se na měnu nezeptá. Kdo na otázku odpoví „Ano, je“, i když to není pravda, dostane špatnou daň. Kontrola nově běží i na soubory s jinak pojmenovanou cenou, takže se na ně může vztahovat i nadbytečná otázka popsaná v R-54.
+
+## Stav oprav R-54 až R-57 (2026-12-31)
+
+Na Davidův pokyn „Opravit R-54 až R-57“ opravovala stejná session jako po kolech 3, 4 a 5 (druhá část). **Tuhle opravu zatím nikdo nezávisle nezkontroloval.** Tím jsou opravené všechny střední nálezy z kontroly opravy R-49. Nízké nálezy R-20, R-46, R-47, R-48, R-51 a R-58 zůstávají otevřené.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-54 | Opraveno, s výhradou níže | Opce, dluhopisy a další druhy, které nástroj nepočítá, se do porovnání částky s cenou neberou, pokud je druh v souboru. Směna, u které je cena v kryptu a částka v běžné měně nebo naopak, taky ne. Na malý rozdíl se průvodce neptá, když ho jiná měna způsobit nemůže: nákupy vycházejí výš a prodeje níž, větší obchod v téže měně sedí přesně, nebo je cena levné mince hrubě zaokrouhlená. Tyhle řádky jen vypíše v poznámce. U stonásobného rozdílu otázka řekne, že to může být opce, dluhopis nebo cena v pencích. | Vstup O: bez otázky, daň 5 353 Kč. Vstup N: bez otázky, s poznámkou k řádkům 4, 5 a 6, daň 11 353 Kč. |
+| R-55 | Opraveno | Průvodce se zeptá a zamkne tlačítko i tehdy, když se násobně liší jen některé řádky v jedné měně. Otázka vypíše čísla řádků a poradí opravit měnu v souboru. Neptá se na řádky, u kterých rozdíl vysvětluje jiný sloupec s měnou, ani na ty, které se stejně nezapočítají. Když nástroj cenu za kus nepřiřadil a nesedí jen prodeje (může to být průměrná nákupní cena), řádky jen vypíše. | Vstup P: tlačítko zamčené (dřív odemčené a 50 863 Kč), po opravě měny v souboru 9 300 Kč. |
+| R-56 | Opraveno | Nákup, prodej nebo směna bez částky, u kterých je cena za kus podle jiného sloupce v jiné měně než vybraná měna částky, se nezapočítají. Průvodce to řekne předem a u řádku je důvod i s radou doplnit částku. Platí i pro výpis se dvěma sloupci s měnou a pro pence a libry. | Vstup E po volbě korun: řádky 4 a 6 mezi nerozpoznanými s důvodem (dřív tiše v korunách). Po doplnění částek 95 400 Kč. |
+| R-57 | Opraveno | U výpisu s provedeným množstvím („Filled“) se cizí obchody s částkou v korunách neodmítají. Částka za celý pokyn se u nich pozná podle toho, že se od ceny liší jinak než u ostatních obchodů v téže měně, nebo podle sloupce se zadaným množstvím. Když to nejde ověřit, průvodce na řádek upozorní, nebo ho nezapočítá. Hláška nově říká i to, jakou měnu vybrat. | Vstup F po volbě korun: 9 300 Kč a žádný nerozpoznaný řádek (dřív 0 Kč a 2 nerozpoznané). |
+
+### Co jsem při opravě našel a rovnou opravil
+
+Tyhle chyby udělaly první verze oprav. Do repozitáře se nedostaly a hlídají je testy.
+
+- Jediný cizí obchod ve výpisu s „Filled“ by se započítal bez upozornění, i když není s čím ověřit, že částka nepatří k celému pokynu.
+- Výpis bez částky celkem se správně vybranou měnou ceny by řádky odmítal.
+- Sloupec „Amount“ s penězi by se u výpisu s „Filled“ bral jako zadané množství.
+
+### Změněná očekávání v dřívějších testech
+
+Žádný test se nevypnul ani nesmazal. Změnila se tři místa, protože to nálezy přímo žádají:
+
+- „R-49: jediný nesedící řádek“: dřív stačila poznámka, teď se čeká otázka (R-55).
+- „R-53: u malého rozdílu průvodce nenavádí na koruny“: vstup N se už neptá (R-54). Znění otázky se proto zkouší na témže vstupu bez dvou velkých obchodů. Daň 11 353 Kč se kontroluje dál.
+- Stejná úprava vstupu v testu v prohlížeči k R-52 a R-53.
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1182 z 1182, nových je 24. Na kódu před opravou jich 19 padá, zbylých pět hlídá, že se nezměnilo, co fungovalo |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 261 z 261, nový je 1 |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, ukázka bez JavaScriptu | 33 stránek bez chyby |
+| Nová zkouška na 6 000 náhodných souborech 11 druhů (poplatek v částce, opce, směny, levné mince, prázdné částky, „Filled“, částky zčásti v korunách, euro místo dolaru…) | Špatný výsledek bez otázky i bez poznámky: před opravou 94 souborů, po opravě 0. Jen s poznámkou: 134 → 18. Zbytečná otázka u opcí 298 → 0, u směn 543 → 0, u levných mincí 432 → 1, u poplatků 250 → 193. Euro místo dolaru se pozná stejně jako dřív |
+| Dřívější zkoušky na 6 000, 6 000 a 4 000 náhodných souborech | beze změny: žádná špatná částka, žádný ztracený řádek, stejně otázek jako před opravou |
+| Průvodce se vstupy P a E na šířce 375 px | prohlédnuto na snímku, stránka nepřetéká |
+
+Nekontrolovalo se: skutečné výpisy (žádné nemám), rychlost stránek (Lighthouse) a běh automatu na kurzy.
+
+### Co zůstává otevřené
+
+- Zbytečná otázka zůstává tam, kde poplatek od jiné měny rozlišit nejde: třeba samé drobné nákupy s poplatkem a žádný větší obchod v téže měně. Stačí na ni odpovědět „Ano, je“.
+- Opce bez sloupce s druhem vypadá jako akcie s částkou v jiné měně, průvodce se proto zeptá.
+- Kdo má částky v korunách a většinu obchodů v cizí měně, potvrzuje měnu dvakrát: nejdřív vybere koruny a pak odpoví „Ano, je“. Bylo to tak i před touhle opravou.
+- Když je ve výpisu s „Filled“ jediný obchod v cizí měně a zadané množství chybí, nejde ověřit, že částka je jen za provedenou část. Průvodce na to upozorní poznámkou.
+
+### Na co se zaměřit při příští kontrole
+
+- Vstupy N, O, P, E a F a soubory, které kombinují víc těchto situací najednou.
+- Jestli pravidla pro malé rozdíly (R-54) nepustí bez otázky částku v podobné měně.
+- Opravy R-50, R-45, R-35, R-44, R-52 a R-53, které taky zatím nikdo nezávisle neprošel.

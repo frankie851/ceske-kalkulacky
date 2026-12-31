@@ -811,13 +811,48 @@ test('R-52 a R-53: neobvyklý název ceny se zkontroluje a u malého rozdílu ko
   assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 120 000 Kč/);
   await page.click('[data-akce="odebrat-soubor"]');
   await nahraj(page, soubor('maly-rozdil.csv', 'Date,Type,Symbol,Quantity,Price,Currency,Total\n'
-    + '2025-01-05,Buy,CEZ,10,1000,CZK,10000\n2025-01-06,Buy,MSFT,100,200,USD,20000\n2025-02-03,Buy,KO,0.1,200,USD,21.50\n2025-03-03,Buy,KO,0.1,210,USD,22.50\n'));
+    + '2025-01-05,Buy,CEZ,10,1000,CZK,10000\n2025-01-06,Buy,MSFT,1,200,USD,200\n2025-02-03,Buy,KO,0.1,200,USD,21.50\n2025-03-03,Buy,KO,0.1,210,USD,22.50\n'));
   await page.select('[data-map-pevne="druh"]', 'cenny-papir');
   assert.match(await text(page, '[data-map="0"]'), /Rozdíl je malý/);
   await page.select('[data-map-sloupec="mena"]', '');
   await page.select('[data-map-pevne="mena"]', 'CZK');
   assert.equal(await zamcene(page), true);
   assert.match(await text(page, '[data-map="0"]'), /sloupec „Currency“ u něj ale říká USD/);
+  assert.equal(await pretek(page), 0);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-55 až R-57: menšina nesedících řádků zamkne načtení; po volbě korun nic nezmizí ani se nespočítá v jiné měně', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  const hlavicka = 'Date,Type,Symbol,Quantity,Price,Currency,Total\n';
+  const cez = '2025-01-05,Buy,CEZ,10,1000,CZK,10000\n2026-03-05,Sell,CEZ,10,5000,CZK,50000\n';
+  const apple = '2025-01-10,Buy,AAPL,10,200,USD,48000\n2026-06-10,Sell,AAPL,10,300,USD,70000\n';
+  const nahrajAkcie = async (nazev, obsah) => { await nahraj(page, soubor(nazev, obsah)); await page.select('[data-map-pevne="druh"]', 'cenny-papir'); };
+  const vKorunach = async () => { await page.select('[data-map-sloupec="mena"]', ''); await page.select('[data-map-pevne="mena"]', 'CZK'); };
+  // R-55: část dolarových obchodů má částku v dolarech, část v korunách
+  await nahrajAkcie('polovina.csv', `${hlavicka}${cez}2025-01-10,Buy,MSFT,1,400,USD,400\n2025-02-10,Buy,KO,10,60,USD,600\n${apple}`);
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /Je částka ve sloupci „Total“ na řádcích 6, 7 opravdu v měně USD\?/);
+  assert.equal(await pretek(page), 0);
+  await page.select('[data-map-volba="menaPotvrzena"]', 'Total|Currency|');
+  assert.equal(await zamcene(page), false);
+  await page.click('[data-akce="odebrat-soubor"]');
+  // R-56: řádky bez částky se po volbě korun nezapočítají a průvodce to řekne předem
+  await nahrajAkcie('prazdna.csv', `${hlavicka}${cez}${apple}2025-01-10,Buy,MSFT,10,100,USD,\n2026-06-10,Sell,MSFT,10,3000,USD,\n`);
+  await vKorunach();
+  assert.match(await text(page, '[data-map="0"]'), /Na řádcích 6, 7 chybí částka a cena za kus je podle sloupce „Currency“ v USD, ne v CZK/);
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 120 000 Kč/);
+  assert.match(await text(page, 'main'), /Doplň do souboru částku v CZK a nahraj ho znovu/);
+  await page.click('[data-akce="odebrat-soubor"]');
+  // R-57: provedené množství a částka v korunách u dolarových obchodů
+  await nahrajAkcie('provedene.csv', `${hlavicka.replace('Quantity', 'Filled')}${cez}${apple}`);
+  assert.equal(await zamcene(page), true);
+  await vKorunach();
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 120 000 Kč/);
+  assert.doesNotMatch(await text(page, 'main'), /nejspíš za celý pokyn/);
   assert.equal(await pretek(page), 0);
   assert.deepEqual(chyby, []);
   await page.close();

@@ -202,6 +202,22 @@ export function najdiProvedene(hlavicka, radky) {
 /** Sloupce s počtem provedených kusů, u kterých název nepřipouští částku v penězích. */
 export const sloupceProvedenychKusu = (hlavicka) => hlavicka.filter((h) => jeProvedene(h) && !/\b(amount|volume|vol|objem|size)\b/.test(klicNazvu(h)));
 
+/**
+ * Sloupce s množstvím celého pokynu („Quantity“, „Order Qty“) vedle sloupce s množstvím provedeným.
+ * „Amount“ nebo „Volume“ můžou být i peníze. Platí jen tehdy, když se někde s provedeným množstvím shodují.
+ * @returns {number[]} pořadí sloupců
+ */
+export function sloupceZadanehoMnozstvi(hlavicka, radky, sloupce) {
+  const provedene = cislaSloupce(radky, hlavicka.indexOf(sloupce.mnozstvi));
+  const pouzite = new Set(Object.values(sloupce));
+  return hlavicka.flatMap((h, i) => {
+    const slova = klicNazvu(h).split(' ');
+    if (!h || pouzite.has(h) || jeProvedene(h) || !slova.every((s) => SLOVO_MNOZSTVI.test(s) || ZADANE.test(s))) return [];
+    const jenKusy = slova.some((s) => /^(qty|quantity|shares|units|mnozstvi|pocet|kusu|ks)$/.test(s));
+    return jenKusy || cislaSloupce(radky, i).some((n, r) => n > 0 && n === provedene[r]) ? [i] : [];
+  });
+}
+
 export const TOLERANCE_SOUCINU = 0.05; // o kolik se smí množství × cena lišit od částky (zaokrouhlení, poplatek v částce)
 
 /** Vychází u většiny řádků částka = množství × cena? null = není na čem to ověřit. */

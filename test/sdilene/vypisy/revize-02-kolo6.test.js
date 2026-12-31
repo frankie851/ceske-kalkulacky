@@ -90,11 +90,12 @@ const VSTUP_N = radkySouboru('Date,Type,Symbol,Quantity,Price,Currency,Total',
   '2026-03-02,Sell,CEZ,10,5000,CZK,50000', '2026-03-02,Sell,MSFT,100,250,USD,25000');
 
 test('R-53: u malého rozdílu průvodce nenavádí na koruny (vstup N)', () => {
-  const p = pruvodce(VSTUP_N);
+  // Od R-54 se u celého vstupu N neptá: velké obchody MSFT sedí přesně. Bez nich otázka zůstává.
+  const p = pruvodce(VSTUP_N.split('\n').filter((r) => !r.includes('MSFT')).join('\n'));
   assert.doesNotMatch(p.html, /nejspíš CZK/);
   assert.match(p.html, /Rozdíl je malý.*poplatek v částce.*pak vyber „Ano, je“/);
   // (25 000 × 20,737 − 20 000 × 24,137 + 40 000) × 15 % = 11 353 Kč
-  const ano = pruvodce(VSTUP_N, potvrd());
+  const ano = pruvodce(VSTUP_N);
   assert.deepEqual([ano.chyby, ano.dan], ['', 11353]);
 });
 
