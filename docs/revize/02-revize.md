@@ -1830,3 +1830,54 @@ Náhodná zkouška má stejného autora jako oprava, takže neukáže rozložen�
 - Vstupy R-65 až R-70 z kola 6 a jejich obměny s jinými názvy sloupců.
 - Jestli se nezamkne běžný výpis, který má jen podobné názvy sloupců.
 - Míchání značky u čísla, sloupce s měnou a měny poplatku na jednom řádku.
+
+## Pravidlo „otázka vždy“ u cizí měny (2026-12-31)
+
+Na Davidův pokyn „Zavést otázku vždy“ to udělala session, která dělala kolo 5 a opravy R-49, R-52 a R-53. **Tuhle změnu zatím nikdo nezávisle nezkontroloval.** Oddíly výše jsem neměnil. Všechna data jsou vymyšlená.
+
+**Proč.** Tři kontroly po sobě našly tutéž chybu v jiné podobě: nástroj hádal, který sloupec je cena za kus, a když neuhodl, měnu částky neověřil. Pojistka z oddílu „Pojistka k R-52 a R-59“ to zúžila, ale nechala výjimky. David proto rozhodl, že se průvodce má zeptat vždy, i za cenu jedné otázky navíc.
+
+**Co platí teď.** Když se měna částky bere ze sloupce, jehož název neříká, že k částce patří („Currency“, „Měna“, „Price currency“), a u některého obchodu je v souboru cizí měna, tlačítko je zamčené, dokud uživatel nepotvrdí „Ano, je“ nebo nezvolí jednu měnu pro celý soubor. Platí to i tam, kde se dřív neptalo:
+
+- u krypta s jedinou cizí měnou a bez ceny za kus (R-59),
+- když množství × cena vychází jako částka; otázka pak ukáže, že to vychází,
+- když zvolený sloupec říká koruny, ale jiný sloupec s měnou má u obchodu cizí měnu,
+- když soubor nemá částku celkem a počítá se z ceny za kus (ptá se na měnu ceny).
+
+Otázky podložené čísly ze souboru (cena a částka nesedí, dvě měny u řádku, měna napsaná u čísla) zůstaly, jak byly, a mají přednost. Nová otázka přijde jen tam, kde žádná z nich není, takže se průvodce na měnu nikdy neptá dvakrát.
+
+**Kde se neptá:** soubor jen v korunách; sloupec pojmenovaný podle částky („Total Currency“, „Měna celkem“); vzorová šablona (její sloupec „mena“ je měna částky z definice); jedna měna pro celý soubor, kterou uživatel sám vybral; směna krypta za krypto; řádky, kde je stejná měna napsaná přímo u částky („USD 2000“); dividendy a odměny, u kterých se částka k dani z prodeje nepoužije.
+
+| Vstup | Před změnou (`c031fcd`) | Po změně |
+|---|---|---|
+| Krypto, sloupec „Měna“ = EUR, bez ceny za kus, částky 150 600 a 170 100 jsou ve skutečnosti v korunách | bez otázky, daň 55 273 Kč | zamčeno; po volbě korun **2 925 Kč** = (170 100 − 150 600) × 15 % |
+| Totéž s cenou „Cena bez poplatku“, „Market price“, „Hodnota za kus“ | bez otázky, 55 273 Kč | zamčeno; po volbě korun 2 925 Kč |
+| Akcie v dolarech, 100 × 200 = 20 000 a 100 × 250 = 25 000 | bez otázky, 5 353 Kč | zamčeno; po „Ano, je“ **5 353 Kč** = (25 000 × 20,737 − 20 000 × 24,137) × 15 % |
+
+**Co to stojí.** U každého výpisu s cizí měnou v obecném sloupci jedno kliknutí navíc, i když je výpis v pořádku. Z mých 25 vymyšlených výpisů běžného rozložení otázka přibyla u 2 (rozložení podobné Coinbase a obecný výpis v dolarech); ostatní se chovají stejně, protože se ptaly už dřív nebo cizí měnu v obecném sloupci nemají. V náhodné zkoušce (6 000 souborů): ze souborů se špatnou měnou částky prošlo bez otázky i bez poznámky dřív 637 z 2 574, teď 0. Ze správných souborů s cizí měnou se průvodce dřív ptal u 1 115 z 2 584, teď u všech. U souborů jen v korunách se neptá (0 z 842).
+
+**Změněná očekávání v dřívějších testech** (žádný test se nevypnul ani nesmazal):
+
+- Bez úpravy by neprošlo 29 testů výpočtů. Všechny čekaly, že se průvodce u výpisu s cizí měnou „na nic neptá“. Místo přepisování každého z nich odpovídá na novou obecnou otázku pomocná funkce `potvrdOtazkuVzdy` v `test/sdilene/vypisy/pomocnik.mjs`, kterou volají pomocníci v osmi souborech (`revize-02-bez-ceny`, `kolo3` až `kolo8`). Otázky podložené čísly nepotvrzuje nikdy. Kde starší test píše „průvodce se neptá“, znamená to od teď „neptá se na nic dalšího“. Počítané daně se nezměnily nikde.
+- Náhodná zkouška v `revize-02-kolo8.test.js` dělá totéž, jinak by bylo zamčeno všech 1 413 souborů.
+- Tři testy v prohlížeči (R-36, R-60 až R-62, R-68 a R-69) mají o jedno potvrzení víc: u sloupce „Currency (2)“ s korunami vedle dolarového sloupce, u ceny v pencích, u ceny v korunách a u výpisu se štěpením v dolarech. Výsledné částky jsou stejné.
+- Samotné pravidlo hlídá nový soubor `revize-02-otazka-vzdy.test.js` (9 testů, nic se v něm nepotvrzuje pomocníkem) a nový test v prohlížeči na šířce 375 px.
+
+**Spojení se souběžnou opravou.** Než jsem změnu odeslal, přibyl na větvi commit `c031fcd` (opravy R-65 až R-71) od jiné session. Spojil jsem ho se svou změnou; konflikty byly tři a v každém zůstalo obojí. Jeden nový test té session v prohlížeči potřeboval potvrzení navíc (viz výše).
+
+| Kontrola (po spojení) | Výsledek |
+|---|---|
+| `npm test` | 1237 z 1237 |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web, v kopii mimo repozitář) | 268 z 268 |
+| Kontrola webu s vypsanými stránkami | 33 stránek bez chyby |
+| Otázka na šířce 375 px (krypto v eurech, akcie v dolarech) | prohlédnuto na snímku, stránka nepřetéká, konzole čistá |
+
+**Co to neřeší.**
+
+- Kdo odpoví „Ano, je“, i když to není pravda, dostane špatnou daň. Otázka říká, co je v souboru vidět a co zkontrolovat, víc ze souboru poznat nejde.
+- Soubor, kde sloupec s měnou říká všude koruny, žádný jiný sloupec s měnou v něm není a částka je přitom v cizí měně. To je třetí skupina z náhodné zkoušky kola 6.
+- U ceny v pencích se otázka ptá na měnu „GBX“, i když nástroj částku v librách pozná sám. Odkazuje na poznámku, která to vysvětluje; „Ano, je“ vede ke správnému výsledku.
+- Nálezů R-65 až R-72 jsem se nedotkl, opravovala je jiná session. Verdikt kola 6 může změnit jen další nezávislá kontrola.
+
+**Na co se zaměřit při kontrole:** jestli existuje výpis s cizí měnou v obecném sloupci, který projde bez potvrzení; jestli text otázky nenavádí špatně; jestli pomocná funkce v testech neschovala něco, co starší testy měly hlídat.

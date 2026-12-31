@@ -1044,6 +1044,7 @@ test('R-68 a R-69: štěpení a nepřečtený řádek mají varování u výsled
   assert.equal(volba, 'Nepočítat (nástroj to neumí)');
   assert.match(await text(page, '[data-map="0"]'), /na daň to vliv má/);
   assert.equal(await pretek(page), 0);
+  await potvrdMenu(page); // částky jsou v dolarech: potvrzení, které se u cizí měny chce vždy
   await pouzijMapovani(page);
   const vysledek = await text(page, 'main');
   assert.match(vysledek, /Ve výpisu je štěpení, spojení nebo jiná změna počtu kusů/);
