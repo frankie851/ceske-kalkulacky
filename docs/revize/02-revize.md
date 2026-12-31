@@ -1014,3 +1014,95 @@ Nekontrolovalo se: skutečné výpisy (žádné nemám), rychlost stránek (Ligh
 
 - Stačí projít změny z tohoto oddílu: vstupy O až R, sloupce se zrušením, typy, u kterých se průvodce nově ptá, a stav DAC8 na obou stránkách.
 - Jestli se průvodce neptá zbytečně často u běžných výpisů.
+
+## Kolo 5 (krátká kontrola oprav po kole 4) – 2026-12-31
+Kontroloval: Claude v nové session, která opravy nedělala, effort high (přesný název modelu je v chatu) · Větev: `claude/wonderful-faraday-a3ye68` · Commit: `95ed3a9`
+
+### Verdikt
+**Pustit po opravách**
+
+Čtyři opravy na vstupech O, P, Q a R fungují, všechny testy procházejí a opravy nic hotového nerozbily. Našel jsem ale vysokou chybu, která tu byla už před opravou: když má výpis jeden sloupec s měnou (měnu akcie), částku v korunách z účtu a obchodů v korunách je většina, nástroj se na nic nezeptá a daň spočítá tiše špatně, oběma směry. Před zveřejněním opravit R-49.
+
+### Ověření oprav
+| ID | Drží oprava? | Jak ověřeno |
+|---|---|---|
+| R-35 (zbytek) | Ano, s jednou větou navíc k opravě | Vstup O v prohlížeči na šířce 375 px: upozornění se jménem souboru, „zatím 0 Kč“, po načtení druhého souboru **10 500 Kč**. Jiné aktivum, prodej nad limit, prodej víc kusů než držím, žádný držený nákup, vše prodané, akcie po časovém testu i odebrání čekajícího souboru se chovají správně. Jedna věta o čekajícím souboru neví, viz níže. |
+| R-41 (zbytek) | Ano pro dva sloupce s měnou, kde nesedí většina řádků | Vstup P: nic předvybraného, po „Currency“ i „Currency (2)“ otázka, po potvrzení správně 62 000 Kč a daň 0 Kč. Změna volby po potvrzení tlačítko znovu zamkne, i pro jednu měnu pro celý soubor. Když nesedí jen menšina řádků, otázka nepadne (R-49). |
+| R-45 | Ano pro popsané zápisy, jiné dál procházejí | Vstup Q: otázka, „Neproběhl“ dá 0 Kč, „Proběhl“ 150 000 Kč. Vstup R: otázka, „Přeskočit“ dá 150 000 Kč. Sloupce „Datum zrušení“, „Cancellation time“ a „Zrušil“ se ptají (dřív tiše 150 000 Kč), i ve vzorové šabloně. Zbytek v nálezech. |
+| R-44 | Ano dnes; po hlasování Senátu ne | DAC8 zrcadlo, `co-se-meni-2027` i průvodce ukazují stejný stav, s JavaScriptem i bez něj. Odkaz z průvodce otevře DAC8 zrcadlo. Zkusmá změna stavu v kopii ukázala rozpory, viz R-44 v nálezech. |
+
+**Spor o vstup O: pravdu má opravující.** Příjmy za rok 2026 jsou 100 000 + 40 000 = 140 000 Kč, tedy nad limitem 100 000 Kč. Limit proto neosvobodí žádný z obou prodejů. Daň = ((100 000 − 50 000) + (40 000 − 20 000)) × 15 % = **10 500 Kč**. Částka 3 000 Kč z kola 4 je jen daň ze samotného simulovaného prodeje.
+
+**Opačná chyba (zbytečné otázky):** na stejných souborech jsem porovnal `3820072` a `95ed3a9`. Běžná rozložení podobná Binance, Coinbase, Coinmate, Revolutu, Trading 212 a Degiru (vymyšlená) i vzorové soubory z repozitáře se chovají stejně. Nové otázky jsou jen u okrajových názvů a slov (R-51).
+
+**Změna dvou starších očekávání je oprávněná.** Dřív testy čekaly, že se po ruční volbě „Currency (2)“ průvodce neptá, a právě to byla díra R-41. Očekávání v nových testech (0, 10 500 a 150 000 Kč) se shodují s mým výpočtem. Testy ale nezkouší větu o nejvyšší dani, smíšené měny ani jiná slova než ta z opravy. Ze 17 testů k R-35, R-41 a R-45 jich na kódu před opravou opravdu 14 padá a 3 procházejí.
+
+**Spuštěné testy** (v kopii mimo repozitář): `npm test` 1116 z 1116, `npm run build` 34 souborů, testy v prohlížeči 256 z 256, kontrola webu s vypsanými stránkami 33 stránek bez chyby.
+
+**Stav zákona DAC8 k 31. 12. 2026:** [sněmovní tisk 98](https://www.psp.cz/sqw/historie.sqw?o=10&t=98) končí třetím čtením 18. 12. 2026. Postoupení Senátu, podpis ani vyhlášení tam uvedené nejsou. Platné znění zákona č. 164/2013 Sb. na [zakonyprolidi.cz](https://www.zakonyprolidi.cz/cs/2013-164) je z 27. 9. 2024 a o kryptoaktivech v něm nic není. Od 25. 12. jsem tedy žádnou změnu nenašel.
+
+### Nálezy
+
+Počty: 0 kritických, 1 vysoký, 4 střední, 5 nízkých. Vstupy k R-49 jsou pod tabulkou.
+
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-49 (souvisí s R-36 a R-41; bylo už před opravou) | **Vysoká** | průvodce mapováním, `otazkaNaMenu` v `src/js/vypisy/formaty.js` | **Smíšené měny: částka v korunách se tiše přečte jako dolary.** Kontrola množství × cena se ozve, jen když nesedí víc než polovina řádků. Kdo má hlavně české akcie a pár amerických, otázku nedostane. Sloupec s měnou se přitom předvybere sám a tlačítko je odemčené. Přísně podle definice („špatný výsledek bez varování“) by šlo o kritickou chybu. Dávám vysokou jako u R-36, protože vyžaduje určité rozložení výpisu a neznám konkrétního brokera, který ho tak má. | Vstup T: nástroj píše „Letos prodáno za 1 310 830 Kč“, správně je 73 000 Kč; daň za rok 19 855 Kč, správně **0 Kč**. Vstup U, simulace: nákupní cena 1 168 464 Kč místo 48 000 Kč a daň **0 Kč**, správně **22 950 Kč**. Stejně to dopadne, když ze dvou sloupců „Currency“ někdo vybere ten špatný a většina řádků je v korunách. | Shodu množství × cena posuzovat **zvlášť pro každou měnu** ve sloupci: když nesedí většina dolarových řádků, zeptat se, i když korunové sedí. Přidat test se vstupy T a U. |
+| R-35 (zbytek) | Střední | Hlídač, karta „Co když prodám?“ | **Dole zůstala věta, která o čekajícím souboru neví:** „Kdyby do vyšší sazby spadl celý tento zisk, byla by daň nejvýš … Kč.“ Vypadá jako strop, ale skutečná daň může být vyšší. Sloupec „Ušetříš“ také není označený jako „zatím“. | Vstup O: „byla by daň nejvýš **0 Kč**“, po načtení souboru je daň 10 500 Kč. | Když nějaký soubor čeká, tu větu o stropu neukazovat a u „Ušetříš“ psát „zatím“. |
+| R-44 (zbytek) | Střední | `src/_data/zmeny2027.json`, `hlidac-casoveho-testu.11tydata.js` | **Po hlasování Senátu nestačí upravit dvě pole.** Hlídač má „(zatím návrh)“ napsané napevno a ze záznamu `dac8` ho nečte. V záznamu jsou navíc věty, které se musí přepsat ručně (`kratce`, `text`, `datum`, `titulek`, `zbyva`, `prubeh`). Dnes je všechno pravda. | V kopii jsem nastavil `stav: schvaleno` a `platnostOd` podle návodu. Zrcadlo psalo „zákon je vyhlášený“ a hned vedle „Čeká ho ještě Senát… Do té doby zákon neplatí“. `co-se-meni-2027` psal „Senát o něm ještě nejednal. Schváleno, platí od 1. 2. 2027“ a Hlídač dál „zatím návrh“. Testy upozornily jen na texty karty v průvodci. | Text v Hlídači brát ze záznamu a návod ve „Stavu oprav po kole 4“ doplnit o všechna pole, která se musí přepsat. |
+| R-45 (zbytek) | Střední | průvodce mapováním a vzorová šablona | **Zrušený nebo nepovedený obchod se v jiných zápisech dál započítá.** (a) Vlastní sloupec „Provedeno = Ne“, „isCanceled = true“, „Success = false“, „Refunded = Yes“, „Result = Error“, „Výsledek = Neproběhl“ nebo poznámka „Obchod neproběhl“: bez jakékoli hlášky, v šabloně ani průvodce nenaskočí. (b) Typ „Nepovedený nákup“, „Nákup neproběhl“, „Neuskutečněný nákup“, „Buy denied“, „Buy timeout“, „Buy (open)“: navrhne se „Nákup“, návrh je v průvodci vidět. Neznám burzu, která to tak zapisuje, proto střední jako v kole 4. | Prodej, který neproběhl, v (a): daň **150 000 Kč** místo 0 Kč. Nepovedený nákup z roku 2022 v (b): daň **0 Kč** místo 150 000 Kč. Před opravou stejně. | Nejlevnější a nejúčinnější: stálá věta v průvodci „Zkontroluj, že v souboru nejsou zrušené nebo nepovedené pokyny.“ K tomu doplnit slova nepoved, neprob, neusk, denied, timeout a sloupce „Provedeno“, „isCanceled“, „Success“. |
+| R-50 (bylo už před opravou) | Střední | průvodce mapováním, zčásti provedený pokyn | **Zrušený pokyn, který se zčásti provedl, se celý vynechá**, když se sloupec s provedeným množstvím jmenuje „Cum Filled Qty“, „Dealt Qty“ nebo „Skutečně provedeno“. Průvodce předvyplní „Neproběhl“ a píše, že 1 řádek nezapočítá, takže to není úplně tiché. | Koupený 1 BTC za 1 000 000 Kč, z prodejního pokynu provedeno 0,4 BTC za 800 000 Kč, stav CANCELED: daň **0 Kč** místo **60 000 Kč**. | Když je u zrušeného řádku v nějakém sloupci se slovem filled, dealt nebo provedeno číslo větší než nula, neodhadovat a zeptat se. |
+| R-46 (trvá) | Nízká | spodní lišta na mobilu | Popisek se na šířce 375 px uřízne. | „Bez 1 souboru: do dalšího …“ (potřebuje 227 bodů, má 169). | Zkrátit popisek. |
+| R-47 (trvá) | Nízká | průvodce mapováním, „Celkem měny“ | Nástroj tvar „měny“ nepozná a předvybere „Měna ceny“. Potom se správně zeptá a tlačítko zamkne. | Vstup S. | Rozpoznávat i tvar „měny“. |
+| R-20 (trvá) | Nízká | obě stránky na mobilu | Stránky jsou velmi dlouhé. Čeká na Davidovo rozhodnutí. | Výška 19 594 px (DAC8 zrcadlo) a 22 629 px (Hlídač) při šířce 375 px. | Zvážit rozdělení do kroků. |
+| R-48 (trvá) | Nízká | průvodce mapováním | „Unstake“ a „Unstaking“ se navrhnou jako odměna. | Ověřeno spuštěním. | Nic nenavrhnout a zeptat se. |
+| R-51 (nové po opravě) | Nízká | průvodce mapováním | **Pár zbytečných nebo divných otázek.** Sloupce „Cancel After“, „Cancel policy“ (platnost pokynu) a „Cancellation fee“ (poplatek), a také hodnoty „nikdy“ nebo „0000-00-00“, vyvolají otázku, jestli se obchod provedl. Nově se ptá i na „Staking Returns“. Poznámka začínající „Expired…“ řádek nově nezapočítá (je vidět mezi nerozpoznanými). Nic z toho není tiché. | Porovnání `3820072` a `95ed3a9`. | Vyjmout „cancel after“, „policy“ a „fee“; „0000-00-00“ a „nikdy“ brát jako prázdné. |
+
+#### Vstupy k zopakování R-49
+
+Data jsou vymyšlená. Ulož jako `.csv`, nahraj do Hlídače a v průvodci vyber jen „cenné papíry“.
+
+**T – tři české obchody, dva americké**
+
+```
+Date,Type,Symbol,Quantity,Price,Currency,Total
+2025-01-05,Buy,CEZ,10,1000,CZK,10000
+2025-01-10,Buy,AAPL,10,200,USD,48000
+2025-01-20,Buy,KB,10,800,CZK,8000
+2026-03-05,Sell,CEZ,10,1100,CZK,11000
+2026-06-10,Sell,AAPL,10,300,USD,62000
+```
+
+**U – americká akcie se ještě drží; v simulaci zvol AAPL, 10 kusů po 20 000**
+
+```
+Date,Type,Symbol,Quantity,Price,Currency,Total
+2025-01-05,Buy,CEZ,10,1000,CZK,10000
+2025-01-10,Buy,AAPL,10,200,USD,48000
+2025-01-20,Buy,KB,10,800,CZK,8000
+2026-03-05,Sell,CEZ,10,1100,CZK,11000
+```
+
+### Kontrolní příklady
+| Vstup | Můj výpočet | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| O: simulace po načtení obou souborů | (50 000 + 20 000) × 15 % = 10 500 Kč | 10 500 Kč | ano |
+| P: „Currency (2)“ a potvrzení | prodej 62 000 Kč je pod limitem, daň 0 Kč | 0 Kč | ano |
+| Q: „Neproběhl“ / „Proběhl“ | 0 Kč / (2 000 000 − 1 000 000) × 15 % = 150 000 Kč | 0 / 150 000 Kč | ano |
+| R: „Failed buy“ přeskočit | 150 000 Kč | 150 000 Kč | ano |
+| Čeká soubor, po odebrání: 1 ETH za 200 000 Kč, koupen za 50 000 Kč | 150 000 × 15 % = 22 500 Kč | 22 500 Kč | ano |
+| Čeká soubor: 4 ETH po 100 000 Kč | (400 000 − 200 000) × 15 % = 30 000 Kč | „zatím 30 000 Kč“ | ano |
+| Čeká soubor: 20 ETH po 100 000 Kč, drženo 10 | ze známých 10 ks 75 000 Kč, u zbytku chybí nákup | „zatím 75 000 Kč“, chybějící nákup ohlášen | ano |
+| T: smíšené měny | příjem 73 000 Kč, daň 0 Kč | 1 310 830 Kč, daň 19 855 Kč | **ne (R-49)** |
+| U: smíšené měny, simulace | (152 000 + 1 000) × 15 % = 22 950 Kč | 0 Kč | **ne (R-49)** |
+| U opravené (nákup AAPL jako 4 800 CZK za kus) | 22 950 Kč | 22 950 Kč | ano |
+| Neprovedený prodej, sloupec „Provedeno = Ne“ | 0 Kč | 150 000 Kč | **ne (R-45)** |
+| Typ „Nepovedený nákup“ z roku 2022 | 150 000 Kč | 0 Kč | **ne (R-45)** |
+| Zčásti provedený prodej, „Cum Filled Qty“ | (800 000 − 400 000) × 15 % = 60 000 Kč | 0 Kč | **ne (R-50)** |
+
+### Co se nepodařilo zkontrolovat
+- Skutečné výpisy z žádné burzy ani brokera. Všechny soubory jsou vymyšlené, takže nevím, jak časté jsou zápisy z R-45, R-49 a R-50.
+- Stránky Senátu požadavek odmítly. Stav DAC8 vychází z webu Sněmovny a z platného znění zákona; e-Sbírku se mi přečíst nepodařilo.
+- Zkoušku na tisících náhodných souborů, kterou popisuje opravující, jsem neopakoval (skripty nejsou v repozitáři).
+- Daňová pravidla a kurzy jsem znovu neověřoval, v této opravě se neměnily.
+- Rychlost stránek (Lighthouse) a běh automatu na kurzy na GitHubu.
