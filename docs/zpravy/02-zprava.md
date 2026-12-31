@@ -16,6 +16,8 @@ Třetí kolo revize skončilo verdiktem **Pustit po opravách** se čtyřmi vyso
 
 Čtvrté kolo revize skončilo verdiktem **Pustit** se čtyřmi středními a třemi nízkými nálezy. Střední (simulace s nenačteným souborem, dva sloupce „Currency“, zrušené a nepovedené obchody, stav DAC8 na dvou místech) jsou od 28. 12. 2026 opravené, viz „Stav oprav po kole 4“. Nízké zůstávají otevřené.
 
+Páté kolo (krátká kontrola oprav) skončilo verdiktem **Pustit po opravách** s jedním vysokým a čtyřmi středními nálezy: dolarové obchody mezi korunovými, zčásti provedené zrušené pokyny, další zápisy neprovedených obchodů, simulace s nenačteným souborem a texty o DAC8. Všech pět je od 31. 12. 2026 opravených, viz „Stav oprav po kole 5“. Nízké (R-20, R-46, R-47, R-48, R-51) zůstávají otevřené.
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.
@@ -187,5 +189,5 @@ Předávka pro případ, že práci dokončí někdo jiný. Řazeno podle část
 ### Kde navázat
 
 - Další formáty: přidat položku do `FORMATY` v `src/js/vypisy/formaty.js`, zkušební soubor do `src/js/vypisy/vzory/` a test do `test/sdilene/vypisy/formaty.test.js`.
-- Změna stavu zákona DAC8: `src/_data/zmeny2027.json`, záznam `dac8`. Po vyhlášení `stav` na `schvaleno` a `platnostOd` s datem; pak přepsat texty karty `dac8` v `src/nastroje/co-se-mi-meni-2027/rules.json`.
+- Změna stavu zákona DAC8: `src/_data/zmeny2027.json`, záznam `dac8`. Po vyhlášení `stav` na `schvaleno` a `platnostOd` s datem; pak ručně přepsat texty, které mluví o návrhu (záznam `dac8`, karta `dac8` v průvodci Co se mi mění v roce 2027, pravidla a `termin` DAC8 zrcadla). Celý postup je v `docs/revize/02-revize.md`, část „Co dělat, až zákon k DAC8 vyjde ve Sbírce zákonů“. Test „R-44“ vypíše, co ještě zbývá.
 - Nový jednotný kurz nebo nové denní kurzy: `node tools/vypisy/aktualizuj-kurzy.mjs`.

@@ -699,7 +699,7 @@ test('R-35: simulace prodeje ví o souboru, který čeká v průvodci (vstup O)'
   const ceka = await text(page, '[data-hc-sim]');
   assert.match(ceka, /bez souboru „prodeje-o\.csv“/);
   assert.match(ceka, /zatím 0 Kč/);
-  assert.doesNotMatch(ceka, /proto je prodej osvobozený celý|nevychází žádná daň/);
+  assert.doesNotMatch(ceka, /proto je prodej osvobozený celý|nevychází žádná daň|nejvýš/);
   assert.equal(await pretek(page), 0);
   // druhý soubor se načte: zadání v simulaci zůstane a daň zahrne i letošní prodej za 100 000 Kč (3 000 + 7 500 Kč)
   for (const [pole, sloupec] of [['datum', 'Kdy'], ['typ', 'Co'], ['aktivum', 'Mince'], ['mnozstvi', 'Kolik'], ['protihodnota', 'Utrzeno']]) await page.select(`[data-map-sloupec="${pole}"]`, sloupec);
@@ -729,6 +729,54 @@ test('R-45: zrušení jen s datem i „Failed buy“ drží průvodce zamčený,
   await page.select('[data-map-typ="Failed buy"]', 'preskocit');
   await pouzijMapovani(page);
   assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 2 000 000 Kč/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-49: dolarové obchody mezi korunovými: průvodce se zeptá, poradí a po opravě je daň 22 950 Kč (vstup U)', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('smisene-meny.csv', 'Date,Type,Symbol,Quantity,Price,Currency,Total\n2025-01-05,Buy,CEZ,10,1000,CZK,10000\n2025-01-10,Buy,AAPL,10,200,USD,48000\n2025-01-20,Buy,KB,10,800,CZK,8000\n2026-03-05,Sell,CEZ,10,1100,CZK,11000\n'));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  assert.equal(await zamcene(page), true);
+  const pruvodce = await text(page, '[data-map="0"]');
+  assert.match(pruvodce, /Zkontroluj, že v souboru nejsou zrušené nebo nepovedené pokyny\./);
+  assert.match(pruvodce, /zvol výš „V souboru není“ a pod tím CZK\./);
+  assert.equal(await pretek(page), 0);
+  // přesně podle rady: sloupec s měnou „V souboru není“ a pod ním koruny
+  await page.select('[data-map-sloupec="mena"]', '');
+  await page.select('[data-map-pevne="mena"]', 'CZK');
+  assert.equal(await zamcene(page), false);
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 11 000 Kč/);
+  await page.$eval('[data-hc-sim]', (e) => e.scrollIntoView());
+  const volba = await page.$$eval('#hc-sim-aktivum option', (o) => o.find((x) => /AAPL/.test(x.textContent)).value);
+  await page.select('#hc-sim-aktivum', volba);
+  for (const [jmeno, hodnota] of [['mnozstvi', '10'], ['cena', '20000']]) {
+    await page.$eval(`#hc-sim-${jmeno}`, (e, h) => { e.value = h; e.dispatchEvent(new Event('input', { bubbles: true })); }, hodnota);
+  }
+  await page.waitForFunction(() => /22\s950/.test(document.querySelector('[data-hc-sim]').textContent), { timeout: 5000 });
+  assert.match(await text(page, '[data-hc-sim]'), /22 950 Kč orientační daň z tohoto prodeje/);
+  assert.equal(await pretek(page), 0);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-45 a R-50: „Provedeno = Ne“ se nezapočítá, u zčásti provedeného pokynu se průvodce zeptá', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('provedeno.csv', 'Date,Type,Asset,Quantity,Total,Currency,Provedeno\n2025-02-01,BUY,BTC,1,1000000,CZK,Ano\n2026-02-01,SELL,BTC,1,2000000,CZK,Ne\n'));
+  await page.select('[data-map-pevne="druh"]', 'kryptoaktivum');
+  assert.match(await text(page, '.vy-map-poznamky'), /Podle sloupce „Provedeno“ se 1 řádek neprovedl/);
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos jsme v nahraných datech nenašli žádný prodej/);
+  await page.click('[data-akce="odebrat-soubor"]');
+  await nahraj(page, soubor('zcasti.csv', 'Date,Type,Asset,Quantity,Cum Filled Qty,Total,Currency,Status\n2025-02-01,BUY,BTC,1,1,1000000,CZK,FILLED\n2026-02-01,SELL,BTC,1,0.4,800000,CZK,CANCELED\n'));
+  await page.select('[data-map-pevne="druh"]', 'kryptoaktivum');
+  assert.equal(await page.$eval('[data-map-sloupec="mnozstvi"]', (e) => e.value), 'Cum Filled Qty');
+  assert.equal(await zamcene(page), true);
+  await page.select('[data-map-stav="CANCELED"]', 'pocitat');
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 800 000 Kč/);
+  assert.equal(await pretek(page), 0);
   assert.deepEqual(chyby, []);
   await page.close();
 });

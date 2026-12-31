@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { nactiParametry } from '../../../_lib/parametry.js';
 import { nactiNastroje } from '../../../_lib/nastroje.js';
-import { doplnStavZakona, stavZeZaznamu } from '../../../_lib/zmeny.js';
+import { doplnStavZakona, stavZeZaznamu, zbytkyNavrhu } from '../../../_lib/zmeny.js';
 import { cislo } from '../../../js/format.js';
 import { STAVY_PREDPISU, dnesIso, doplnujiciOtazky, stitekZmeny, vyberZmeny } from '../vyber.js';
 
@@ -125,6 +125,26 @@ describe('datový soubor', () => {
     const vyhlasene = pravidla.zmeny.filter((z) => z.stavPredpisu === 'vyhlaseno');
     for (const z of vyhlasene) for (const pole of ['nazev', 'proMe', 'po', 'coUdelat', 'poznamka']) assert.doesNotMatch(z[pole] ?? '', /návrh/i, `${z.id}.${pole}`);
     if (vyhlasene.some((z) => z.id === 'dac8')) assert.ok(!pravidla.meta.neovereno.some((t) => t.includes('DAC8')), 'meta.neovereno pořád mluví o návrhu DAC8');
+  });
+  test('R-44: po vyhlášení zákona k DAC8 test vyjmenuje všechny texty, které je potřeba přepsat', async () => {
+    const cti = (soubor) => JSON.parse(fs.readFileSync(new URL(`../../../../${soubor}`, import.meta.url), 'utf8'));
+    const zrcadlo = cti('src/nastroje/dac8-zrcadlo/rules.json');
+    const dalsi = {
+      'co-se-mi-meni-2027/rules.json, karta dac8': surova.zmeny.find((z) => z.id === 'dac8'),
+      'co-se-mi-meni-2027/rules.json, meta.neovereno': surova.meta.neovereno.filter((t) => t.includes('DAC8')),
+      'dac8-zrcadlo/rules.json': { ...zrcadlo, meta: { neovereno: zrcadlo.meta.neovereno } },
+      'dac8-zrcadlo/nastroj.json, termin': cti('src/nastroje/dac8-zrcadlo/nastroj.json').termin,
+    };
+    const zaznam = zaznamy.find((z) => z.id === 'dac8');
+    const { default: hlidac } = await import('../../hlidac-casoveho-testu/hlidac-casoveho-testu.11tydata.js');
+    const [, , burza] = hlidac.hc.rozdilyDruhu.radky.find(([co]) => co === 'Kdo to hlásí úřadu');
+    assert.equal(burza.includes('(zatím návrh)'), zaznam.stav === 'navrh');
+    // Až se stav změní, tady test ukáže, co ještě mluví o návrhu.
+    assert.deepEqual(zbytkyNavrhu(zaznam, dalsi), []);
+    if (zaznam.stav !== 'navrh') return;
+    const mista = zbytkyNavrhu({ ...zaznam, stav: 'schvaleno', platnostOd: '2027-02-01' }, dalsi).map((x) => x.split(': ')[0]);
+    for (const m of ['zmeny2027.json.datum', 'zmeny2027.json.text', 'zmeny2027.json.kratce', 'zmeny2027.json.zbyva', 'co-se-mi-meni-2027/rules.json, karta dac8.proMe', 'co-se-mi-meni-2027/rules.json, karta dac8.po',
+      'co-se-mi-meni-2027/rules.json, karta dac8.coUdelat', 'dac8-zrcadlo/rules.json.hlaseni.stav', 'dac8-zrcadlo/rules.json.hlaseni.poznamka', 'dac8-zrcadlo/nastroj.json, termin']) assert.ok(mista.includes(m), `${m} v seznamu chybí`);
   });
   test('každá skupina dostane aspoň jednu změnu', () => {
     for (const s of skupiny) assert.ok(pravidla.zmeny.some((z) => z.skupiny.includes(s)), s);

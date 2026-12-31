@@ -34,3 +34,32 @@ export function doplnStavZakona(pravidla, zaznamy = null) {
     }),
   };
 }
+
+// Slova, která po vyhlášení zákona přestanou být pravda.
+const O_NAVRHU = /návrh|zatím|neplatí|nejsou vyhlášen|projde|čeká|ještě nejednal|až zákon vyjde/i;
+const HISTORIE = new Set(['prubeh', 'zdroj', 'zdroje', 'overeno', 'financniSprava']); // co se stalo a z čeho čerpáme, zůstává
+
+function projdi(hodnota, cesta, nalez) {
+  if (typeof hodnota === 'string') { if (O_NAVRHU.test(hodnota)) nalez.push(`${cesta}: ${hodnota}`); return; }
+  if (!hodnota || typeof hodnota !== 'object') return;
+  for (const [klic, x] of Object.entries(hodnota)) {
+    if (HISTORIE.has(klic)) continue;
+    if (klic === 'stav' && x === 'navrh') nalez.push(`${cesta}.stav: navrh`);
+    else projdi(x, `${cesta}.${klic}`, nalez);
+  }
+}
+
+/**
+ * Co se musí po vyhlášení zákona ještě přepsat ručně. Dokud je záznam ve stavu "navrh", vrací [].
+ * @param {object} zaznam – záznam ze zmeny2027.json
+ * @param {Record<string, object|string>} [dalsi] – další texty o téže změně: { 'soubor: místo': obsah }
+ * @returns {string[]} místa, kde texty pořád mluví o návrhu
+ */
+export function zbytkyNavrhu(zaznam, dalsi = {}) {
+  if (zaznam.stav === 'navrh') return [];
+  const nalez = [];
+  projdi(zaznam, 'zmeny2027.json', nalez);
+  if (zaznam.zbyva?.length) nalez.push(`zmeny2027.json.zbyva: ${zaznam.zbyva.join(', ')}`);
+  for (const [misto, obsah] of Object.entries(dalsi)) projdi(obsah, misto, nalez);
+  return nalez;
+}

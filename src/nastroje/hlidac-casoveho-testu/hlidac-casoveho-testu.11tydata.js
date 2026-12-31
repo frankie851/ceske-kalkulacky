@@ -65,7 +65,7 @@ export default {
         ['Den nákupu a prodeje', 'den připsání na účet (vypořádání), bývá o den až dva později než obchod', 'úřad neřeší, bereme den z výpisu'],
         ['Směna za jiné aktivum', 'běžně se nedělá', 'je to prodej, získané kryptoaktivum má nové datum nákupu'],
         ['Horní strop osvobození', pr.limit40mil.cennePapiryAPodily, `časově osvobozené příjmy nad ${kc(pr.limit40mil.limity.kryptoaktivum)} za rok se osvobodí jen zčásti`],
-        ['Kdo to hlásí úřadu', 'broker nebo banka (už roky, pravidla CRS)', 'burza podle DAC8, poprvé za rok ' + u.stavZakona.prvniObdobi + ' (zatím návrh)'],
+        ['Kdo to hlásí úřadu', 'broker nebo banka (už roky, pravidla CRS)', 'burza podle DAC8, poprvé za rok ' + u.stavZakona.prvniObdobi + (u.stavZakona.stav === 'navrh' ? ' (zatím návrh)' : '')],
       ],
     },
   },

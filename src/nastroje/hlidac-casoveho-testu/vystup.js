@@ -254,7 +254,7 @@ export function simulaceHtml(vstup, ctx) {
       `${datum(c.datum)}${c.jinyRok ? `<span class="hc-pozn">už rok ${c.rok}</span>` : ''}`,
       dni(c.dni),
       `${ceka || c.neurcite ? 'zatím ' : ''}${kc(c.danNavic)}`,
-      c.usetris > 0 ? `<strong>${kc(c.usetris)}</strong>` : kc(c.usetris),
+      `${ceka || c.neurcite || s.neurcite ? 'zatím ' : ''}${c.usetris > 0 ? `<strong>${kc(c.usetris)}</strong>` : kc(c.usetris)}`,
     ]);
     casti.push('<h3 class="hc-podnadpis">Kolik ušetříš, když počkáš</h3>'
       + tabulka({ caption: 'Daň ze stejného prodeje při stejné ceně, když s ním počkáš na osvobození dalšího nákupu', sloupce: ['Prodat až', 'Za jak dlouho', 'Orientační daň', 'Ušetříš'], radky: radkyC, vpravo: [2, 3], stack: true })
@@ -270,8 +270,10 @@ export function simulaceHtml(vstup, ctx) {
 
   // Vyšší sazba
   const h = s.vyssiSazba.hranice;
+  // „Nejvýš“ platí jen tehdy, když je zisk konečný. S dalším souborem nebo doplněným nákupem může být daň vyšší.
+  const nejvys = ceka || s.neurcite ? '' : ` Kdyby do vyšší sazby spadl celý tento zisk, byla by daň nejvýš ${kc(s.vyssiSazba.danNejvys)}.`;
   const veta = h
-    ? `Počítáme základní sazbou ${pct(sazba.hodnota)}. Vyšší sazba ${pct(s.vyssiSazba.sazba)} platí pro část ročního základu daně nad ${kc(h.castka)} (rok ${h.rok}, ${sazba.vyssiSazba.nasobek}násobek průměrné mzdy). Do základu patří i tvoje mzda a další příjmy. Kdyby do vyšší sazby spadl celý tento zisk, byla by daň nejvýš ${kc(s.vyssiSazba.danNejvys)}.`
+    ? `Počítáme základní sazbou ${pct(sazba.hodnota)}. Vyšší sazba ${pct(s.vyssiSazba.sazba)} platí pro část ročního základu daně nad ${kc(h.castka)} (rok ${h.rok}, ${sazba.vyssiSazba.nasobek}násobek průměrné mzdy). Do základu patří i tvoje mzda a další příjmy.${nejvys}`
     : `Počítáme základní sazbou ${pct(sazba.hodnota)}. Hranici vyšší sazby ${pct(s.vyssiSazba.sazba)} pro rok ${s.rok} v pravidlech zatím nemáme.`;
   casti.push(`<p class="hc-sim-sazba">${stitek(h ? h.stav : 'neovereno')} ${veta}${h?.zdroj ? ` <a href="${esc(h.zdroj.url)}">Zdroj</a>` : ''}</p>`);
 

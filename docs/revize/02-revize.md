@@ -1106,3 +1106,66 @@ Date,Type,Symbol,Quantity,Price,Currency,Total
 - Zkoušku na tisících náhodných souborů, kterou popisuje opravující, jsem neopakoval (skripty nejsou v repozitáři).
 - Daňová pravidla a kurzy jsem znovu neověřoval, v této opravě se neměnily.
 - Rychlost stránek (Lighthouse) a běh automatu na kurzy na GitHubu.
+
+## Stav oprav po kole 5 (2026-12-31)
+
+Opravovala stejná session jako po kolech 3 a 4, na Davidův pokyn „Opravit vysoký & střední“. Kolo 5 nekontrolovala. Verdikt **Pustit po opravách** platí dál, změnit ho může až další kontrola.
+
+Opravený je vysoký nález i všechny čtyři střední. Nízké nálezy R-20, R-46, R-47, R-48 a R-51 jsem podle zadání nechal být.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-49 | Opraveno | Jestli množství × cena vychází jako částka, se posuzuje pro každou měnu zvlášť, ne podle většiny řádků celého souboru. Když to u některé měny nevychází, průvodce se zeptá, ukáže příklad a poradí: „zvol výš V souboru není a pod tím CZK“. Jednotlivý nesedící řádek uvnitř jinak správné měny aspoň vypíše v poznámkách. Dividendy se do porovnání neberou. | Vstup T: průvodce je zamčený, po opravě podle rady příjem 73 000 Kč a daň 0 Kč. Vstup U: 22 950 Kč. Totéž u dvou sloupců „Currency“. Testy „R-49“ (8 výpočtových, 1 v prohlížeči). |
+| R-50 | Opraveno | Skutečně provedené množství se pozná i ve sloupcích „Cum Filled Qty“, „Dealt Qty“, „Matched Qty“, „Traded Qty“, „Cum Qty“ a „Skutečně provedeno“. Zrušený pokyn se nevynechá bez otázky, když je u něj v jakémkoli sloupci o provedení číslo větší než nula, i kdyby to byla částka nebo procento. Když uživatel ručně vybere množství celého pokynu a jiný sloupec říká, že se provedla jen část, řádek se nezapočítá a nástroj řekne proč. | Vstup z revize: po odpovědi „Proběhl“ 60 000 Kč, vyzkoušeno na sedmi názvech sloupce. Testy „R-50“ (7 výpočtových, jeden společný s R-49, a 1 v prohlížeči). |
+| R-45 (zbytek) | Opraveno | (a) Pozná se i vlastní sloupec ano/ne: „Provedeno = Ne“, „isCanceled = true“, „Success = false“, „Refunded = Yes“, „Result = Error“, „Výsledek = Neproběhl“. Platí to i pro vzorovou šablonu a pro poznámku „Obchod neproběhl“. (b) U typů „Nepovedený nákup“, „Nákup neproběhl“, „Neuskutečněný nákup“, „Buy denied“, „Buy timeout“ a „Buy (open)“ se průvodce zeptá. (c) V průvodci je nahoře vždy věta „Zkontroluj, že v souboru nejsou zrušené nebo nepovedené pokyny.“ s radou, co s nimi. | Neprovedený prodej 0 Kč, nepovedený nákup z roku 2022 po přeskočení 150 000 Kč. „Provedeno“ jako množství nebo datum žádnou otázku nepřidá. Testy „R-45“ (6 výpočtových, 1 v prohlížeči). |
+| R-35 (zbytek) | Opraveno | Dokud nějaký soubor čeká nebo v datech chybí nákup, simulace neukazuje větu „byla by daň nejvýš …“ a ve sloupci „Ušetříš“ je „zatím“. | Test „R-35“ (1 výpočtový, 1 v prohlížeči doplněný). Po načtení všech souborů se věta i konečná úspora vrátí. |
+| R-44 (zbytek) | Opraveno | „(zatím návrh)“ v tabulce Hlídače, „podle návrhu“ v DAC8 zrcadle a věta o účinnosti se řídí stavem záznamu `dac8`. Přibyl test, který po změně stavu vyjmenuje všechny texty, které ještě mluví o návrhu. | Celá změna vyzkoušená v kopii projektu, viz níže. Test „R-44“ (1 výpočtový). |
+
+### Co dělat, až zákon k DAC8 vyjde ve Sbírce zákonů
+
+Tohle nahrazuje stručnější návod ze „Stavu oprav po kole 4“.
+
+1. V `src/_data/zmeny2027.json`, záznam `dac8`: `stav` na `schvaleno` (od účinnosti `plati`), přidat `platnostOd` ve tvaru RRRR-MM-DD, nové datum v `overeno`. Bez `platnostOd` se web nesestaví.
+2. Ve stejném záznamu ručně přepsat `datum`, `text`, `kratce`, vyprázdnit `zbyva` a do `prubeh` doplnit Senát, podpis a vyhlášení. Zkontrolovat i `titulek`, `ucinnost`, `lhutaOznameni` a `prvniObdobi` podle vyhlášeného znění.
+3. V `src/nastroje/co-se-mi-meni-2027/rules.json` přepsat texty karty `dac8` (`proMe`, `po`, `coUdelat`, případně `pred`) a větu o DAC8 v `meta.neovereno`.
+4. V `src/nastroje/dac8-zrcadlo/rules.json` změnit `stav` u částí `hlaseni`, `rozdily`, `coUradNevidi`, `sdeleniUzivateli` a `kohoSeTyka` a přepsat texty, které mluví o návrhu. V `src/nastroje/dac8-zrcadlo/nastroj.json` přepsat `termin`.
+5. Porovnat výčet hlášených údajů s vyhlášeným zněním a citace „návrh § …“ změnit na paragrafy zákona. Citace test nehlídá, protože jako odkaz na zdroj jsou správně.
+6. Spustit `npm test`. Dokud něco z bodů 2 až 4 chybí, test „R-44“ neprojde a vypíše, co zbývá, takže se web s rozpornými texty nezveřejní.
+
+V kopii projektu jsem to celé zkusil: po bodu 1 test vypsal 17 míst, po bodech 2 až 4 prošly všechny testy a na sestaveném webu zůstaly jen citace z bodu 5.
+
+### Co jsem při opravě našel a rovnou opravil
+
+- Při vlastní kontrole oprav: dolarový pokyn provedený z půlky, který má v částce cenu za celý pokyn, by po potvrzení měny prošel s dvojnásobnou částkou. Tuhle chybu udělala první verze opravy R-49, do repozitáře se nedostala a hlídá ji test.
+- Sloupec „Filled %“ se bral jako počet kusů. Teď ne. Stejné místo jako R-50.
+- Řádek s dividendou v jiné měně mohl vyvolat zbytečnou otázku na měnu částky.
+- Slovo „Nepovedený“ ve sloupci se stavem nástroj neznal a ptal se na něj, i když je jeho význam jasný. Teď ho zná.
+
+### Změněná očekávání v dřívějších testech
+
+Žádný test se nevypnul, nesmazal ani nezměkčil. Test v prohlížeči k simulaci s čekajícím souborem navíc hlídá, že na stránce není slovo „nejvýš“.
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1139 z 1139, nových je 23. Z 22 testů k R-35, R-45, R-49 a R-50 jich na kódu před opravou 16 padá, zbylých šest hlídá, že se průvodce neptá zbytečně |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 258 z 258, nové jsou 2 |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, ukázka bez JavaScriptu | 33 stránek bez chyby |
+| Nová zkouška na 6 000 náhodných souborech: víc měn v jednom sloupci, částky někdy všechny v korunách, zčásti provedené pokyny, sloupce ano/ne | bez otázky a špatně prošlo 0 souborů, před opravou 2 410. Zbytečná otázka 0krát, před opravou 210krát (kvůli slovu „Nepovedený“). Žádný řádek se neztratil |
+| Dřívější zkoušky na 6 000 a 4 000 náhodných souborech | beze změny: žádný ztracený řádek, žádný započítaný zrušený, žádná špatná částka, stejně otázek jako po kole 4 (1 763) |
+| Průvodce se vstupem U na šířce 375 px | prohlédnuto na snímku, stránka nepřetéká |
+
+Nekontrolovalo se: skutečné výpisy (žádné nemám), rychlost stránek (Lighthouse) a běh automatu na kurzy. Stav DAC8 jsem znovu neověřoval, stejný den ho ověřilo kolo 5.
+
+### Co zůstává otevřené
+
+- Nízké nálezy R-20, R-46, R-47, R-48 a R-51.
+- Když v souboru není cena za kus, nejde poznat, že je částka v jiné měně, než jakou říká sloupec s měnou. Uživatel to musí zkontrolovat v průvodci.
+- Když má soubor u provedených obchodů jen datum provedení a u neprovedených prázdné pole, průvodce se nezeptá. Upozorňuje na to obecná věta nahoře v průvodci.
+
+### Na co se zaměřit při příští kontrole
+
+- Stačí projít změny z tohoto oddílu: vstupy T a U, zčásti provedené pokyny, sloupce ano/ne a návod k DAC8.
+- Jestli rada u otázky na měnu dává smysl člověku, který výpis vidí poprvé.

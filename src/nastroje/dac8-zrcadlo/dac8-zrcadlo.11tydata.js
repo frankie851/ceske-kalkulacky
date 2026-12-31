@@ -6,7 +6,7 @@ import { pripravUkazku } from '../../../tools/vypisy/ukazka.mjs';
 import { rokyZrcadla, vystupA, vystupB, hlavaZrcadla } from './vystup.js';
 import { rozdilyVoleb, rozdilyHtml } from '../../js/vypisy/vystup-import.js';
 import { datum } from '../../js/format.js';
-import { stavPravidla } from '../../js/stav-pravidel.js';
+import { stavPravidla, datumUcinnosti } from '../../js/stav-pravidel.js';
 
 const pravidla = JSON.parse(fs.readFileSync(new URL('./rules.json', import.meta.url), 'utf8'));
 const u = pripravUkazku();
@@ -26,7 +26,7 @@ const pruh = {
   typ: z.stav === 'navrh' ? 'navrh' : 'info',
   titulek: `${TITULKY[z.stav] ?? 'Stav zákona o hlášení kryptoburz'} (ověřeno k ${datum(z.overeno)})`,
   kratce: z.kratce,
-  lhuta: `Počítá s tím, že burzy poprvé nahlásí rok ${z.prvniObdobi}, a to do ${datum(z.lhutaOznameni)}. Účinný má být ${z.ucinnost}.`,
+  lhuta: `Počítá s tím, že burzy poprvé nahlásí rok ${z.prvniObdobi}, a to do ${datum(z.lhutaOznameni)}. ${z.stav === 'navrh' ? `Účinný má být ${z.ucinnost}` : `Účinný je od ${datum(datumUcinnosti(z))}`}.`,
   smernice: `${z.smernice.nazev} platí a státy ji mají používat od ${datum(z.smernice.pouzitiOd)}. ${z.financniSprava}`,
   zbyva: z.zbyva,
   zdroj: z.zdroj,

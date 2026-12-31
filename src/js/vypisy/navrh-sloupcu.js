@@ -6,6 +6,9 @@ import { prectiCislo, odhadniDesetinnou } from './hodnoty.js';
 /** Název sloupce nebo hodnota typu bez diakritiky, malými písmeny, jen písmena a číslice. */
 export const klic = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
+/** Totéž pro název sloupce psaný dohromady: „isCanceled“, „orderStatus“. */
+const klicNazvu = (t) => klic(String(t ?? '').replace(/([a-z])([A-Z])/g, '$1 $2'));
+
 export const NEJVIC_HODNOT = 20; // sloupec s víc různými texty je popis, ne typ ani stav
 
 /** Hodnoty jednoho sloupce řádek po řádku (oříznuté texty). */
@@ -30,20 +33,22 @@ function cislaSloupce(radky, i) {
 
 /* ---------- Stav pokynu: proběhl obchod, nebo ne? ---------- */
 
-const PREDMET = '(?:(?:user|system|auto|order|trade|pokyn|objednavka|obchod|transakce) )?';
-const NEPROVEDENO = new RegExp(`^${PREDMET}(cancel(l?ed)?|cancell?ation|rejected|expired|failed|failure|declined|denied|void(ed)?|aborted|unfilled|unexecuted|not (filled|executed)`
-  + '|zrusen[oyai]?|storno|stornovan[oyai]?|zamitnut[oyai]?|odmitnut[oyai]?|expirovan[oyai]?|neproveden[oyai]?|nevyrizen[oyai]?|nerealizovan[oyai]?|neuspesn[eyoa]|selhal[oai]?|vyprsel[oai]?|propadl[oyai]?)'
+const PREDMET = '(?:(?:user|system|auto|order|trade|pokyn|objednavka|obchod|nakup|prodej|transakce) )?(?:se )?';
+const NEPROVEDENO = new RegExp(`^${PREDMET}(cancel(l?ed)?|cancell?ation|rejected|expired|failed|failure|error|declined|denied|void(ed)?|aborted|timeout|timed out|unfilled|unexecuted|unsuccessful|not (filled|executed|completed|settled)`
+  + '|zrusen[oyai]?|storno|stornovan[oyai]?|zamitnut[oyai]?|odmitnut[oyai]?|expirovan[oyai]?|neproveden[oyai]?|neprovedl[aoiy]?|neprobehl[aoiy]?|neuskutecnen[oyai]?|neuskutecnil[aoiy]?|nepoveden[oyaie]?|nepovedl[aoiy]?|nedokoncen[oyai]?|nevyrizen[oyai]?|nerealizovan[oyai]?|neuspesn[eyoa]|selhal[oai]?|vyprsel[oai]?|propadl[oyai]?)'
   + '( by( \\w+)+| (uzivatelem|klientem|burzou|systemem|order|trade|pokyn|objednavka|obchod|transakce))?$');
 const PROVEDENO = new RegExp(`^${PREDMET}((fully|completely|plne|uplne|zcela) )?(filled|executed|completed?|done|settled|success(ful|fully)?|succeeded|finished|traded|ok`
   + '|vyrizen[oyai]?|proveden[oyai]?|dokoncen[oyai]?|hotov[oyai]|uspesn[eyoa]|splnen[oyai]?|realizovan[oyai]?|zobchodovan[oyai]?|vyporadan[oyai]?)$');
 // Slova, u kterých ani v poznámce nejde předpokládat, že obchod proběhl celý.
-const PODEZRELE = /cancel|zrus|storn|reject|zamit|odmit|fail|selh|expir|vyprs|pending|ceka|partial|castec|\bopen\b|otevren|\bne(prov|vyriz|usp|real)/;
+const PODEZRELE = /cancel|zrus|storn|reject|zamit|odmit|fail|selh|expir|vyprs|denied|timeout|timed out|pending|ceka|partial|castec|\bopen\b|otevren|\bne(prov|prob|pov|usk|dok|vyriz|usp|real)/;
 
 // Poznámka, která tím začíná: „Cancelled at 10:33“, „Order was cancelled by user“, „Zrušeno klientem 1. 2.“.
-const ZACATEK_ZRUSENO = new RegExp(`^${PREDMET}((was|has been|byl[ao]?) )?(cancell?ed|rejected|expired|failed|declined|aborted|zrusen[oyai]?|stornovan[oyai]?|storno|zamitnut[oyai]?|odmitnut[oyai]?|neproveden[oyai]?)\\b`);
+const ZACATEK_ZRUSENO = new RegExp(`^${PREDMET}((was|has been|byl[ao]?) )?(cancell?ed|rejected|expired|failed|declined|aborted|timed out|zrusen[oyai]?|stornovan[oyai]?|storno|zamitnut[oyai]?|odmitnut[oyai]?|ne(proveden|provedl|probehl|uskutecnen|uskutecnil|poveden|povedl)[oyaie]?)\\b`);
 
 const SLOUPEC_STAVU = /\b(status|state|stav)\b/;
-const SLOUPEC_STORNA = /\b(storn\w*|cancel\w*|zrus\w*|reject\w*|zamitn\w*|odmitn\w*|neproved\w*|failed|failure|declined|voided|aborted|reversed|expired)\b/;
+const SLOUPEC_STORNA = /\b(storn\w*|(is)?cancel\w*|zrus\w*|reject\w*|zamitn\w*|odmitn\w*|neproved\w*|neprobeh\w*|neuspes\w*|unsuccessful|not (executed|completed|success\w*)|failed|failure|declined|voided|aborted|reversed|refunded|expired)\b/;
+// Opačný význam: „Provedeno = Ne“ nebo „Success = false“ znamená, že obchod neproběhl.
+const SLOUPEC_PROVEDENI = /\b(success\w*|succeeded|executed|completed?|done|filled|settled|proveden\w*|provedl\w*|probeh\w*|dokoncen\w*|uspech|uspesn\w*|vyporadan\w*)\b/;
 // „Cancelled Qty“ je množství: jednička v něm není „ano, zrušeno“, zbytek pokynu se mohl provést.
 const MNOZSTVI_STORNA = /\b(qty|quantity|amount|volume|shares|units|mnozstvi|pocet|kus\w*|objem)\b/;
 // „Stav účtu“ nebo „Stav po obchodu“ je zůstatek, ne stav pokynu.
@@ -55,11 +60,13 @@ const ZUSTATEK = /\b(uctu|konta|zasob\w*|majetku|portfolia|penezenky|balance|po|
  */
 export function navrhniStav(hodnota, sloupec = '') {
   const k = klic(hodnota);
-  const s = klic(sloupec);
-  if (SLOUPEC_STORNA.test(s) && MNOZSTVI_STORNA.test(s) && prectiCislo(hodnota)) return null;
-  if (SLOUPEC_STORNA.test(s)) {
-    if (/^(ano|a|yes|y|true|1|x)$/.test(k)) return 'nepocitat';
-    if (/^(ne|n|no|false|0)$/.test(k)) return 'pocitat';
+  const s = klicNazvu(sloupec);
+  const storno = SLOUPEC_STORNA.test(s);
+  if (storno && MNOZSTVI_STORNA.test(s) && prectiCislo(hodnota)) return null;
+  // Číslo ve sloupci „Provedeno“ nebo „Filled“ je množství, ne ano nebo ne.
+  if (storno || (SLOUPEC_PROVEDENI.test(s) && !(jeProvedene(sloupec) && /^\d$/.test(k)))) {
+    if (/^(ano|a|yes|y|true|1|x)$/.test(k)) return storno ? 'nepocitat' : 'pocitat';
+    if (/^(ne|n|no|false|0)$/.test(k)) return storno ? 'pocitat' : 'nepocitat';
   }
   return NEPROVEDENO.test(k) ? 'nepocitat' : PROVEDENO.test(k) ? 'pocitat' : null;
 }
@@ -68,7 +75,7 @@ export function navrhniStav(hodnota, sloupec = '') {
  * Pojistka pro sloupce, které průvodce jako stav nevybral: je v buňce napsané, že obchod neproběhl? Stačí, když
  * tak text začíná („Zrušeno 1. 2.“). Ve sloupci s názvem Status i kdekoli v textu.
  */
-export const jeZruseno = (text, sloupec) => navrhniStav(text) === 'nepocitat' || ZACATEK_ZRUSENO.test(klic(text)) || (SLOUPEC_STAVU.test(klic(sloupec)) && PODEZRELE.test(klic(text)));
+export const jeZruseno = (text, sloupec) => navrhniStav(text) === 'nepocitat' || ZACATEK_ZRUSENO.test(klic(text)) || (SLOUPEC_STAVU.test(klicNazvu(sloupec)) && PODEZRELE.test(klic(text)));
 
 /* Sloupec jako „Canceled At“, „Cancel reason“ nebo „Cancelled Qty“ slovo o stavu nemá. Zrušení je poznat jen z toho,
    že je v něm něco vyplněné. Všechny vyplněné hodnoty mají proto jednu společnou odpověď. */
@@ -82,7 +89,8 @@ export const klicStavu = (text, stavy) => (Object.hasOwn(stavy, text) || !Object
 
 /** Hodnoty, které v takovém sloupci znamenají, že se s pokynem něco stalo; [] = sloupec o zrušení nic neříká. */
 function vyplneneStorno(nazev, hodnoty) {
-  return SLOUPEC_STORNA.test(klic(nazev)) ? hodnoty.filter((x) => !jeNic(x) && navrhniStav(x, nazev) !== 'pocitat') : [];
+  if (!SLOUPEC_STORNA.test(klicNazvu(nazev))) return SLOUPEC_PROVEDENI.test(klicNazvu(nazev)) ? hodnoty.filter((x) => navrhniStav(x, nazev) === 'nepocitat') : [];
+  return hodnoty.filter((x) => !jeNic(x) && navrhniStav(x, nazev) !== 'pocitat');
 }
 
 /**
@@ -104,44 +112,48 @@ export function sloupceStorna(hlavicka, radky) {
  * @returns {number} pořadí sloupce, -1 = žádný
  */
 export function najdiSloupecStavu(hlavicka, radky, pouzite = new Set()) {
-  const volne = hlavicka.map((h, i) => ({ i, k: klic(h), h, hodnoty: ruzne(bunkySloupce(radky, i)) })).filter(({ i, k }) => k && !pouzite.has(i));
+  const volne = hlavicka.map((h, i) => ({ i, k: klicNazvu(h), h, hodnoty: ruzne(bunkySloupce(radky, i)) })).filter(({ i, k }) => k && !pouzite.has(i));
   const podleNazvu = volne.filter(({ k }) => SLOUPEC_STAVU.test(k) && !ZUSTATEK.test(k));
   if (!radky.length) return podleNazvu[0]?.i ?? -1;
   const mozne = volne.filter(({ hodnoty }) => hodnoty.length > 0 && hodnoty.length <= NEJVIC_HODNOT);
   const znamych = ({ hodnoty, h }) => hodnoty.filter((x) => navrhniStav(x, h)).length / hodnoty.length;
   const stavy = mozne.filter((s) => podleNazvu.some((p) => p.i === s.i) && (!jsouCisla(s.hodnoty) || s.hodnoty.every((x) => /^\d$/.test(x)))).sort((a, b) => znamych(b) - znamych(a));
+  // „Provedeno: Ano, Ne“ i „Provedeno: Ano, nic“. Samé „Ano“ o ničem nerozhoduje, takový sloupec není potřeba.
+  const provedeni = (s) => SLOUPEC_PROVEDENI.test(s.k) && znamych(s) === 1 && (s.hodnoty.some((x) => navrhniStav(x, s.h) === 'nepocitat') || bunkySloupce(radky, s.i).includes(''));
   return (stavy[0] ?? mozne.find((s) => SLOUPEC_STORNA.test(s.k) && znamych(s) === 1) ?? mozne.find(({ hodnoty }) => hodnoty.some((x) => navrhniStav(x) === 'nepocitat'))
-    ?? sloupceStorna(hlavicka, radky).find(({ i }) => !pouzite.has(i)))?.i ?? -1;
+    ?? mozne.find(provedeni) ?? sloupceStorna(hlavicka, radky).find(({ i, nazev }) => !pouzite.has(i) && SLOUPEC_STORNA.test(klicNazvu(nazev))))?.i ?? -1;
 }
 
 /**
  * Návrh, které hodnoty stavu se počítají: { hodnota: 'pocitat' | 'nepocitat' | null }. Klíč '' = prázdná buňka,
  * STAV_VYPLNENO = cokoli vyplněného ve sloupci jako „Canceled At“.
  * @param {string|null} sloupecMnozstvi – zrušený pokyn se mohl zčásti provést: když sloupec s provedeným množstvím
- *   (Filled) u takového řádku není nulový, návrh se nedělá
+ *   (Filled) nebo jiný sloupec o provedení (Cum Filled Qty, Dealt Amount) u takového řádku není nulový, návrh se nedělá
  */
 export function stavySloupce({ hlavicka, radky }, sloupec, sloupecMnozstvi = null) {
   const i = sloupec ? hlavicka.indexOf(sloupec) : -1;
   if (i < 0) return {};
   const bunky = bunkySloupce(radky, i);
-  const k = klic(sloupec);
+  const k = klicNazvu(sloupec);
   const hodnoty = ruzne(bunky);
-  const provedeno = jeProvedene(klic(sloupecMnozstvi)) ? cislaSloupce(radky, hlavicka.indexOf(sloupecMnozstvi)) : null;
+  const provedeno = jeProvedene(sloupecMnozstvi) ? cislaSloupce(radky, hlavicka.indexOf(sloupecMnozstvi)) : null;
+  const casti = hlavicka.flatMap((h, j) => (j !== i && O_PROVEDENI.test(klicNazvu(h)) && !O_NEPROVEDENI.test(klicNazvu(h)) ? [cislaSloupce(radky, j)] : []));
+  const necoSeProvedlo = radky.map((_, r) => casti.some((c) => c[r] > 0));
   const storno = vyplneneStorno(sloupec, hodnoty);
   const cisla = jsouCisla(storno);
   if (storno.some((h) => !navrhniStav(h, sloupec)) && !hodnoty.some((h) => navrhniStav(h) != null)) {
     // Datum, důvod nebo množství zrušení. Co to znamená, řekne uživatel jednou za celý sloupec.
     const zname = cisla ? [] : hodnoty.filter((h) => navrhniStav(h, sloupec));
     const zbytek = bunky.map((b) => !jeNic(b) && !zname.includes(b));
-    const nicSeNeprovedlo = provedeno && zbytek.every((z, r) => !z || provedeno[r] === 0);
+    const nicSeNeprovedlo = provedeno && zbytek.every((z, r) => !z || (provedeno[r] === 0 && !necoSeProvedlo[r]));
     return { ...Object.fromEntries(zname.map((h) => [h, navrhniStav(h, sloupec)])), [STAV_VYPLNENO]: nicSeNeprovedlo ? 'nepocitat' : null, ...(bunky.some(jeNic) && { '': 'pocitat' }) };
   }
   // Sloupec s jiným názvem, kde je mezi jinými texty i „zrušeno“: ostatní texty o stavu nic neříkají.
-  const jeStav = SLOUPEC_STAVU.test(k) || SLOUPEC_STORNA.test(k) || hodnoty.some((h) => navrhniStav(h, sloupec) === 'pocitat');
+  const jeStav = SLOUPEC_STAVU.test(k) || SLOUPEC_STORNA.test(k) || SLOUPEC_PROVEDENI.test(k) || hodnoty.some((h) => navrhniStav(h, sloupec) === 'pocitat');
   const stavy = {};
   for (const h of hodnoty) {
     const navrh = navrhniStav(h, sloupec);
-    stavy[h] = navrh === 'nepocitat' && provedeno?.some((n, r) => n > 0 && bunky[r] === h) ? null
+    stavy[h] = navrh === 'nepocitat' && necoSeProvedlo.some((ano, r) => ano && bunky[r] === h) ? null
       : navrh ?? (jeStav || PODEZRELE.test(klic(h)) ? null : 'pocitat');
   }
   if (bunky.includes('')) stavy[''] = jeStav && Object.values(stavy).some((s) => s !== 'nepocitat') ? null : 'pocitat';
@@ -150,18 +162,45 @@ export function stavySloupce({ hlavicka, radky }, sloupec, sloupecMnozstvi = nul
 
 /* ---------- Množství a částka ---------- */
 
-const SLOVO_PROVEDENO = /^(filled|executed|exec|proveden[eo]|zobchodovan[eo])$/;
+const SLOVO_PROVEDENO = /^(filled|executed|exec|dealt|matched|traded|proveden[eo]|zobchodovan[eo])$/;
+const SLOVO_NAVIC = /^(cum|cumulative|cumulated|accumulated|skutecne|skutecny|actual|actually)$/;
+// Jakýkoli sloupec o provedené části pokynu, i částka nebo procento („Dealt Amount“, „Filled %“).
+const O_PROVEDENI = /\b(filled|executed|exec|dealt|matched|traded|cum\w* (qty|quantity)|proveden\w*|zobchodovan\w*)\b/;
+const O_NEPROVEDENI = /\b(not|remaining|leaves|zbyv\w*)\b/;
 const SLOVO_MNOZSTVI = /^(qty|quantity|amount|size|volume|vol|shares|units|mnozstvi|pocet|kusu|ks|objem|base|asset|coin)$/;
-/** Název sloupce se skutečně provedeným množstvím („Filled“, „Executed Qty“), ne cena nebo čas provedení. */
-export function jeProvedene(k) {
-  const slova = String(k ?? '').split(' ');
-  return slova.some((s) => SLOVO_PROVEDENO.test(s)) && slova.every((s) => SLOVO_PROVEDENO.test(s) || SLOVO_MNOZSTVI.test(s));
+/** Název sloupce se skutečně provedeným množstvím („Filled“, „Executed Qty“, „Cum Filled Qty“), ne cena nebo čas provedení. */
+export function jeProvedene(nazev) {
+  const slova = klicNazvu(nazev).split(' ');
+  if (/%|\b(pct|percent|procent)/i.test(String(nazev))) return false;
+  if (slova.some((s) => /^(dealt|matched|traded)$/.test(s)) && slova.some((s) => /^(amount|volume|vol)$/.test(s))) return false; // „Dealt Amount“ bývají peníze
+  const provedeno = slova.some((s) => SLOVO_PROVEDENO.test(s)) || /\bcum\w* (qty|quantity)\b/.test(slova.join(' '));
+  return provedeno && slova.every((s) => SLOVO_PROVEDENO.test(s) || SLOVO_MNOZSTVI.test(s) || SLOVO_NAVIC.test(s));
 }
 
-/** Sloupec se skutečně provedeným množstvím, nebo -1. Pokyn a provedení se můžou lišit, počítá se provedení. */
+const PRUBEZNE = /\b(cum\w*|accumulated)\b/;
+const ZADANE = /^(order|ordered|orig|original|objednan[eo]|zadan[eo])$/;
+
+/**
+ * Sloupec se skutečně provedeným množstvím, nebo -1. Pokyn a provedení se můžou lišit, počítá se provedení.
+ * Průběžný součet („Cum Filled Qty“) platí jen tam, kde nikde není větší než množství pokynu. Jinak jsou v souboru
+ * jednotlivá provedení téhož pokynu a součet by je počítal vícekrát.
+ */
 export function najdiProvedene(hlavicka, radky) {
-  return hlavicka.findIndex((h, i) => jeProvedene(klic(h)) && (!radky.length || jsouCisla(bunkySloupce(radky, i), 0.5)));
+  const mozne = hlavicka.flatMap((h, i) => (jeProvedene(h) && (!radky.length || jsouCisla(bunkySloupce(radky, i), 0.5)) ? [i] : []));
+  const prubezne = (i) => PRUBEZNE.test(klicNazvu(hlavicka[i]));
+  const zaPokyn = (i) => {
+    const soucet = cislaSloupce(radky, i);
+    return hlavicka.some((h, j) => {
+      if (mozne.includes(j) || !klicNazvu(h).split(' ').every((s) => SLOVO_MNOZSTVI.test(s) || ZADANE.test(s))) return false;
+      const dvojice = cislaSloupce(radky, j).map((n, r) => [soucet[r], n]).filter(([a, b]) => a != null && b != null);
+      return dvojice.length > 0 && dvojice.every(([a, b]) => a <= b);
+    });
+  };
+  return mozne.find((i) => !prubezne(i)) ?? mozne.find(zaPokyn) ?? -1;
 }
+
+/** Sloupce s počtem provedených kusů, u kterých název nepřipouští částku v penězích. */
+export const sloupceProvedenychKusu = (hlavicka) => hlavicka.filter((h) => jeProvedene(h) && !/\b(amount|volume|vol|objem|size)\b/.test(klicNazvu(h)));
 
 export const TOLERANCE_SOUCINU = 0.05; // o kolik se smí množství × cena lišit od částky (zaokrouhlení, poplatek v částce)
 
@@ -192,7 +231,7 @@ export function rozlisMnozstviACastku(hlavicka, radky, i, pouzite) {
   if (protihodnota < 0) {
     // Bez ceny jen tam, kde množství nemůže být „provedeno z objednaného“ (Amount by pak byl objednaný počet kusů).
     const stejne = (j) => c(j).every((n, r) => n == null || n === c(mnozstvi)[r]);
-    protihodnota = obojake.find((j) => (i.cena >= 0 ? sediSoucin(c(j), c(mnozstvi), c(i.cena)) : !jeProvedene(klic(hlavicka[mnozstvi])) && !stejne(j))) ?? -1;
+    protihodnota = obojake.find((j) => (i.cena >= 0 ? sediSoucin(c(j), c(mnozstvi), c(i.cena)) : !jeProvedene(hlavicka[mnozstvi]) && !stejne(j))) ?? -1;
   }
   return { mnozstvi, protihodnota };
 }

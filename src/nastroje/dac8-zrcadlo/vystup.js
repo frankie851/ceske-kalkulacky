@@ -72,7 +72,7 @@ export function vystupA(ctx, rok) {
     }
   }
   if (starsi.length) {
-    casti.push(`<p class="small muted">V nahraných datech jsou i roky ${starsi.sort((a, b) => a - b).join(', ')}. Za ně se podle návrhu nehlásí, proto je zrcadlo neukazuje.</p>`);
+    casti.push(`<p class="small muted">V nahraných datech jsou i roky ${starsi.sort((a, b) => a - b).join(', ')}. Za ně se podle ${ctx.stavZakona.stav === 'navrh' ? 'návrhu' : 'zákona'} nehlásí, proto je zrcadlo neukazuje.</p>`);
   }
   const m = souhrn.mimo;
   const mimo = [];
@@ -166,7 +166,7 @@ export function vystupB(ctx, rok) {
     const zaKolik = bez === prodano ? ' (za kolik, ve výpisu není)' : ` za ${kc(d.prodejeKc + d.smenyKc)}${bez ? ` a k tomu ${pocet(bez, 'obchod, u kterého', 'obchody, u kterých', 'obchodů, u kterých')} hodnotu neznáme` : ''}`;
     pridej('pozor', 'Úřad uvidí příjem, ne tvoje náklady',
       `V hlášení bude, že jsi prodal(a) nebo směnil(a) krypto${zaKolik}. Nebude tam, za kolik jsi nakoupil(a) ani jak dlouho jsi držel(a). Že je prodej osvobozený nebo jaký byl zisk, dokládáš ty: výpisy s nákupy a vlastní evidencí.`,
-      `${stitek(pravidla.coUradNevidi.stav)} Výčet hlášených údajů v návrhu zákona.${zdroj(pravidla.coUradNevidi.zdroj)}`);
+      `${stitek(pravidla.coUradNevidi.stav)} Výčet hlášených údajů v ${ctx.stavZakona.stav === 'navrh' ? 'návrhu zákona' : 'zákoně'}.${zdroj(pravidla.coUradNevidi.zdroj)}`);
   }
   if (d.prevoduVen) {
     const vlastni = v.prevody.platne.filter((p) => { const t = v.transakce.find((x) => x.id === p.vyber); return t && Number(t.datum.slice(0, 4)) === rok; }).length;
