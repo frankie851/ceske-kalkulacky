@@ -2066,3 +2066,102 @@ Náhodná zkouška má stejného autora jako oprava, takže neukáže rozložen�
 - Jestli je z náhledu špatné přečtení opravdu poznat, hlavně na mobilu a u dlouhého výpisu.
 - Měna v názvu sloupce v podobách, které tu nejsou, a její spor se sloupcem „Měna“.
 - Jestli nové otázky (jeden obchod na řádku, mince poplatku, jiná částka) nezdržují u běžných výpisů.
+
+## Kolo 8 (krátká kontrola oprav po kole 7 a náhledu) – 2026-12-31
+Kontroloval: Claude v nové session, která na nástroji ani opravách nepracovala, effort high (přesný název modelu je v chatu) · Větev: `claude/wonderful-faraday-a3ye68` · Commit: `5bb491a`
+
+### Verdikt
+**Nepouštět**
+
+Opravy z kola 7 na svých vstupech drží, náhled ukazuje přesně to, co se po potvrzení načte, a všechny testy procházejí. Zbývá ale jedna kritická chyba: u novějšího výpisu po vzoru Degira s **nenulovým poplatkem AutoFX** (poplatek za převod měny) nástroj vezme koruny jako dolary a **bez otázky ukáže o hodně nižší daň** (12 130 Kč místo 21 129 Kč, v jiném příkladu 0 Kč místo 2 015 Kč). Chyba je starší než tyhle opravy, ale kolo 7 ani popis oprav ji neodhalily, protože zkušební soubor měl AutoFX 0,00 (R-79).
+
+### Ověření oprav
+Vstupy z kola 7 jsem nahrál do sestaveného webu na šířce 375 px, obměny jsem zkoušel hlavně přímo ve výpočtech. Očekávané daně jsem spočítal sám. V prohlížeči nic nepřetékalo, v konzoli nebyla chyba a neodešel žádný cizí požadavek.
+
+| ID | Drží oprava? | Jak ověřeno |
+|---|---|---|
+| R-73 | **Na vstupech ano, u Degira jen zčásti** (viz R-79) | Vstup 1: 20 756 Kč. Vstup 2: 21 543 Kč. Obměny („Poplatek v Kč“, „CZK poplatek“, „Poplatky [CZK]“, „Fee ($)“, „Commission CZK“…): správně, kromě „FeeCZK“ a „Komise (CZK)“, které se jako poplatek nepoznají (daň vyjde vyšší a sloupec je v náhledu). Spor názvu se sloupcem vyvolá otázku. Po změně sloupce přednastavená měna nezůstane. |
+| R-65 (zbytek) | Ano | 19 dvojic názvů s českými i anglickými hlavičkami: všechny se zamknou, nebo se průvodce zeptá. Bez otázky projde jen nezvyklý název a obchod kratší než 15 dní, náhled pak hlásí „žádný prodej“. |
+| R-66 (zbytek) | Ano, okrajové názvy zbývají | „Commission Asset“, „Mince poplatku“, „FeeCoin“, „feeCcy“, „Coin“, sloupec bez názvu: správně, nebo otázka, která vede k výsledku. „Fee symbol“, „Symbol poplatku“ ne, viz R-66 níže. |
+| R-74 | Ano | Vstup 4 a výpisy po vzoru Trading 212, Revolutu a vlastní tabulky s vkladem, úrokem, výběrem a převodem: nic nerozpoznaného. Vklad s kusy bez názvu titulu a nákup bez titulu dál hlásí chybu. |
+| R-75 | **Jen zčásti** | Vstup: průvodce se zeptá, po výběru „Amount“ 20 906 Kč. U sloupců „Hodnota“, „Cena celkem“, „Market value“ se neptá (R-75, R-81). |
+| R-76 | Ano | Vstup a české obměny se zamknou s pravdivým vysvětlením. Rada „doplň sloupec Počet kusů“ funguje. |
+| R-69, R-59 (zbytky) | Ano | U daně v kroku 3 je „(neúplné)“; „Value currency“ se potvrzuje. |
+| R-77, R-78 | Ano | Testy; „Kurz nákup / Kurz prodej“ vede jen k otázce. |
+| R-47, R-48, R-51, R-58, R-72 | Ano | Ověřeno spuštěním. „Cancel After“ a „Cancelable“ se neptají, „Buy - NETFLIX“ je nákup, „Close buy“ a „Unstake“ se nehádají. |
+| R-46 | **Ne úplně** | Na 360 px je popisek „Bez 1 souboru: osvoboz…“ uříznutý (160 bodů do 154). Test měří jen podobu „Bez 12 řádků“. |
+
+**Náhled:** počty, součty po měnách, poplatky, období a příklady seděly s ručním výpočtem. Po potvrzení se použije totéž: 8 400 náhodných změn výběru sloupců bez jediného rozdílu mezi náhledem a čerstvým čtením, v prohlížeči se dvěma soubory, úvodním řádkem a potvrzením v opačném pořadí také. Text ze souboru se do stránky jako kód nevloží. Ze 12 a více souborů se špatným čtením jsou na pohled poznat chybějící prodeje, chybějící částky, nepoužité sloupce (kromě R-81) a nesmyslně velké poplatky. **Špatnou měnu pozná jen ten, kdo ví, co hledat** (R-79, R-75).
+
+**Testy:** `npm ci`, `npm test` 1267 z 1267, `npm run build` 34 souborů, testy v prohlížeči 275 z 275, kontrola webu 33 stránek bez chyby. Nové testy zkoušejí to, co říká jejich název, a očekávané částky sedí. Chybí hlavně Degiro s nenulovým AutoFX (R-79), ID jako datum (R-80) a lišta při chybějícím souboru (R-46).
+
+**Zbytečné otázky a zamykání:** 23 vymyšlených výpisů po vzoru XTB, Trading 212, Revolutu, Degira, Fio, Interactive Brokers, Binance, Coinbase, Krakenu, Bitstampu, Anycoinu, Coinmate a českých tabulek na `4734fd3` a `5bb491a`. Kromě výpisu hotovostních operací XTB (ten se teď zamkne správně) se nic nově nezamklo a žádná rada nevedla dokola. Revolut akcie, Anycoin historie, Coinmate a XTB se čtou lépe. IBKR Flex (datum „20250106“) a výpis účtu Revolut s kryptem se nepřečtou stejně jako dřív a stránka to ohlásí. Nová zbytečná otázka vzniká u desetimístných čísel (R-80).
+
+**Vlastní náhodná zkouška:** asi 5 400 souborů se známou pravdou ve 14 rozloženích. Nižší daň bez otázky: 101 souborů. 89 z nich je jedno rozložení (cena bez měny a vedle ní částka v korunách pod názvem, který průvodce nehlídá, R-75), 12 je sloupec „Coin“ s měnou poplatku ve výpisu akcií, což skutečný výpis nejspíš nemá. Vyšší daň bez otázky: hlavně dva sloupce s poplatky (R-87). Degiro náhodná zkouška neobsahovala, R-79 jsem našel na vzorových výpisech.
+
+### Nálezy
+Počty: **1 kritický, 0 vysokých, 5 středních, 10 nízkých.**
+
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-79 (nový, chyba starší než opravy, souvisí s R-73) | **Kritická** | průvodce, měna poplatku | **Poplatek AutoFX u Degira se čte v měně akcie, ale je v měně účtu.** Sloupec „Poplatek AutoFX“ nemá měnu v názvu. Nástroj ho navíc upřednostní před sloupcem „… poplatky třetích stran CZK“, který měnu má. Bez otázky. Poznámka v průvodci upozorní jen na druhý sloupec s poplatkem, o měně neříká nic, a náhled ukáže „poplatek 1 206,85 USD“, což laik se souborem v ruce nejspíš nepozná (číslo sedí). Že je AutoFX v měně účtu, plyne ze stavby souboru (Celkem = Hodnota + AutoFX + poplatky), skutečný výpis jsem neměl. Pravděpodobnost: **vysoká u klientů Degira**, kterým Degiro účtuje AutoFX a mají tenhle formát exportu. **Zdržet zveřejnění.** | Vstup 1: daň **12 130 Kč** místo **21 129 Kč**. Vstup 2: **0 Kč** místo **2 015 Kč**. Na `4734fd3` stejně. | Sloupec AutoFX brát v měně účtu (podle „Celkem CZK“), nebo se na měnu poplatku zeptat, když jiný poplatek nebo částka v souboru mají jinou měnu. Sečíst oba sloupce. |
+| R-80 (nový, z oprav) | Střední | otázka „jen jeden obchod na řádku?“ | **Desetimístné nebo třináctimístné číslo se čte jako datum.** „Order ID“, „Position ID“, „User_ID“, číslo účtu: průvodce se zeptá, jestli na řádku není nákup a prodej, a radí soubor odebrat. Po „Ano, každý má svůj řádek“ je výsledek správný. Pravděpodobnost: **střední** (záleží na tom, jak dlouhá čísla export má). Doporučuji opravit zároveň s R-79, je to malá věc. | `Date,Type,Symbol,Quantity,Price,Currency,Order ID` s ID `4829471532`: otázka. Na `4734fd3` bez otázky. | Při hledání druhého data nebrat holá čísla. |
+| R-75 (zbytek) | Střední | jiná částka vedle množství × cena | U názvů „Hodnota“, „Cena celkem“, „Total price“, „Market value“, „Sum“, „Debit“, „Consideration“ se průvodce nezeptá. Nastane jen, když je cena v cizí měně a soubor to nikde neříká (sloupec „Měna“ patří k částce). Pravděpodobnost: **velmi malá**. Může počkat. | `…;Cena;Cena celkem;Měna` s cenou 200 a 300 a částkou 482740 a 622110 CZK: daň **0 Kč** místo **20 906 Kč**. | Doplnit názvy. |
+| R-81 (nový, z náhledu) | Střední | náhled, nepoužité sloupce | Sloupec „Hodnota“ se přiřadí k poli pro směny krypta i u akcií. Náhled ho pak **neuvede mezi nepoužitými**, i když se nepoužil. Pravděpodobnost: **malá** („Hodnota“ je běžný český název, škodí ale jen spolu s R-75). Může počkat. | Totéž jako u R-75 se sloupcem „Hodnota“: v náhledu o „Hodnotě“ není ani slovo. | U souboru bez směn pole „hodnota“ nepočítat za použité. |
+| R-82 (nový, z oprav) | Střední | otázka na měnu částky | Sloupec „Total (CZK)“ bez ceny za kus a vedle „Currency = USD“: otázka „Je částka opravdu v měně USD?“ nezmíní, že název říká CZK. Po „Ano, je“ vyjde částka asi 23× vyšší; náhled to ukáže („482 740 USD“). Pravděpodobnost: **velmi malá**. Může počkat. | `Date,Type,Symbol,Quantity,Total (CZK),Price currency`. | Doplnit větu o názvu jako u druhé podoby otázky. |
+| R-87 (nový číslem, trvá od R-38) | Střední | víc sloupců s poplatky | Započítá se jen jeden sloupec (Fio „Poplatky v CZK / USD / EUR“, Degiro dva poplatky). Daň vyjde o něco vyšší. Náhled sloupec uvede mezi nepoužitými. Pravděpodobnost: **vysoká** u těchto brokerů, rozdíl obvykle desítky až stovky korun v tvůj neprospěch. Může počkat (u Degira řešit s R-79). | Fio se dvěma měnami: 29 780 Kč místo 29 726 Kč. | Sčítat sloupce s poplatky, každý ve své měně. |
+| R-66 (zbytek) | Nízká | sloupec s mincí poplatku | „Fee symbol“, „Fee ticker“, „Symbol poplatku“, „Kryptoměna poplatku“: SHIB se vezme jako euro. Nově je to z náhledu vidět („Poplatky: celkem 40 000 EUR“). Pravděpodobnost: **velmi malá**. Může počkat. | 1 BTC za 20 000 a 25 000 EUR, poplatek 20 000 SHIB: daň **0 Kč** místo **asi 15 551 Kč**. | Doplnit názvy. |
+| R-65 (zbytek) | Nízká | nezvyklé názvy a krátké držení | „Od / Do“ a dvě ceny, obchody do 14 dnů: bez otázky se načtou jen nákupy. Náhled hlásí „žádný prodej“. Pravděpodobnost: **velmi malá**. Může počkat. | `Titul;Typ;Počet;Od;Cena;Do;Výsledná cena`. | – |
+| R-83 (nový, z oprav) | Nízká | zkratka v závorce u poplatku | „Fee (SEC)“, „Fee (TAF)“, „Fee (FX)“, „Fee (ALL)“: „Měnu SEC neznáme“. Po ručním výběru měny to jde dál. Pravděpodobnost: **velmi malá**. Může počkat. | Sloupec `Fee (SEC)`. | Neznámou zkratku nebrat jako minci u cenných papírů. |
+| R-84 (nový, z oprav) | Nízká | falešné zamčení | „Start price / End price“ a „Begin value / End value“ na řádku s jedním obchodem soubor nově zamknou. Pravděpodobnost: **velmi malá**. Může počkat. | `Date,Symbol,Side,Quantity,Start price,End price,Currency`. | – |
+| R-85 (nový, z oprav) | Nízká | typ obchodu | „Nákup neúspěch“ a „Nákup - nedostatek prostředků“ se nově navrhnou jako nákup (dřív se průvodce ptal). Návrh je v průvodci vidět. Pravděpodobnost: **velmi malá**. Může počkat. | Ověřeno spuštěním. | Doplnit slova „neúspěch“, „nedostatek“. |
+| R-86 (nový) | Nízká | měna v názvu | „Fee (C$)“ se čte jako americký dolar, „Fee (USD in CZK)“ a „Fee USD/CZK“ jako měna obchodu. Bez otázky. Pravděpodobnost: **velmi malá**. Může počkat. | 100 akcií za 200 a 300 USD, poplatek 500 ve sloupci `Fee USD/CZK`: daň 17 540 Kč. | U dvou měn v názvu se zeptat. |
+| R-88 (nový) | Nízká | rada u nepřečtených řádků | „Price (USD)“ vedle „Currency = CZK“: řádky se odmítnou s radou doplnit částku v CZK. Rada nezmíní, že jde vybrat měnu USD ručně. Pravděpodobnost: **malá**. Může počkat. | Po ruční volbě USD vyjde 20 906 Kč. | Doplnit větu do rady. |
+| R-46 (trvá) | Nízká | spodní lišta, 360 px | Uříznutý popisek, viz výše. Může počkat. | 160 bodů do 154. | Zkrátit. |
+| R-20 (trvá) | Nízká | obě stránky na mobilu | Stránky jsou velmi dlouhé, náhled je prodloužil. Může počkat. | Neměřeno znovu. | Rozdělit do kroků. |
+| R-64 (trvá) | Nízká | pence | Neověřováno. Může počkat. | Viz kolo 6. | Viz dřívější návrh. |
+
+#### Vstupy k zopakování (R-79)
+Data jsou vymyšlená. Ulož jako `.csv`, nahraj do Hlídače časového testu, druh „cenné papíry“, typ transakce „podle znaménka množství“, pořadí v datu „den, měsíc“. Daň je v kroku 3.
+
+**Vstup 1** – správně **21 129 Kč** (všechny poplatky jsou v korunách), nástroj ukáže **12 130 Kč**.
+
+```
+Datum,Čas,Produkt,ISIN,Referenční burza,Venue,Počet,Cena,,Hodnota v domácí měně,,Hodnota CZK,Směnný kurz,Poplatek AutoFX,Transakční a/nebo poplatky třetích stran CZK,Celkem CZK,ID objednávky,
+13-01-2025,15:00,APPLE INC,US0378331005,NDQ,XNAS,100,200.00,USD,-20000.00,USD,-482740.00,0.0414,-1206.85,-100.00,-484046.85,,a1
+16-03-2026,15:00,APPLE INC,US0378331005,NDQ,XNAS,-100,300.00,USD,30000.00,USD,622110.00,0.0482,-1555.28,-100.00,620454.72,,a2
+```
+
+**Vstup 2** – správně **2 015 Kč**, nástroj ukáže **0 Kč**. Stejný soubor, jen druhý řádek:
+
+```
+16-03-2026,15:00,APPLE INC,US0378331005,NDQ,XNAS,-100,240.00,USD,24000.00,USD,510816.00,0.0470,-1277.04,-100.00,509438.96,,a2
+```
+
+### Kontrolní příklady
+
+| Vstup | Můj výpočet | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| Kolo 7, vstup 1 (R-73) | 20 756 Kč | 20 756 Kč | ano |
+| Kolo 7, vstup 2 (Degiro, AutoFX 0) | 21 543 Kč | 21 543 Kč | ano |
+| Kolo 7, vstup 3 (R-65) | soubor nejde načíst | zamčeno s vysvětlením | ano |
+| Kolo 7, vstup 4 (R-74): prodej 62 211 Kč, pod limitem | 0 Kč | 0 Kč | ano |
+| R-75 po výběru „Amount“ | (622 110 − 482 740) × 15 % = 20 906 Kč | 20 906 Kč | ano |
+| R-76 s doplněným počtem kusů | (150 000 − 90 000) × 15 % = 9 000 Kč | 9 000 Kč | ano |
+| **R-79, vstup 1** | (30 000 × 21,284 − 20 000 × 24,735 − 2 962,13) × 15 % = 21 129 Kč | 12 130 Kč | **ne** |
+| **R-79, vstup 2** | (24 000 × 21,284 − 20 000 × 24,735 − 2 683,89) × 15 % = 2 015 Kč | 0 Kč | **ne** |
+| R-75 se sloupcem „Cena celkem“ | 20 906 Kč | 0 Kč | **ne** |
+
+### Co se nepodařilo zkontrolovat
+- Žádný skutečný výpis. Všechna rozložení jsem složil z veřejných popisů a znalosti.
+- Měnu sloupce „Poplatek AutoFX“ v oficiální dokumentaci Degira (R-79). Stránky s ukázkami se z tohoto prostředí nepodařilo otevřít; opírám se o stavbu souboru a o popisy, podle kterých „Celkem“ obsahuje poplatky i AutoFX. Jak často je sloupec nenulový, nevím.
+- Jak dlouhá čísla pokynů a účtů mají skutečné exporty (R-80).
+- Rychlost u velkých souborů, jiné prohlížeče než Chromium, běh automatu na kurzy, právní stav (pravidla se v kontrolovaných změnách neměnila).
+- Tvrzení, že na kódu před opravou padá 28 nových testů.
+
+### Co má David vyzkoušet sám
+1. Máš-li Degiro: otevři svůj export transakcí a podívej se, jestli je ve sloupci „Poplatek AutoFX“ (nebo „AutoFX Fee“) nenulové číslo a v jaké měně je na výpisu účtu. Dokud R-79 není opravená, u takového souboru vyber v průvodci u „Měna poplatku“ jednu měnu CZK (vstup 1 pak dá 21 159 Kč, o 30 Kč víc kvůli druhému poplatku).
+2. Nahraj vlastní výpis a v náhledu porovnej počet nákupů a prodejů, částky, **měnu u poplatků** a seznam nepoužitých sloupců.
+3. Zeptá-li se průvodce „Je na každém řádku jen jeden obchod?“ kvůli číslu pokynu nebo účtu, je správná odpověď „Ano“ (R-80).
+
+O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
