@@ -16,7 +16,9 @@ Třetí kolo revize skončilo verdiktem **Pustit po opravách** se čtyřmi vyso
 
 Čtvrté kolo revize skončilo verdiktem **Pustit** se čtyřmi středními a třemi nízkými nálezy. Střední (simulace s nenačteným souborem, dva sloupce „Currency“, zrušené a nepovedené obchody, stav DAC8 na dvou místech) jsou od 28. 12. 2026 opravené, viz „Stav oprav po kole 4“. Nízké zůstávají otevřené.
 
-Páté kolo (krátká kontrola oprav) skončilo verdiktem **Pustit po opravách** s jedním vysokým a čtyřmi středními nálezy: dolarové obchody mezi korunovými, zčásti provedené zrušené pokyny, další zápisy neprovedených obchodů, simulace s nenačteným souborem a texty o DAC8. Všech pět je od 31. 12. 2026 opravených, viz „Stav oprav po kole 5“. Nízké (R-20, R-46, R-47, R-48, R-51) zůstávají otevřené.
+Páté kolo (31. 12. 2026) našlo jeden vysoký nález: u smíšených měn v jednom souboru se částka v korunách mohla tiše přečíst jako dolary (R-49). Je opravený, viz „Stav oprav po kole 5“. Opravu zatím nikdo nezávisle nezkontroloval. Střední a nízké nálezy kola 5 zůstávají otevřené.
+
+Střední nálezy kola 5 (zčásti provedené zrušené pokyny, další zápisy neprovedených obchodů, simulace s nenačteným souborem, texty o DAC8) jsou od 31. 12. 2026 opravené taky a obě opravy R-49 jsou spojené, viz „Stav oprav po kole 5, druhá část“. Nízké (R-20, R-46, R-47, R-48, R-51) zůstávají otevřené.
 
 ## Závěrečná zpráva
 

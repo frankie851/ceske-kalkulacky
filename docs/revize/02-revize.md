@@ -1109,13 +1109,30 @@ Date,Type,Symbol,Quantity,Price,Currency,Total
 
 ## Stav oprav po kole 5 (2026-12-31)
 
-Opravovala stejná session jako po kolech 3 a 4, na Davidův pokyn „Opravit vysoký & střední“. Kolo 5 nekontrolovala. Verdikt **Pustit po opravách** platí dál, změnit ho může až další kontrola.
+Opravovala stejná session, která dělala kolo 5, na Davidův pokyn „Opravit R-49“. **Tuhle opravu zatím nikdo nezávisle nezkontroloval.** Opravený je jen R-49, ostatní nálezy z kola 5 zůstávají otevřené.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-49 | Opraveno | Shoda množství × cena se posuzuje i **zvlášť pro každou měnu** ve sloupci. Když nesedí většina řádků v některé měně, průvodce se zeptá, i když je jich v celém souboru menšina. Dividendy a poplatky se do posouzení po měnách nepočítají. Když je v jednom sloupci víc měn a jiný sloupec s měnou není, otázka řekne, co dělat: je-li částka všude v jedné měně (třeba v korunách), vybrat „V souboru není“ a tu měnu. | Vstup T na šířce 375 px: tlačítko zamčené, po výběru korun „Letos prodáno za 73 000 Kč“ a daň 0 Kč (dřív 19 855 Kč). Vstup U: simulace 22 950 Kč (dřív 0 Kč). |
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` | 1123 z 1123, nových je 7. Z nich 4 na kódu před opravou padají, 3 hlídají, že se průvodce nezačal ptát zbytečně. Žádné starší očekávání se neměnilo |
+| Testy v prohlížeči (celý web, v kopii mimo repozitář) | 257 z 257, nový je 1 |
+| 6 000 náhodných souborů | částka v korunách a aspoň jeden obchod v cizí měně: bez otázky jich před opravou prošlo 871 z 2 202, po opravě 0. Částka v měně ceny a soubory jen v korunách: žádná otázka před ani po. Žádná dřívější otázka nezmizela |
+| 25 vymyšlených výpisů běžného rozložení a 4 vzorové soubory | chovají se stejně jako před opravou |
+
+Oprava nepomůže tam, kde kontrolu není z čeho udělat: ve výpisu bez ceny za kus, nebo když kurz mezi měnou ceny a měnou částky vychází do 5 % od jedné (třeba euro a dolar v době, kdy byly skoro stejné).
+
+## Stav oprav po kole 5, druhá část: všechny střední nálezy a spojení obou oprav (2026-12-31)
+
+Opravovala stejná session jako po kolech 3 a 4, na Davidův pokyn „Opravit vysoký & střední“. Kolo 5 nekontrolovala. Vysoký nález R-49 mezitím souběžně opravila i session z kola 5 (oddíl výše). Obě opravy dělají totéž a jsou spojené: v kódu zůstala tahle širší verze, texty rady i testy jsou z obou. Věta z oddílu výše, že ostatní nálezy zůstávají otevřené, tím už neplatí. Verdikt **Pustit po opravách** platí dál, změnit ho může až další kontrola.
 
 Opravený je vysoký nález i všechny čtyři střední. Nízké nálezy R-20, R-46, R-47, R-48 a R-51 jsem podle zadání nechal být.
 
 | ID | Stav | Co se změnilo | Jak ověřeno |
 |---|---|---|---|
-| R-49 | Opraveno | Jestli množství × cena vychází jako částka, se posuzuje pro každou měnu zvlášť, ne podle většiny řádků celého souboru. Když to u některé měny nevychází, průvodce se zeptá, ukáže příklad a poradí: „zvol výš V souboru není a pod tím CZK“. Jednotlivý nesedící řádek uvnitř jinak správné měny aspoň vypíše v poznámkách. Dividendy se do porovnání neberou. | Vstup T: průvodce je zamčený, po opravě podle rady příjem 73 000 Kč a daň 0 Kč. Vstup U: 22 950 Kč. Totéž u dvou sloupců „Currency“. Testy „R-49“ (8 výpočtových, 1 v prohlížeči). |
+| R-49 | Opraveno | Jestli množství × cena vychází jako částka, se posuzuje pro každou měnu zvlášť, ne podle většiny řádků celého souboru. Když to u některé měny nevychází, průvodce se zeptá, ukáže příklad a poradí, jakou měnu nastavit pro celý soubor a kde. Jednotlivý nesedící řádek uvnitř jinak správné měny aspoň vypíše v poznámkách. Dividendy se do porovnání neberou. | Vstup T: průvodce je zamčený, po opravě podle rady příjem 73 000 Kč a daň 0 Kč. Vstup U: 22 950 Kč. Totéž u dvou sloupců „Currency“. Testy „R-49“ (8 výpočtových, 1 v prohlížeči). |
 | R-50 | Opraveno | Skutečně provedené množství se pozná i ve sloupcích „Cum Filled Qty“, „Dealt Qty“, „Matched Qty“, „Traded Qty“, „Cum Qty“ a „Skutečně provedeno“. Zrušený pokyn se nevynechá bez otázky, když je u něj v jakémkoli sloupci o provedení číslo větší než nula, i kdyby to byla částka nebo procento. Když uživatel ručně vybere množství celého pokynu a jiný sloupec říká, že se provedla jen část, řádek se nezapočítá a nástroj řekne proč. | Vstup z revize: po odpovědi „Proběhl“ 60 000 Kč, vyzkoušeno na sedmi názvech sloupce. Testy „R-50“ (7 výpočtových, jeden společný s R-49, a 1 v prohlížeči). |
 | R-45 (zbytek) | Opraveno | (a) Pozná se i vlastní sloupec ano/ne: „Provedeno = Ne“, „isCanceled = true“, „Success = false“, „Refunded = Yes“, „Result = Error“, „Výsledek = Neproběhl“. Platí to i pro vzorovou šablonu a pro poznámku „Obchod neproběhl“. (b) U typů „Nepovedený nákup“, „Nákup neproběhl“, „Neuskutečněný nákup“, „Buy denied“, „Buy timeout“ a „Buy (open)“ se průvodce zeptá. (c) V průvodci je nahoře vždy věta „Zkontroluj, že v souboru nejsou zrušené nebo nepovedené pokyny.“ s radou, co s nimi. | Neprovedený prodej 0 Kč, nepovedený nákup z roku 2022 po přeskočení 150 000 Kč. „Provedeno“ jako množství nebo datum žádnou otázku nepřidá. Testy „R-45“ (6 výpočtových, 1 v prohlížeči). |
 | R-35 (zbytek) | Opraveno | Dokud nějaký soubor čeká nebo v datech chybí nákup, simulace neukazuje větu „byla by daň nejvýš …“ a ve sloupci „Ušetříš“ je „zatím“. | Test „R-35“ (1 výpočtový, 1 v prohlížeči doplněný). Po načtení všech souborů se věta i konečná úspora vrátí. |
@@ -1149,9 +1166,9 @@ V kopii projektu jsem to celé zkusil: po bodu 1 test vypsal 17 míst, po bodech
 
 | Kontrola | Výsledek |
 |---|---|
-| `npm test` (výpočty) | 1139 z 1139, nových je 23. Z 22 testů k R-35, R-45, R-49 a R-50 jich na kódu před opravou 16 padá, zbylých šest hlídá, že se průvodce neptá zbytečně |
+| `npm test` (výpočty) | 1146 z 1146, nových je 30 (7 ze session kola 5, 23 odsud). Z 22 zdejších testů k R-35, R-45, R-49 a R-50 jich na kódu před opravou 16 padá, zbylých šest hlídá, že se průvodce neptá zbytečně |
 | `npm run build` | v pořádku, 34 souborů |
-| Testy v prohlížeči (celý web) | 258 z 258, nové jsou 2 |
+| Testy v prohlížeči (celý web) | 259 z 259, nové jsou 3 (jeden ze session kola 5) |
 | Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, ukázka bez JavaScriptu | 33 stránek bez chyby |
 | Nová zkouška na 6 000 náhodných souborech: víc měn v jednom sloupci, částky někdy všechny v korunách, zčásti provedené pokyny, sloupce ano/ne | bez otázky a špatně prošlo 0 souborů, před opravou 2 410. Zbytečná otázka 0krát, před opravou 210krát (kvůli slovu „Nepovedený“). Žádný řádek se neztratil |
 | Dřívější zkoušky na 6 000 a 4 000 náhodných souborech | beze změny: žádný ztracený řádek, žádný započítaný zrušený, žádná špatná částka, stejně otázek jako po kole 4 (1 763) |

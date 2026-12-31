@@ -740,7 +740,7 @@ test('R-49: dolarové obchody mezi korunovými: průvodce se zeptá, poradí a p
   assert.equal(await zamcene(page), true);
   const pruvodce = await text(page, '[data-map="0"]');
   assert.match(pruvodce, /Zkontroluj, že v souboru nejsou zrušené nebo nepovedené pokyny\./);
-  assert.match(pruvodce, /zvol výš „V souboru není“ a pod tím CZK\./);
+  assert.match(pruvodce, /nejspíš CZK, tam to vychází/);
   assert.equal(await pretek(page), 0);
   // přesně podle rady: sloupec s měnou „V souboru není“ a pod ním koruny
   await page.select('[data-map-sloupec="mena"]', '');
@@ -777,6 +777,24 @@ test('R-45 a R-50: „Provedeno = Ne“ se nezapočítá, u zčásti provedenéh
   await pouzijMapovani(page);
   assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 800 000 Kč/);
   assert.equal(await pretek(page), 0);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-49: cizí obchody v menšině: průvodce se zeptá a po výběru korun počítá správně (vstup T)', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('smisene-meny.csv', 'Date,Type,Symbol,Quantity,Price,Currency,Total\n'
+    + '2025-01-05,Buy,CEZ,10,1000,CZK,10000\n2025-01-10,Buy,AAPL,10,200,USD,48000\n2025-01-20,Buy,KB,10,800,CZK,8000\n'
+    + '2026-03-05,Sell,CEZ,10,1100,CZK,11000\n2026-06-10,Sell,AAPL,10,300,USD,62000\n'));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /Na řádku 3 je 10 × 200 = 2 000, ale částka je 48 000.*vyber u pole Měna protihodnoty „V souboru není“/);
+  await page.select('[data-map-sloupec="mena"]', '');
+  await page.select('[data-map-pevne="mena"]', 'CZK');
+  assert.equal(await zamcene(page), false);
+  assert.equal(await pretek(page), 0);
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 73 000 Kč/);
   assert.deepEqual(chyby, []);
   await page.close();
 });
