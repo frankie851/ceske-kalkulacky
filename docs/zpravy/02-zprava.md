@@ -16,6 +16,8 @@ Třetí kolo revize skončilo verdiktem **Pustit po opravách** se čtyřmi vyso
 
 Čtvrté kolo revize skončilo verdiktem **Pustit** se čtyřmi středními a třemi nízkými nálezy. Střední (simulace s nenačteným souborem, dva sloupce „Currency“, zrušené a nepovedené obchody, stav DAC8 na dvou místech) jsou od 28. 12. 2026 opravené, viz „Stav oprav po kole 4“. Nízké zůstávají otevřené.
 
+Páté kolo (31. 12. 2026) našlo jeden vysoký nález: u smíšených měn v jednom souboru se částka v korunách mohla tiše přečíst jako dolary (R-49). Je opravený, viz „Stav oprav po kole 5“. Opravu zatím nikdo nezávisle nezkontroloval. Střední a nízké nálezy kola 5 zůstávají otevřené.
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.

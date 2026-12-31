@@ -492,25 +492,32 @@ export function otazkaNaPoplatek(tabulka, mapovani) {
 const kodMeny = (text) => dilciMena(text)?.kod ?? prectiMenu(text);
 const delitel = (text) => dilciMena(text)?.delitel ?? 1;
 
+/** U dividendy, poplatku a přeskočeného řádku částka s cenou za kus sedět nemusí. */
+const BEZ_CENY_ZA_KUS = new Set(['dividenda', 'poplatek', 'preskocit']);
+
 /**
  * Řádky, u kterých jde porovnat částku celkem s množstvím × cena za kus.
- * @returns {{ porovnano: number, nesedi: Array<{ radek, mnozstvi, cena, castka, mena }> }}
+ * @returns {{ porovnano: number, nesedi: Array<{ radek, mnozstvi, cena, castka, mena }>,
+ *   obchody: Array<{ radek, mnozstvi, cena, castka, mena, sedi: boolean }> }} obchody = porovnané řádky bez
+ *   dividend, poplatků a přeskočených; typ, který uživatel ještě neurčil, mezi obchody patří
  */
 function porovnejSoucin(tabulka, mapovani) {
   const { sloupce, pevne = {} } = mapovani;
-  const nesedi = []; let porovnano = 0;
-  if (!sloupce.protihodnota || !sloupce.cenaZaKus || !sloupce.mnozstvi) return { porovnano, nesedi };
+  const nesedi = []; const obchody = []; let porovnano = 0;
+  if (!sloupce.protihodnota || !sloupce.cenaZaKus || !sloupce.mnozstvi) return { porovnano, nesedi, obchody };
   const znacky = znackySloupcu(tabulka, mapovani);
   for (const r of pocitaneRadky(tabulka, mapovani)) {
     const o = radekJakoObjekt(tabulka.hlavicka, r.bunky);
     const [mnozstvi, cena, castka, poplatek] = ['mnozstvi', 'cenaZaKus', 'protihodnota', 'poplatek'].map((pole) => Math.abs(prectiCislo(sloupce[pole] ? o[sloupce[pole]] : '', { desetinna: znacky[pole] }) ?? 0));
     if (!(mnozstvi > 0 && cena > 0 && castka > 0)) continue;
     porovnano++;
-    if (Math.abs(castka - mnozstvi * cena) > TOLERANCE_SOUCINU * mnozstvi * cena + (poplatek || 0)) {
-      nesedi.push({ radek: r.cislo, mnozstvi, cena, castka, mena: (sloupce.mena && o[sloupce.mena]) || pevne.mena || '' });
-    }
+    const sedi = Math.abs(castka - mnozstvi * cena) <= TOLERANCE_SOUCINU * mnozstvi * cena + (poplatek || 0);
+    const radek = { radek: r.cislo, mnozstvi, cena, castka, mena: (sloupce.mena && o[sloupce.mena]) || pevne.mena || '' };
+    if (!sedi) nesedi.push(radek);
+    const typText = sloupce.typ ? (o[sloupce.typ] ?? '') : '';
+    if (!BEZ_CENY_ZA_KUS.has(mapovani.typy?.[typText] ?? typText)) obchody.push({ ...radek, sedi });
   }
-  return { porovnano, nesedi };
+  return { porovnano, nesedi, obchody };
 }
 
 /**
@@ -518,8 +525,12 @@ function porovnejSoucin(tabulka, mapovani) {
  * cena v jiné měně než částka (cena v dolarech, celkem v korunách), nebo je vybraný špatný sloupec. Neptá se,
  * když měna podle názvu patří přímo k částce („Total Currency“). Ptá se i tehdy, když měnu vybral uživatel: ze dvou
  * sloupců „Currency“ se snadno vybere ten druhý.
- * @returns {null | { sloupec, mena, klic, radek, mnozstvi, cena, castka, jine: Array<{ nazev, mena }> }} příklad ze
- *   souboru; jine = jiné měny na stejném řádku
+ *
+ * Shoda se posuzuje i zvlášť pro každou měnu: kdo má hlavně korunové obchody a pár amerických, má nesedících
+ * řádků menšinu, ale dolarové nesedí všechny.
+ * @returns {null | { sloupec, mena, klic, radek, mnozstvi, cena, castka, jine: Array<{ nazev, mena }>,
+ *   viceMen: boolean }} příklad ze souboru; jine = jiné měny na stejném řádku; viceMen = ve zvoleném sloupci
+ *   jsou u obchodů různé měny
  */
 export function otazkaNaMenu(tabulka, mapovani) {
   const { sloupce, pevne = {} } = mapovani;
@@ -527,12 +538,15 @@ export function otazkaNaMenu(tabulka, mapovani) {
   const mozne = kandidatiMeny(tabulka.hlavicka, tabulka.radky, sloupce);
   const zvolena = mozne.find((m) => m.nazev === sloupce.mena);
   if (zvolena?.druh === 'presne' || zvolena?.druh === 'castka') return null;
-  const { porovnano, nesedi } = porovnejSoucin(tabulka, mapovani);
-  if (nesedi.length * 2 <= porovnano) return null;
-  const [priklad] = nesedi;
+  const { porovnano, nesedi, obchody } = porovnejSoucin(tabulka, mapovani);
+  const podleMeny = new Map();
+  for (const o of obchody) podleMeny.set(o.mena, [...(podleMeny.get(o.mena) ?? []), o]);
+  const podezrela = [...podleMeny.values()].map((r) => ({ celkem: r.length, nesedi: r.filter((o) => !o.sedi) })).find((m) => m.nesedi.length * 2 > m.celkem);
+  if (!podezrela && nesedi.length * 2 <= porovnano) return null;
+  const { sedi, ...priklad } = podezrela?.nesedi[0] ?? nesedi[0];
   const { bunky } = tabulka.radky.find((r) => r.cislo === priklad.radek);
   const jine = mozne.map((m) => ({ nazev: m.nazev, mena: String(bunky[m.i] ?? '').trim() })).filter((m) => m.mena && m.mena !== priklad.mena);
-  return { ...priklad, jine, sloupec: sloupce.protihodnota, klic: [sloupce.protihodnota, sloupce.mena ?? '', pevne.mena ?? ''].join('|') };
+  return { ...priklad, jine, viceMen: podleMeny.size > 1, sloupec: sloupce.protihodnota, klic: [sloupce.protihodnota, sloupce.mena ?? '', pevne.mena ?? ''].join('|') };
 }
 
 /** Příklad měny v pencích a podobně u řádku s poplatkem, který vlastní měnu nemá: je poplatek v pencích, nebo v librách? */

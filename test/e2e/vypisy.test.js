@@ -733,6 +733,24 @@ test('R-45: zrušení jen s datem i „Failed buy“ drží průvodce zamčený,
   await page.close();
 });
 
+test('R-49: cizí obchody v menšině: průvodce se zeptá a po výběru korun počítá správně (vstup T)', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('smisene-meny.csv', 'Date,Type,Symbol,Quantity,Price,Currency,Total\n'
+    + '2025-01-05,Buy,CEZ,10,1000,CZK,10000\n2025-01-10,Buy,AAPL,10,200,USD,48000\n2025-01-20,Buy,KB,10,800,CZK,8000\n'
+    + '2026-03-05,Sell,CEZ,10,1100,CZK,11000\n2026-06-10,Sell,AAPL,10,300,USD,62000\n'));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /Na řádku 3 je 10 × 200 = 2 000, ale částka je 48 000.*vyber u pole Měna protihodnoty „V souboru není“/);
+  await page.select('[data-map-sloupec="mena"]', '');
+  await page.select('[data-map-pevne="mena"]', 'CZK');
+  assert.equal(await zamcene(page), false);
+  assert.equal(await pretek(page), 0);
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 73 000 Kč/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
 /* ---------- Mobil ---------- */
 
 test('375 px: stránky nepřetékají ani s nahranými daty, průvodcem mapováním a tabulkami', async () => {

@@ -1106,3 +1106,20 @@ Date,Type,Symbol,Quantity,Price,Currency,Total
 - Zkoušku na tisících náhodných souborů, kterou popisuje opravující, jsem neopakoval (skripty nejsou v repozitáři).
 - Daňová pravidla a kurzy jsem znovu neověřoval, v této opravě se neměnily.
 - Rychlost stránek (Lighthouse) a běh automatu na kurzy na GitHubu.
+
+## Stav oprav po kole 5 (2026-12-31)
+
+Opravovala stejná session, která dělala kolo 5, na Davidův pokyn „Opravit R-49“. **Tuhle opravu zatím nikdo nezávisle nezkontroloval.** Opravený je jen R-49, ostatní nálezy z kola 5 zůstávají otevřené.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-49 | Opraveno | Shoda množství × cena se posuzuje i **zvlášť pro každou měnu** ve sloupci. Když nesedí většina řádků v některé měně, průvodce se zeptá, i když je jich v celém souboru menšina. Dividendy a poplatky se do posouzení po měnách nepočítají. Když je v jednom sloupci víc měn a jiný sloupec s měnou není, otázka řekne, co dělat: je-li částka všude v jedné měně (třeba v korunách), vybrat „V souboru není“ a tu měnu. | Vstup T na šířce 375 px: tlačítko zamčené, po výběru korun „Letos prodáno za 73 000 Kč“ a daň 0 Kč (dřív 19 855 Kč). Vstup U: simulace 22 950 Kč (dřív 0 Kč). |
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` | 1123 z 1123, nových je 7. Z nich 4 na kódu před opravou padají, 3 hlídají, že se průvodce nezačal ptát zbytečně. Žádné starší očekávání se neměnilo |
+| Testy v prohlížeči (celý web, v kopii mimo repozitář) | 257 z 257, nový je 1 |
+| 6 000 náhodných souborů | částka v korunách a aspoň jeden obchod v cizí měně: bez otázky jich před opravou prošlo 871 z 2 202, po opravě 0. Částka v měně ceny a soubory jen v korunách: žádná otázka před ani po. Žádná dřívější otázka nezmizela |
+| 25 vymyšlených výpisů běžného rozložení a 4 vzorové soubory | chovají se stejně jako před opravou |
+
+Oprava nepomůže tam, kde kontrolu není z čeho udělat: ve výpisu bez ceny za kus, nebo když kurz mezi měnou ceny a měnou částky vychází do 5 % od jedné (třeba euro a dolar v době, kdy byly skoro stejné).

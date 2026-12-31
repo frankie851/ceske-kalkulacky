@@ -319,9 +319,13 @@ function otazkaPoplatku(o, zvoleno, id) {
 /** Otázka, jestli je částka opravdu ve zvolené měně, s příkladem ze souboru (viz otazkaNaMenu). */
 function otazkaMeny(o, potvrzena, id) {
   const mena = o.mena ? `v měně ${esc(o.mena)}` : 've zvolené měně';
+  // Víc měn v jednom sloupci a žádný jiný sloupec na výběr: částka bývá celá v měně účtu.
+  const jednaMena = o.viceMen && !o.jine.length
+    ? ` Jestli je částka „${esc(o.sloupec)}“ u všech řádků ve stejné měně (třeba v korunách z účtu), vyber u pole Měna protihodnoty „V souboru není“ a pod tím tu měnu.`
+    : '';
   return `<label class="vy-map-minus" for="${id}">Je částka ve sloupci „${esc(o.sloupec)}“ opravdu ${mena}?</label>`
     + vyber(id, 'data-map-volba="menaPotvrzena"', moznost('', 'Vyber, nebo změň měnu výš', potvrzena !== o.klic) + moznost(o.klic, 'Ano, je', potvrzena === o.klic), `${id}-hint`)
-    + `<span class="hint" id="${id}-hint">Na řádku ${o.radek} je ${mnozstvi(o.mnozstvi)} × ${mnozstvi(o.cena)} = ${mnozstvi(o.mnozstvi * o.cena)}, ale částka je ${mnozstvi(o.castka)}. Cena za kus a částka bývají každá v jiné měně.${o.jine.length ? ` Na stejném řádku je i ${o.jine.map((m) => `${esc(m.mena)} (sloupec „${esc(m.nazev)}“)`).join(' a ')}.` : ''}</span>`;
+    + `<span class="hint" id="${id}-hint">Na řádku ${o.radek} je ${mnozstvi(o.mnozstvi)} × ${mnozstvi(o.cena)} = ${mnozstvi(o.mnozstvi * o.cena)}, ale částka je ${mnozstvi(o.castka)}. Cena za kus a částka bývají každá v jiné měně.${o.jine.length ? ` Na stejném řádku je i ${o.jine.map((m) => `${esc(m.mena)} (sloupec „${esc(m.nazev)}“)`).join(' a ')}.` : ''}${jednaMena}</span>`;
 }
 
 /** Název sloupce v nabídce měn i s tím, jaké měny v něm jsou: „Currency (2) – CZK“. Jiné sloupce zůstanou, jak jsou. */
