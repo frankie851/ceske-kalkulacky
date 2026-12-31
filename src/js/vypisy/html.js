@@ -59,7 +59,9 @@ export function tabulka({ caption, sloupce, radky, vpravo = [], stack = true, tr
 
 /** Soubory, které čekají na určení sloupců v průvodci: v žádném výsledku nejsou. */
 export const cekajiciSoubory = (v) => (v.soubory ?? []).filter((s) => s.cekaNaMapovani).map((s) => s.nazev);
-/** Z nich ty, které nástroj neumí (nákup i prodej na jednom řádku). */
+/** Krátce, proč soubor nejde načíst (nejdeNacist ze spocitej). */
+export const procNejde = (kod) => (kod === 'v-textu' ? 'počet kusů je jen v textu' : 'na jednom řádku je nákup i prodej');
+/** Z nich ty, které nástroj neumí (viz procNejde). */
 export const nenactitelneSoubory = (v) => (v.soubory ?? []).filter((s) => s.nejdeNacist).map((s) => s.nazev);
 const vyjmenuj = (nazvy) => nazvy.map((n) => `„${n}“`).join(', ');
 

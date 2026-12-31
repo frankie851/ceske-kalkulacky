@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { AxePuppeteer } from '@axe-core/puppeteer';
 import { otevri as otevriStranku, vypln, zavri } from './pomocnik.mjs';
 import { KOREN } from '../../tools/kontroly/server.mjs';
 
@@ -1065,6 +1066,126 @@ test('R-68 a R-69: štěpení a nepřečtený řádek mají varování u výsled
   assert.equal(await pretek(zrcadlo.page), 0);
   assert.deepEqual(zrcadlo.chyby, []);
   await zrcadlo.page.close();
+});
+
+/* ---------- Kolo 7: R-46, R-65, R-66, R-73, R-75, R-76 a náhled přečtených obchodů ---------- */
+
+const zmen = (page, selektor, hodnota) => page.$eval(selektor, (e, h) => { e.value = h ?? e.options[1].value; e.dispatchEvent(new Event('change', { bubbles: true })); }, hodnota ?? null);
+
+test('náhled: před potvrzením je vidět, jak se soubor přečetl, a po změně sloupce se přepočítá (R-73: daň 20 756 Kč)', async () => {
+  for (const sirka of [375, 1280]) {
+    const { page, chyby } = await otevri(HLIDAC, { sirka, vyska: 800 });
+    await nahraj(page, soubor(`nahled-${sirka}.csv`, 'Datum;Typ;Symbol;Počet;Cena;Měna;Poplatek (CZK);Poradce\n6.1.2025;Nákup;AAPL;100;200;USD;500;Eva\n2.3.2026;Prodej;AAPL;100;300;USD;500;Eva\n3.3.2026;Vklad;;;;USD;;Eva\n'));
+    await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+    assert.equal(await page.$('.vy-precteno'), null, 'dokud něco chybí, náhled není');
+    assert.match(await text(page, '[data-map="0"]'), /Až to vyplníš, ukážeme ti tady, jak jsme soubor přečetli/);
+    await potvrdMenu(page);
+    const nahled = await text(page, '.vy-precteno');
+    for (const vzorek of [/Zkontroluj, jak jsme soubor přečetli/, /1 nákup celkem za 20 000 USD/, /1 prodej celkem za 30 000 USD/, /Poplatky: celkem 1 000 CZK/, /nákup 100 AAPL 6\. 1\. 2025 za 20 000 USD \(200 USD za kus\), poplatek 500 CZK/,
+      /Sloupce, které jsme nepoužili: „Poradce“/, /Schválně vynecháme 1 řádek/]) assert.match(nahled, vzorek);
+    assert.equal(await pretek(page), 0);
+    // Poplatek uživatel odebere a v náhledu to hned vidí, pak ho vrátí.
+    await zmen(page, '[data-map-sloupec="poplatek"]', '');
+    assert.match(await text(page, '.vy-precteno'), /Poplatky: žádné/);
+    await zmen(page, '[data-map-sloupec="poplatek"]', 'Poplatek (CZK)');
+    assert.match(await text(page, '.vy-precteno'), /Poplatky: celkem 1 000 CZK/);
+    assert.match(await text(page, '[data-akce="pouzit-mapovani"]'), /Sedí to, načíst soubor/);
+    await pouzijMapovani(page);
+    assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 622 110 Kč/);
+    assert.match(await text(page, 'main'), /20 756 Kč/);
+    assert.equal(await page.$('.vy-precteno'), null, 'po načtení průvodce zmizí');
+    assert.deepEqual(chyby, []);
+    await page.close();
+  }
+});
+
+test('náhled: soubor bez prodejů na to upozorní dřív, než se načte', async () => {
+  const { page } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('bez-prodeje.csv', 'Datum;Typ;Symbol;Počet;Celkem;Měna;Výstup\n6.1.2025;Nákup;CEZ;10;10000;CZK;15000\n7.1.2025;Nákup;KB;10;20000;CZK;25000\n'));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  const nahled = await text(page, '.vy-precteno');
+  assert.match(nahled, /2 nákupy celkem za 30 000 CZK/);
+  assert.match(nahled, /V souboru jsme nenašli žádný prodej/);
+  assert.match(nahled, /„Výstup“ \(15000\)/);
+  assert.equal(await pretek(page), 0);
+  await page.close();
+});
+
+test('R-66, R-65: otázky na minci poplatku a na jeden obchod na řádku jdou zodpovědět klepnutím', async () => {
+  const { page, chyby } = await otevri(ZRCADLO, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('mince.csv', 'Date,Side,Asset,Quantity,Total,Currency,Fee,Coin,Date 2\n2025-01-06,Buy,ETH,1,30000,CZK,0.01,BNB,2025-06-06\n2026-03-02,Sell,ETH,1,40000,CZK,0.01,BNB,2026-08-02\n'));
+  await page.select('[data-map-pevne="druh"]', 'kryptoaktivum');
+  await page.select('[data-map-volba="poplatekVCastce"]', 'ne');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /Je na každém řádku jen jeden obchod\?/);
+  await zmen(page, '[data-map-volba="jedenObchod"]');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /Je měna poplatku ve sloupci „Coin“\?/);
+  await zmen(page, '[data-map-mena-poplatku]', 'sloupec');
+  assert.equal(await page.$eval('[data-map-sloupec="menaPoplatku"]', (e) => e.value), 'Coin');
+  assert.equal(await zamcene(page), false);
+  assert.match(await text(page, '.vy-precteno'), /poplatek 0,01 BNB/);
+  assert.equal(await pretek(page), 0);
+  await pouzijMapovani(page);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-75: částka v jiném sloupci než množství × cena: po výběru sloupce Amount vyjde daň 20 906 Kč', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('castka.csv', 'Date,Type,Symbol,Quantity,Price,Amount,Currency\n2025-01-06,Buy,MSFT,100,200,482740,CZK\n2026-03-02,Sell,MSFT,100,300,622110,CZK\n'));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /100 × 200 = 20 000, ale ve sloupci „Amount“ je 482 740/);
+  await zmen(page, '[data-map-sloupec="protihodnota"]', 'Amount');
+  // Teď se průvodce ptá na měnu částky, protože množství × cena s ní nevychází.
+  if (await page.$('[data-map-volba="menaPotvrzena"]')) await potvrdMenu(page);
+  assert.equal(await zamcene(page), false);
+  assert.match(await text(page, '.vy-precteno'), /1 prodej celkem za 622 110 CZK/);
+  await pouzijMapovani(page);
+  assert.match(await text(page, 'main'), /20 906 Kč/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-76: počet kusů jen v komentáři: soubor se nenačte a stránka řekne proč', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('komentar.csv', 'ID;Type;Time;Comment;Symbol;Amount\n1;Stocks/ETF purchase;06.01.2025 10:00:00;OPEN BUY 100 @ 900.00;CEZ.CZ;-90000\n2;Stocks/ETF sale;02.03.2026 10:00:00;CLOSE BUY 100 @ 1500.00;CEZ.CZ;150000\n'));
+  assert.match(await text(page, '[data-vy-oznameni]'), /1 soubor nástroj neumí načíst, protože má počet kusů jen v textu/);
+  assert.match(await text(page, '[data-map="0"]'), /Počet kusů je v souboru jen v textu/);
+  assert.equal(await page.$('[data-akce="pouzit-mapovani"]'), null);
+  assert.equal(await pretek(page), 0);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-46: spodní lišta se na mobilu vejde celá, i když ve výsledku něco chybí', async () => {
+  for (const cesta of [HLIDAC, ZRCADLO]) {
+    const { page } = await otevri(cesta, { sirka: 375, vyska: 800 });
+    await nahraj(page, soubor(`chybi-${cesta.split('/')[1]}.csv`, `${H}2025-01-10;nakup;krypto;XYZ;60;60000;CZK;;;;;Burza;\n2026-03-02;prodej;krypto;XYZ;9;90000;CZK;;;;;Burza;\n${'2.III.2026;prodej;krypto;XYZ;5;50000;CZK;;;;;Burza;\n'.repeat(12)}`));
+    for (const width of [360, 375]) {
+      await page.setViewport({ width, height: 800 });
+      const popisek = await page.$eval('[data-lista-popis]', (e) => [e.textContent.replace(/\u00a0/g, ' '), e.scrollWidth, e.clientWidth]);
+      assert.match(popisek[0], /^Bez 12 řádků: /);
+      assert.ok(popisek[1] <= popisek[2], `${cesta} ${width} px: ${popisek.join(' | ')}`);
+    }
+    await page.close();
+  }
+});
+
+test('průvodce, náhled i seznam toho, co chybí, jsou přístupné ve světlém i tmavém režimu', async () => {
+  for (const rezim of ['light', 'dark']) {
+    const { page } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+    await page.evaluate((r) => { document.documentElement.dataset.theme = r; }, rezim);
+    await nahraj(page, soubor(`pristupnost-${rezim}.csv`, 'Datum;Typ;Symbol;Počet;Cena;Měna;Výstup\n6.1.2025;Nákup;CEZ;10;900;CZK;1\n;;;;;;\n7.1.2025;Vklad;;;100;CZK;2\n'));
+    const chyby = async () => (await new AxePuppeteer(page).include('[data-map="0"]').analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].target}`);
+    assert.equal(await page.$('.vy-precteno'), null);
+    assert.deepEqual(await chyby(), [], `${rezim}: průvodce, kterému něco chybí`);
+    await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+    assert.ok(await page.$('.vy-precteno'));
+    assert.deepEqual(await chyby(), [], `${rezim}: náhled`);
+    await page.close();
+  }
 });
 
 /* ---------- Mobil ---------- */

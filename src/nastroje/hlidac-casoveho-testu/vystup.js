@@ -133,7 +133,7 @@ export function vysledekHlidace(ctx) {
   const lista = prehled.length && cekajici.length ? (ctx.ukazka ? 'do osvobození' : 'do dalšího osvobození') : 'časový test';
   return {
     nadpis, cislo: hlavni, popis, vysvetleni,
-    lista: { cislo: hlavni, popis: ctx.ukazka ? `Ukázka: ${lista}` : `${listaCeka(v)}${lista}` },
+    lista: { cislo: hlavni, popis: ctx.ukazka ? `Ukázka: ${lista}` : `${listaCeka(v)}${listaCeka(v) && lista !== 'časový test' ? 'osvobození' : lista}` },
     detail: tabulkaNakupu(prehled, ctx) + cp + krypto + osaHtml(prehled),
     prehled,
   };

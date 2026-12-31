@@ -59,6 +59,24 @@ const ALIASY = {
   'KČ': 'CZK', KC: 'CZK', '€': 'EUR', $: 'USD', '£': 'GBP',
 };
 
+/**
+ * Pamatuje si výsledky funkce, která z téhož textu udělá vždycky totéž. Průvodce čte po každé změně celý soubor
+ * několikrát a u tisíců řádků by se bez toho čekalo.
+ */
+export function sPameti(f, nejvic = 200000) {
+  const pamet = new Map();
+  return (vstup) => {
+    const text = String(vstup ?? '');
+    let vysledek = pamet.get(text);
+    if (vysledek === undefined) {
+      vysledek = f(text);
+      if (pamet.size >= nejvic) pamet.clear();
+      pamet.set(text, vysledek);
+    }
+    return vysledek;
+  };
+}
+
 /** Kód aktiva nebo měny velkými písmeny, bez mezer, s převedenými aliasy. */
 export function normalizujKod(kod) {
   const k = String(kod ?? '').trim().toUpperCase().replace(/\s+/g, '');
@@ -78,11 +96,11 @@ const bezDiakritiky = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\
 const DILCI_MENY = [[/^GBp$|^gbx$|^GBX$/, 'GBP'], [/^(britsk\w* )?(pence|penny|pennies|penci)$/i, 'GBP'], [/^ZAc$/, 'ZAR'], [/^ILA$/, 'ILS']];
 
 /** Setina měny (GBp → { kod: 'GBP', delitel: 100 }), jinak null. */
-export function dilciMena(text) {
-  const t = String(text ?? '').trim();
+export const dilciMena = sPameti((text) => {
+  const t = text.trim();
   const nalez = DILCI_MENY.find(([vzor]) => vzor.test(t));
-  return nalez ? { kod: nalez[1], delitel: 100 } : null;
-}
+  return nalez ? Object.freeze({ kod: nalez[1], delitel: 100 }) : null;
+});
 
 /** Kód měny nebo kryptoaktiva, za které se obchodovalo. null = z textu nejde poznat, která měna to je. */
 export function prectiMenu(text) {

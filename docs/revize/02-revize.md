@@ -2004,3 +2004,65 @@ Market sell,2026-03-02 15:00:00,US0378331005,AAPL,"Apple",10,300,USD,0.0482,1393
 3. Máš-li Degiro, podívej se, jak se ve tvém exportu jmenují sloupce s poplatky a částkou.
 
 O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
+
+## Stav oprav po kole 7 a náhled přečtených obchodů (2026-12-31)
+
+Na Davidův pokyn „Opravit i s náhledem“ je opravila session, která dělala i většinu předchozích oprav. **Tuhle opravu zatím nikdo nezávisle nezkontroloval**, verdikt kola 7 proto platí dál, dokud ho nezmění další kolo. Oddíly výše jsem neměnil. Skutečné výpisy nemám, všechna data jsou vymyšlená.
+
+### Náhled: jak nástroj soubor přečetl
+
+Kontroly pořád nacházely další rozložení, u kterých průvodce něco vybral špatně a nikomu to neřekl. Průvodce proto před potvrzením nově ukáže, co ze souboru přečetl:
+
+- kolik je nákupů a prodejů a za kolik celkem, zvlášť pro každou měnu, kolik jsou poplatky, jaké je období a co se obchodovalo,
+- příklady celou větou („nákup 100 AAPL 6. 1. 2025 za 20 000 USD (200 USD za kus), poplatek 500 CZK“),
+- upozornění, když v souboru nenašel žádný prodej, žádný nákup nebo částku,
+- sloupce, které nepoužil, i s ukázkou hodnoty,
+- řádky, které nepřečte nebo schválně vynechá, a proč.
+
+Náhled se ukáže, až jsou zodpovězené všechny otázky, a po každé změně se přepočítá. Tlačítko se teď jmenuje „Sedí to, načíst soubor“ a použije přesně to, co je v náhledu. Náhled není u vzorové šablony ani u dvou přednastavených formátů, ty se načtou rovnou.
+
+### Nálezy
+
+| ID | Stav | Co se změnilo | Ověření |
+|---|---|---|---|
+| R-73 | Opraveno, čeká na kontrolu | Měna napsaná v názvu sloupce s poplatkem („Poplatek (CZK)“, „Fee EUR“, „CZK fee“, „Fee ($)“) se předvyplní a je v průvodci vidět. Totéž částka a cena: „Total (CZK)“, „Hodnota CZK“ a „Price USD“ se dřív jako částka nepoznaly vůbec. Když si název a sloupec s měnou odporují, průvodce se zeptá. | Vstup 1 **20 756 Kč**, vstup 2 (Degiro) **21 543 Kč**. |
+| R-65 (zbytek) | Opraveno, čeká na kontrolu | Doplněné názvy (koupě, nabytí, zcizení, start, end, začátek, konec) a dvojice stejně pojmenovaných sloupců jako v MetaTraderu 5. Kde název nic neříká, ale druhé datum na řádku je dál než 14 dní, průvodce se zeptá, jestli je na řádku jen jeden obchod. | Vstup 3 zamčený. „Od / Do“, „Datum 1 / Datum 2“ a „In / Out“ vyvolají otázku. |
+| R-74 | Opraveno, čeká na kontrolu | Vklad, výběr, převod a u cenných papírů i úrok v penězích bez názvu titulu jsou mezi vynechanými s důvodem. Výsledek kvůli nim není „neúplný“. „Cash top-up“ se pozná jako vklad. U krypta zůstává odměna bez názvu mince mezi nerozpoznanými, protože to může být mince. | Vstup 4 bez nerozpoznaného řádku. |
+| R-66 (zbytek) | Opraveno, čeká na kontrolu | Poznají se další názvy („Commission Asset“, „Mince poplatku“, „FeeCoin“). U sloupce „Coin“ nebo sloupce bez názvu za poplatkem se průvodce zeptá. | Vstup z kola 7 **18 851 Kč**. |
+| R-75 | Opraveno, čeká na kontrolu | Když nepoužitý sloupec s částkou říká aspoň dvakrát víc nebo míň než množství × cena, průvodce se zeptá a poradí, který sloupec vybrat. | Vstup z kola 7 se zeptá, po výběru sloupce „Amount“ **20 906 Kč**. |
+| R-76 | Opraveno, čeká na kontrolu | Soubor, kde je počet kusů jen v komentáři („OPEN BUY 100 @ 900.00“), se nenačte a stránka poradí šablonu nebo doplnění sloupce s počtem. „Amount“ u akcií bez ceny a bez částky vyvolá otázku, jestli jsou to kusy. | S doplněným sloupcem vychází ruční výpočet 9 000 Kč. |
+| R-69 (zbytek) | Opraveno, čeká na kontrolu | V kroku 3 je u daně „(neúplné)“ i při nepřečteném řádku nebo nenačteném souboru. | Test. |
+| R-59 (zbytek) | Opraveno, čeká na kontrolu | Výjimku z otázky má už jen sloupec pojmenovaný podle vybrané částky nebo podle částky celkem. „Value currency“ u částky „Total“ se potvrzuje. | Test. |
+| R-77, R-78 | Opraveno, čeká na kontrolu | Nepřečtený řádek z Krakenu patří ke kryptu. „Kurz nákup“ a „Kurz prodej“ soubor nezamknou, průvodce se jen zeptá. | Testy. |
+| R-46, R-47, R-48, R-51, R-58, R-72 | Opraveno, čeká na kontrolu | Kratší popisek spodní lišty, tvar „měny“, „Unstake“ a „Close buy“ se nehádají, „Cancel After“ a „Cancelable“ nejsou zrušené pokyny, „Buy - NETFLIX“ a „OPEN BUY“ jsou nákup, poplatek u akcií neubírá kusy. | Testy, lišta změřená na 360 a 375 bodech. |
+| R-20 | Neopraveno | Rozdělit dlouhé stránky do kroků je rozhodnutí o podobě stránek. Náhled průvodce ještě prodlužuje. | |
+| R-64 | Neopraveno | Pence po „Ano, je“: rozdíl pár desítek korun. | |
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1267 z 1267, nových 30. Na kódu před opravou jich 28 padá, zbylé dva hlídají, že se nic nepokazilo |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 275 z 275, nových 7, všechny na šířce 375 px |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, obsah bez JavaScriptu | 33 stránek bez chyby. Průvodce s otevřeným souborem i náhled zvlášť, světlý i tmavý režim: bez chyby |
+| Nová náhodná zkouška: 12 000 souborů s měnou v názvu sloupce, mincí u poplatku nebo částkou v jiné měně než cena | Částka špatně nebo chybí bez otázky: 5 671 → 0. Poplatek ve špatné měně bez otázky: 1 684 → 66. Obecné potvrzení měny zkouška vždycky odklikla, takže se jako otázka nepočítá |
+| Dřívější náhodná zkouška měn | 5 000 souborů, žádná tichá špatná částka |
+| Běžná rozložení (Revolut, Trading 212, Coinbase, Degiro, Fio, Bitstamp), složená z veřejných popisů | Nic se nově nezamklo, „CASH TOP-UP“ už se neptá |
+| Rychlost, soubor s 20 000 řádky | Překreslení průvodce 2,8 → 3,3 s, protože počítá i náhled. Načtení po potvrzení 3,4 s → hned. U 2 000 řádků trvá překreslení asi čtvrt sekundy |
+
+Náhodná zkouška má stejného autora jako oprava, takže neukáže rozložení, která autora nenapadla.
+
+**Navíc:** seznam „co ještě chybí“ v průvodci a u ručního zadání měl pro čtečky obrazovky chybně označenou roli. Opraveno, hlídá to nový test v prohlížeči.
+
+### Co zůstává otevřené
+
+- Zbylých 66 poplatků z náhodné zkoušky: mince napsaná v názvu bez závorky („SHIB fee“), kterou nástroj nezná a se kterou se v souboru neobchoduje. Průvodce ji vezme v měně obchodu. V náhledu je to vidět.
+- Když je v souboru víc sloupců s poplatky, započítá se jeden. Ostatní jsou v náhledu mezi nepoužitými.
+- Náhled pomůže jen tomu, kdo si ho přečte. Otázky a zámky proto zůstaly.
+
+### Na co se zaměřit při příští kontrole
+
+- Jestli je z náhledu špatné přečtení opravdu poznat, hlavně na mobilu a u dlouhého výpisu.
+- Měna v názvu sloupce v podobách, které tu nejsou, a její spor se sloupcem „Měna“.
+- Jestli nové otázky (jeden obchod na řádku, mince poplatku, jiná částka) nezdržují u běžných výpisů.

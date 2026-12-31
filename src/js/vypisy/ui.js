@@ -3,7 +3,7 @@
 // Soubory se čtou jen v prohlížeči (File API). Nic se nikam neposílá a nic se neukládá,
 // dokud uživatel neklikne na „Uložit v tomto prohlížeči“ (src/js/uloziste.js).
 import { dekodujSoubor } from './csv.js';
-import { nactiSoubor, typySloupce, pripravMapovani, zmenSloupec } from './formaty.js';
+import { nactiSoubor, nactiZPruvodce, typySloupce, pripravMapovani, zmenSloupec, odpovezMenuPoplatku } from './formaty.js';
 import { vychoziStav, spocitej, pripravKurzy, zkontrolujRucniNakup, ciziMeny } from './jadro.js';
 import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml, TYP_ZE_ZNAMENKA } from './vystup-import.js';
 import { prectiKusy, dnes } from './hodnoty.js';
@@ -168,9 +168,10 @@ export function spustVypisy({ priZmene }) {
       prepocitej();
       const vsechny = cekajiciSoubory(posledni).length;
       const nejdou = nenactitelneSoubory(posledni).length;
+      const duvody = new Set(posledni.soubory.map((s) => s.nejdeNacist).filter(Boolean));
       const ceka = vsechny - nejdou;
       const hotovo = stav.soubory.length - vsechny;
-      if (nejdou) zpravy.unshift(`${pocet(nejdou, 'soubor nástroj neumí', 'soubory nástroj neumí', 'souborů nástroj neumí')} načíst, protože ${nejdou === 1 ? 'má' : 'mají'} na jednom řádku nákup i prodej. Níže je, co s tím.`);
+      if (nejdou) zpravy.unshift(`${pocet(nejdou, 'soubor nástroj neumí', 'soubory nástroj neumí', 'souborů nástroj neumí')} načíst, protože ${duvody.has('v-textu') ? `${nejdou === 1 ? 'má' : 'mají'} ${duvody.size > 1 ? 'na jednom řádku nákup i prodej nebo ' : ''}počet kusů jen v textu` : `${nejdou === 1 ? 'má' : 'mají'} na jednom řádku nákup i prodej`}. Níže je, co s tím.`);
       if (ceka) zpravy.unshift(`${pocet(ceka, 'soubor čeká', 'soubory čekají', 'souborů čeká')} na určení sloupců, zatím ${ceka === 1 ? 'není' : 'nejsou'} ve výsledku. Níže potvrď, co je který sloupec.`);
       if (hotovo) zpravy.unshift(`Načteno. Celkem ${pocet(hotovo, 'soubor', 'soubory', 'souborů')}, ${pocet(posledni.transakce.length, 'transakce', 'transakce', 'transakcí')}, ${pocet(posledni.nerozpoznane.length, 'nerozpoznaný řádek', 'nerozpoznané řádky', 'nerozpoznaných řádků')}.`);
     }
@@ -218,7 +219,7 @@ export function spustVypisy({ priZmene }) {
         if (!s || s.vysledek?.stav !== 'mapovani') break;
         zmen(() => {
           try {
-            const hotovo = nactiSoubor({ nazev: s.nazev, text: s.text }, { mapovani: s.vysledek.navrh });
+            const hotovo = nactiZPruvodce({ nazev: s.nazev, tabulka: s.vysledek.tabulka }, s.vysledek.navrh); // totéž, co ukazuje náhled
             stav.soubory[Number(d.i)] = { nazev: s.nazev, vysledek: hotovo, otisk: s.otisk };
             oznam(`Soubor ${s.nazev} je načtený.`);
           } catch { oznam(`Soubor ${s.nazev} se s tímhle mapováním nepodařilo přečíst.`); }
@@ -269,6 +270,7 @@ export function spustVypisy({ priZmene }) {
         n.pevne[d.mapPevne] = t.value.trim() || null;
         n.rucne = { ...n.rucne, [d.mapPevne]: true }; // co si uživatel vybral, další změna sloupců nepřepíše
       }
+      else if ('mapMenaPoplatku' in d) odpovezMenuPoplatku(s.vysledek.tabulka, n, t.value);
       else if (d.mapStav != null) (n.stavy ??= {})[d.mapStav] = t.value || null;
       else if (d.mapTyp != null) {
         n.typy[d.mapTyp] = t.value || null;

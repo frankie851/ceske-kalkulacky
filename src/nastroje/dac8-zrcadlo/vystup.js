@@ -107,7 +107,7 @@ export function hlavaZrcadla(ctx, rok) {
     popis: `prodeje a směny krypta, které úřad uvidí${bezHodnotyText(vse)}`,
     vysvetleni: `${ceka}Úřad dostane roční součty za každé kryptoaktivum, ne jednotlivé obchody. Nákupní ceny ani zisk v nich nejsou.${navrh}`,
     // Slovo „ukázka“ je v liště první a popis krátký, aby ho úzký displej neuřízl. Rok je v kartě výsledku.
-    lista: { cislo: celkem, popis: ctx.ukazka ? 'Ukázka: úřad uvidí' : `${listaCeka(v)}úřad uvidí za rok ${rok}` },
+    lista: { cislo: celkem, popis: ctx.ukazka ? 'Ukázka: úřad uvidí' : `${listaCeka(v)}úřad uvidí${listaCeka(v) ? '' : ` za rok ${rok}`}` },
   };
 }
 

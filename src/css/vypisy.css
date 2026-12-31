@@ -82,6 +82,11 @@
   .vy-povinne { font-weight: 400; color: var(--c-text-muted); }
   .vy-nahled td, .vy-nahled th { font-size: var(--fs-sm); white-space: nowrap; }
   .vy-map-poznamky { margin: var(--sp-3) 0; padding: var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 1.1rem); border-radius: var(--r-md); background: var(--c-surface-2); }
+  .vy-precteno { margin: var(--sp-5) 0 var(--sp-4); padding: var(--sp-4); border: 2px solid var(--c-border-strong); border-radius: var(--r-md); background: var(--c-surface); }
+  .vy-precteno h4 { margin-top: 0; }
+  .vy-precteno-souhrn { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); overflow-wrap: anywhere; }
+  .vy-precteno-popis { margin: var(--sp-4) 0 var(--sp-2); overflow-wrap: anywhere; }
+  .vy-precteno .vy-radky li { background: var(--c-bg); }
   .vy-map-chyby { margin: var(--sp-3) 0; padding: var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 1.1rem); border-radius: var(--r-md); background: var(--c-error-soft); color: var(--c-error); font-weight: 700; display: grid; gap: var(--sp-1); }
 
   /* ---------- Volby výpočtu ---------- */

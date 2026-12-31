@@ -32,6 +32,8 @@ Závěrečná kontrola před zveřejněním (kolo 6, 31. 12. 2026) skončila ver
 
 Pravidlo „otázka vždy“ (31. 12. 2026, Davidovo rozhodnutí): když se měna částky bere ze sloupce, jehož název neříká, že k částce patří, a u obchodů je cizí měna, průvodce chce potvrzení pokaždé. Viz „Pravidlo otázka vždy“ na konci `docs/revize/02-revize.md`. Tuhle změnu zatím nikdo nezávisle nezkontroloval.
 
+Kolo 7 (31. 12. 2026) skončilo znovu verdiktem **Nepouštět**: jeden kritický nález (měna napsaná v názvu sloupce s poplatkem), jeden vysoký (další názvy u nákupu a prodeje na jednom řádku) a střední a nízké. R-73 až R-78, zbytky R-59, R-65, R-66 a R-69 a nízké R-46, R-47, R-48, R-51, R-58 a R-72 jsou od téhož dne opravené. Průvodce navíc před potvrzením ukazuje náhled, jak soubor přečetl. Viz „Stav oprav po kole 7 a náhled přečtených obchodů“. Tuhle opravu zatím nikdo nezávisle nezkontroloval. Otevřené zůstávají nízké R-20 (dlouhé stránky) a R-64 (pence).
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.

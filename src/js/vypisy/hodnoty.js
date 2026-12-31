@@ -3,6 +3,8 @@
 // Výsledkem je vždy číslo a datum + čas v českém čase (Europe/Prague), protože rok prodeje
 // i den nákupu se pro daň posuzují podle českého kalendáře.
 
+import { sPameti } from './transakce.js';
+
 const MEZERY = /[\s\u00a0\u202f\u2009']/g;
 
 // Tisíce smí oddělovat jen trojice číslic a číslo nesmí začínat nulou: „1,234,567“ ano, „0,0125“ ne.
@@ -36,7 +38,11 @@ const NASOBEK = /\d(k|m|mil|mio|mln|mld|bn|tis)(kč|czk|eur|usd|gbp|[€$£])?$/
  * @returns {number|null} číslo; null pro prázdnou buňku; NaN pro nečitelný zápis
  */
 export function prectiCislo(text, { desetinna = 'auto' } = {}) {
-  const cely = String(text ?? '').trim();
+  return (CTENI[desetinna] ?? CTENI.auto)(text);
+}
+const CTENI = Object.fromEntries(['auto', '.', ','].map((desetinna) => [desetinna, sPameti((text) => cisloZTextu(text.trim(), desetinna))]));
+
+function cisloZTextu(cely, desetinna) {
   if (MINCE_NEJASNA.test(cely) && !MINCE_S_CISLICI.test(cely)) return NaN;
   let t = cely.replace(MINCE_S_CISLICI, '').replace(MEZERY, '');
   if (t === '' || t === '-' || t === '–' || t === '—') return null;
