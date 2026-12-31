@@ -236,6 +236,32 @@ export function rozlisMnozstviACastku(hlavicka, radky, i, pouzite) {
   return { mnozstvi, protihodnota };
 }
 
+/* ---------- Cena za kus pod jiným názvem ---------- */
+
+const NAZEV_CENY = /\b(price|cena|kurz|kurs|rate|preis|px|unit cost)\b|\b(per|za) (share|unit|coin|kus|ks|akcii|jednotku|minci)\b/;
+// Kurz měny, poplatek, limitní nebo tržní cena a částka celkem cena za kus nejsou.
+const NE_CENA = /\b(total|celk\w*|castk\w*|amount|value|hodnot\w*|fees?|poplat\w*|commission\w*|currency|men[auy]|ccy|exchange|fx|tax|vat|dph|dan|interest|urok\w*|smen\w*|devizo\w*|cnb|conversion|konverz\w*|stop|limit|trigger|target|market|current|aktualni|trzni|close|date|datum|time|cas)\b/;
+
+/**
+ * Sloupce, ve kterých může být cena za kus, i když je průvodce nepřiřadil: poznají se podle názvu. Když žádný název
+ * neodpovídá, podle toho, že množství × hodnota vychází aspoň u dvou řádků jako částka. Slouží jen ke kontrole měny
+ * částky: nic se z nich nepočítá, takže špatný tip stojí nanejvýš jednu otázku.
+ */
+export function kandidatiCeny(hlavicka, radky, sloupce) {
+  const pouzite = new Set(Object.values(sloupce));
+  const [iMnozstvi, iCastka] = [sloupce.mnozstvi, sloupce.protihodnota].map((nazev) => hlavicka.indexOf(nazev));
+  if (iMnozstvi < 0 || iCastka < 0) return [];
+  const volne = hlavicka.map((nazev, i) => ({ nazev, i, k: klic(nazev) }))
+    .filter(({ nazev, i, k }) => nazev && !pouzite.has(nazev) && !NE_CENA.test(k) && jsouCisla(bunkySloupce(radky, i), 0.5));
+  const podleNazvu = volne.filter(({ k }) => NAZEV_CENY.test(k));
+  if (podleNazvu.length) return podleNazvu.map(({ nazev }) => nazev);
+  const mnozstvi = cislaSloupce(radky, iMnozstvi);
+  const castky = cislaSloupce(radky, iCastka);
+  // Jeden kus nic nedokazuje: s ním se cena rovná jakékoli kopii částky.
+  return volne.filter(({ i }) => cislaSloupce(radky, i).filter((cena, r) => cena > 0 && castky[r] > 0 && Math.abs((mnozstvi[r] ?? 1) - 1) > TOLERANCE_SOUCINU
+    && Math.abs(castky[r] - mnozstvi[r] * cena) <= TOLERANCE_SOUCINU * castky[r]).length >= 2).map(({ nazev }) => nazev);
+}
+
 /* ---------- Poplatek a jeho měna ---------- */
 
 const POPLATEK = /\b(poplat\w+|fees?|commissions?)\b/;

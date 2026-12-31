@@ -1329,3 +1329,22 @@ Date,Type,Symbol,Filled,Price,Currency,Total
 - Kontrolu přístupnosti a šířky 360 px na všech stránkách (`npm run kontrola`) a rychlost stránek.
 - DAC8 zrcadlo jsem v prohlížeči neproklikával zvlášť; průvodce má společný s Hlídačem a jeho testy v prohlížeči prošly.
 - Ostatní opravy z `ec3033f` (R-50, R-45, R-35, R-44) a stav zákona DAC8.
+
+## Stav oprav po nezávislé kontrole R-49 (2026-12-31)
+
+Na Davidův pokyn „Opravit R-52 a R-53“ opravovala session, která dělala kolo 5 a první opravu R-49. **Tuhle opravu zatím nikdo nezávisle nezkontroloval.** Nálezy R-54 až R-58 zůstávají otevřené.
+
+| ID | Stav | Co se změnilo | Jak ověřeno |
+|---|---|---|---|
+| R-52 | Opraveno, s výhradou níže | Běžné názvy ceny za kus („Price per share“, „Unit price“, „Cena za akcii“, „Cena za ks“, „Jednotková cena“ a další) se přiřadí samy. Když průvodce cenu nepřiřadí, kontrola měny ji stejně hledá podle názvu („Kurs“, „Rate“, „Price (USD)“, „Avg price“…) a když žádný neodpovídá, podle toho, že množství × hodnota aspoň u dvou řádků vychází jako částka. Takto nalezený sloupec slouží jen ke kontrole, nic se z něj nepočítá. Kontrola tak běží i tehdy, když uživatel cenu za kus zruší. | Vstup V: tlačítko zamčené (dřív odemčené a tiše 50 863 Kč), po výběru korun 9 300 Kč. |
+| R-53 | Opraveno | „Nejspíš CZK“ se píše jen tehdy, když se částka od ceny liší násobně. U malého rozdílu text říká, že to může být poplatek nebo zaokrouhlení (pak „Ano, je“), nebo jiná měna. Kdo vybere měnu, které odporuje jiný sloupec v souboru, dostane další otázku. Cena v pencích s částkou v librách se spočítá správně a průvodce to napíše. | Vstup N: s „Ano, je“ 11 353 Kč, po volbě korun tlačítko zamčené. Vstup G: 11 975 Kč bez otázky. |
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` | 1158 z 1158. Nové testy jsou v `revize-02-kolo6.test.js`, na kódu před opravou většina z nich padá. Žádné starší očekávání se neměnilo |
+| Testy v prohlížeči (celý web, v kopii mimo repozitář) | 260 z 260, nový je 1 |
+| Kontrola webu s vypsanými stránkami | 33 stránek bez chyby |
+| 8 000 náhodných souborů s různými názvy ceny a matoucími sloupci | částka v korunách a cizí obchod: bez otázky jich před opravou prošlo 3 256 z 3 520, po opravě 0; po výběru korun zůstaly částky vždy jako v souboru. Částka v měně ceny: žádná otázka před ani po (3 530 souborů) |
+| 25 vymyšlených výpisů běžného rozložení a 4 vzorové soubory | chovají se stejně jako před opravou |
+
+**Kde to dál nepomůže.** Když se sloupec s cenou jmenuje tak, že ho nejde poznat, a v souboru není aspoň dvojice obchodů, u kterých množství × cena vychází (třeba všechny obchody v dolarech a částka v korunách), nástroj se na měnu nezeptá. Kdo na otázku odpoví „Ano, je“, i když to není pravda, dostane špatnou daň. Kontrola nově běží i na soubory s jinak pojmenovanou cenou, takže se na ně může vztahovat i nadbytečná otázka popsaná v R-54.

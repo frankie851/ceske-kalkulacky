@@ -799,6 +799,30 @@ test('R-49: cizí obchody v menšině: průvodce se zeptá a po výběru korun p
   await page.close();
 });
 
+test('R-52 a R-53: neobvyklý název ceny se zkontroluje a u malého rozdílu koruny bez varování neprojdou', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('cena-jinak.csv', 'Date,Type,Symbol,Quantity,Price per share,Currency,Total\n'
+    + '2025-01-05,Buy,CEZ,10,1000,CZK,10000\n2025-01-10,Buy,AAPL,10,200,USD,48000\n2026-03-05,Sell,CEZ,10,5000,CZK,50000\n2026-06-10,Sell,AAPL,10,300,USD,70000\n'));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  assert.equal(await zamcene(page), true);
+  await page.select('[data-map-sloupec="mena"]', '');
+  await page.select('[data-map-pevne="mena"]', 'CZK');
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 120 000 Kč/);
+  await page.click('[data-akce="odebrat-soubor"]');
+  await nahraj(page, soubor('maly-rozdil.csv', 'Date,Type,Symbol,Quantity,Price,Currency,Total\n'
+    + '2025-01-05,Buy,CEZ,10,1000,CZK,10000\n2025-01-06,Buy,MSFT,100,200,USD,20000\n2025-02-03,Buy,KO,0.1,200,USD,21.50\n2025-03-03,Buy,KO,0.1,210,USD,22.50\n'));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  assert.match(await text(page, '[data-map="0"]'), /Rozdíl je malý/);
+  await page.select('[data-map-sloupec="mena"]', '');
+  await page.select('[data-map-pevne="mena"]', 'CZK');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /sloupec „Currency“ u něj ale říká USD/);
+  assert.equal(await pretek(page), 0);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
 /* ---------- Mobil ---------- */
 
 test('375 px: stránky nepřetékají ani s nahranými daty, průvodcem mapováním a tabulkami', async () => {

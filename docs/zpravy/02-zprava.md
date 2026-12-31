@@ -20,6 +20,8 @@ Páté kolo (31. 12. 2026) našlo jeden vysoký nález: u smíšených měn v je
 
 Střední nálezy kola 5 (zčásti provedené zrušené pokyny, další zápisy neprovedených obchodů, simulace s nenačteným souborem, texty o DAC8) jsou od 31. 12. 2026 opravené taky a obě opravy R-49 jsou spojené, viz „Stav oprav po kole 5, druhá část“. Nízké (R-20, R-46, R-47, R-48, R-51) zůstávají otevřené.
 
+Nezávislá kontrola opravy R-49 (31. 12. 2026) skončila verdiktem **Pustit po opravách**. Vysoký nález R-52 (jinak pojmenovaná cena za kus vypnula kontrolu měny) a střední R-53 (rada navádějící na koruny, cena v pencích s částkou v librách) jsou opravené, viz „Stav oprav po nezávislé kontrole R-49“. Tuhle opravu zatím nikdo nezávisle nezkontroloval. R-54 až R-58 zůstávají otevřené.
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.

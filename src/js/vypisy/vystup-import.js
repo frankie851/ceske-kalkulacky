@@ -319,11 +319,28 @@ function otazkaPoplatku(o, zvoleno, id) {
 /** Otázka, jestli je částka opravdu ve zvolené měně, s příkladem ze souboru (viz otazkaNaMenu). */
 function otazkaMeny(o, potvrzena, id) {
   const mena = `v ${o.meny.length > 1 ? 'měnách' : 'měně'} ${o.meny.map(esc).join(' a ')}`;
-  // Žádný jiný sloupec s měnou na výběr: částka bývá celá v měně účtu.
-  const rada = o.jine.length ? '' : ` Jestli je částka „${esc(o.sloupec)}“ u všech řádků ve stejné měně${o.sedi ? ` (nejspíš ${esc(o.sedi)}, tam to vychází)` : ''}, vyber u pole Měna protihodnoty „V souboru není“ a pod tím tu měnu.`;
   return `<label class="vy-map-minus" for="${id}">Je částka ve sloupci „${esc(o.sloupec)}“ opravdu ${mena}?</label>`
     + vyber(id, 'data-map-volba="menaPotvrzena"', moznost('', 'Vyber, nebo změň měnu výš', potvrzena !== o.klic) + moznost(o.klic, 'Ano, je', potvrzena === o.klic), `${id}-hint`)
-    + `<span class="hint" id="${id}-hint">Na řádku ${o.radek} je ${mnozstvi(o.mnozstvi)} × ${mnozstvi(o.cena)} = ${mnozstvi(o.mnozstvi * o.cena)}, ale částka je ${mnozstvi(o.castka)}. Cena za kus a částka bývají každá v jiné měně.${o.jine.length ? ` Na stejném řádku je i ${o.jine.map((m) => `${esc(m.mena)} (sloupec „${esc(m.nazev)}“)`).join(' a ')}.` : ''}${rada}</span>`;
+    + `<span class="hint" id="${id}-hint">${napovedaMeny(o, mena)}</span>`;
+}
+
+/** Proč se na měnu ptáme a co s tím. Na koruny navádí jen tam, kde se čísla liší tak, že to poplatek být nemůže. */
+function napovedaMeny(o, mena) {
+  const soucin = `Na řádku ${o.radek} je ${mnozstvi(o.mnozstvi)} × ${mnozstvi(o.cena)} = ${mnozstvi(o.mnozstvi * o.cena)}`;
+  if (o.spor) {
+    return `${soucin} a částka je ${mnozstvi(o.castka)}, sloupec „${esc(o.spor.nazev)}“ u něj ale říká ${esc(o.spor.mena)}. Částka pak nejspíš není ${mena}. `
+      + `Jestli je v ${esc(o.spor.kod)}, vyber u pole Měna protihodnoty sloupec „${esc(o.spor.nazev)}“.`;
+  }
+  const jine = o.jine.length ? ` Na stejném řádku je i ${o.jine.map((m) => `${esc(m.mena)} (sloupec „${esc(m.nazev)}“)`).join(' a ')}.` : '';
+  const jednaMena = 'vyber u pole Měna protihodnoty „V souboru není“ a pod tím tu měnu.';
+  if (!o.velke) {
+    return `${soucin}, ale částka je ${mnozstvi(o.castka)}. Rozdíl je malý: může to být poplatek v částce nebo zaokrouhlení (pak vyber „Ano, je“), `
+      + `ale taky jiná měna s podobným kurzem. Zkontroluj na výpisu, v jaké měně částka opravdu je.${jine}${o.jine.length ? '' : ` Když je u všech řádků v jiné měně, ${jednaMena}`}`;
+  }
+  // Žádný jiný sloupec s měnou na výběr: částka bývá celá v měně účtu.
+  const rada = o.jine.length ? '' : ` Jestli je částka „${esc(o.sloupec)}“ u všech řádků ve stejné měně${o.sedi && o.vsechnyVelke ? ` (nejspíš ${esc(o.sedi)}, tam to vychází)` : ''}, ${jednaMena}`;
+  return `${soucin}, ale částka je ${mnozstvi(o.castka)}. Cena za kus a částka bývají každá v jiné měně.${jine}${rada}`
+    + (o.vsechnyVelke ? '' : ' Kde se liší jen o málo (třeba o poplatek), je částka nejspíš v měně ceny.');
 }
 
 /** Název sloupce v nabídce měn i s tím, jaké měny v něm jsou: „Currency (2) – CZK“. Jiné sloupce zůstanou, jak jsou. */
