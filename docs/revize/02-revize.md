@@ -1186,3 +1186,146 @@ Nekontrolovalo se: skutečné výpisy (žádné nemám), rychlost stránek (Ligh
 
 - Stačí projít změny z tohoto oddílu: vstupy T a U, zčásti provedené pokyny, sloupce ano/ne a návod k DAC8.
 - Jestli rada u otázky na měnu dává smysl člověku, který výpis vidí poprvé.
+
+## Kontrola opravy R-49 – 2026-12-31
+Kontroloval: samostatný agent, který opravu nepsal · Commit: `d487c5e`
+
+Porovnával jsem se stavem před opravou (`1437601`). Zadání znělo nejdřív na `d941aab`; mezitím přibyly další commity, takže verdikt platí pro `d487c5e`. Ostatní opravy (R-50, R-45, R-35, R-44) jsem nekontroloval, jen jestli něco nerozbily.
+
+### Verdikt
+**Pustit po opravách**
+
+Chyba popsaná v R-49 (vstupy T a U) je opravená a nic hotového se tím nerozbilo. Stejně špatná daň ale dál vyjde **bez jakéhokoli upozornění**, když se sloupec s cenou jmenuje třeba „Price per share“, „Unit price“ nebo „Cena za akcii“: nástroj ho nepozná a kontrolu vůbec nespustí (R-52). Podle doslovné definice (špatný výsledek bez varování) by to šlo brát jako kritickou chybu; dávám vysokou jako u R-36 a R-49, protože je potřeba určité rozložení výpisu a konkrétní burzu, která ho tak má, neznám. Chyba tu byla už před opravou.
+
+### Drží oprava?
+
+| Co | Výsledek | Jak ověřeno |
+|---|---|---|
+| Vstup T | Ano | Prohlížeč, šířka 375 px: tlačítko zamčené, po radě („V souboru není“ a CZK) „Letos prodáno za 73 000 Kč“, daň 0 Kč. Stránka nepřetéká, v konzoli nic, žádný cizí požadavek. |
+| Vstup U | Ano | Prohlížeč: po téže radě simulace 22 950 Kč. |
+| Dva sloupce „Currency“ | Ano | Se špatným sloupcem tlačítko zamčené, se správným daň 9 300 Kč. |
+| Cizí obchody ve většině | Ano | Po volbě CZK se průvodce zeptá podruhé („opravdu v měně CZK?“), po „Ano, je“ vyjde správných 9 300 Kč. |
+| 1 505 náhodných souborů, kde částka sedí s cenou v každé měně; 1 237 souborů s částkou v korunách a cizím obchodem | Ano | Vlastní zkouška: žádná zbytečná otázka, žádný cizí obchod bez otázky. Platí jen pro soubory, kde nástroj pozná sloupec s cenou. |
+| Převod řádků | Nerozbito | Čtyři vzorové soubory dávají stejný výsledek jako před opravou. Vymyšlené výpisy po vzoru běžných burz a brokerů se neliší až na dva: u jednoho nová otázka právem chytá dolarový řádek s částkou v korunách, druhý má typ „OPEN BUY“ (R-58). |
+| `npm test` | 1146 z 1146 | |
+| `npm run build` | v pořádku, 34 souborů | |
+| Testy v prohlížeči | 259 z 259 | |
+
+**Nové testy:** očekávané částky 0, 9 300 a 22 950 Kč se shodují s mým ručním výpočtem. Na kódu před opravou padají 4 ze 7 testů v `revize-02-kolo5.test.js` a 16 z 22 v `revize-02-kolo5-dalsi.test.js`, jak píší autoři. Žádný test ale nezkouší jinak pojmenovanou cenu, přesnou polovinu nesedících řádků, prázdnou částku ani radu v situaci, kde neplatí.
+
+**K tvrzení ve „Stavu oprav po kole 5“:** věta „když v souboru není cena za kus, nejde to poznat“ je neúplná. Nejde to poznat ani tehdy, když v souboru cena **je**, jen se jmenuje jinak (R-52).
+
+### Nálezy
+
+Počty: 0 kritických, 1 vysoký, 5 středních, 1 nízký. Vstupy jsou pod tabulkou.
+
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-52 (zbytek R-49; bylo už před opravou) | **Vysoká** | průvodce mapováním, rozpoznání sloupce „Cena za kus“ (`SYNONYMA` v `src/js/vypisy/formaty.js`) | **Jinak pojmenovaná cena vypne celou kontrolu měny.** Zkusil jsem „Price per share“, „Unit price“, „Price per unit“, „Price (USD)“, „Avg price“, „Execution price“, „Share price“, „Trade price“, „Cena za akcii“, „Cena za ks“, „Cena/ks“, „Jednotková cena“, „Nákupní cena“, „Cena za jednotku“. U všech zůstane pole „Cena za kus“ prázdné, tlačítko je odemčené a žádná otázka ani poznámka. Uživatel nemá důvod pole doplnit, protože se jmenuje „Cena za kus (když chybí protihodnota celkem)“. | Vstup V: daň **50 863 Kč** místo **9 300 Kč**. Když cenu v průvodci vyberu ručně, otázka se objeví. | Doplnit tyto názvy. A pro jistotu: když je ve sloupci s měnou víc měn a cenu za kus nástroj nemá, zeptat se, v jaké měně je částka. |
+| R-53 | Střední | text rady u otázky na měnu (`otazkaMeny`) | **„Nejspíš CZK, tam to vychází“ může navádět špatně.** V korunových řádcích to vychází vždy. Když v dolarových nesedí částka z jiného důvodu (poplatek započítaný v částce), rada přesto ukazuje na koruny. Kdo ji poslechne, dostane jinou daň a žádné další upozornění. Správná odpověď „Ano, je“ v nabídce je, ale text k ní nevede. U ceny v pencích (GBX) s částkou v librách a korunovými obchody v témže souboru není správná žádná z nabízených cest. | Vstup N: s „Ano, je“ správně **11 353 Kč**, po radě **0 Kč**. Před opravou se na tento soubor nástroj neptal a počítal správně. Vstup G: správně 11 975 Kč, nástroj dá 0, 170 885 nebo 0 Kč. | „Nejspíš CZK“ psát jen tehdy, když se částka od ceny liší několikanásobně. Vždy doplnit: „Když je částka v měně ceny a liší se jen o poplatek, zvol Ano, je.“ |
+| R-54 (nové po opravě) | Střední | kdy se otázka objeví (`porovnejSoucin`, `otazkaNaMenu`) | **Nové otázky u souborů, které dřív šly správně**, když v jedné měně nesedí většina řádků z jiného důvodu: opce (násobek 100) nebo dluhopis (cena v procentech), které nástroj ani nepočítá; drobné nákupy s poplatkem v částce; zaokrouhlená cena levné mince; směna s cenou v BTC. | Vstupy N a O: před opravou odemčeno, teď zamčeno. | Řádky, které nástroj nepočítá (opce, dluhopisy), z porovnání vyjmout. |
+| R-55 | Střední | pravidlo „víc než polovina“ | **Přesně polovina nebo méně nesedících řádků v jedné měně průvodce nezamkne.** Objeví se jen poznámka v průvodci, která po potvrzení zmizí. Je to lepší než před opravou (tehdy nic), ale dá se přehlédnout. Takový soubor vznikne, jen když má část obchodů v jedné měně částku v dolarech a část v korunách. | Vstup P: daň **50 863 Kč** místo **9 300 Kč**, tlačítko odemčené. | Zamknout i tehdy, když se některý řádek liší několikanásobně, ne jen o pár procent. |
+| R-56 | Střední | rada „vyber V souboru není“ | **Prázdná částka u některých řádků.** Rada platí („částka je všude v korunách“), ale řádky bez částky se po ní spočítají z dolarové ceny a označí jako koruny. Bez upozornění. Obchody s prázdnou částkou nejsou obvyklé. | Vstup E: před radou **96 691 Kč** (správně), po radě **0 Kč**. | Když je vybraná jedna měna pro celý soubor a sloupec s měnou říká u řádku bez částky jinou, řádek nezapočítat a říct proč. |
+| R-57 | Střední | sloupec „Filled“ (provedené množství) | **Po radě s měnou se cizí obchody nezapočítají** s hláškou „částka je nejspíš za celý pokyn“, i když je správně. Vypíšou se mezi nerozpoznanými. Hláška radí zrušit cenu za kus, ale neříká, že je potřeba nechat i korunovou měnu. K mapování se navíc nedá vrátit, soubor se musí odebrat a nahrát znovu. Kdo pak udělá jen to, co hláška říká, dostane špatnou daň bez upozornění. | Vstup F: po radě s měnou **0 Kč** (2 řádky nerozpoznané), jen se zrušenou cenou **50 863 Kč**, s oběma **9 300 Kč**. | Řádky v jiné měně, než je částka, touto pojistkou neposuzovat většinou celého souboru, ale po měnách. Do hlášky doplnit měnu. |
+| R-58 (z opravy R-45, ne R-49) | Nízká | návrh typu transakce | Nové otázky u typů se slovem na „ne“ nebo „open“: „Buy - NETFLIX“, „Buy (negotiated)“, „Nemecke akcie nakup“, „OPEN BUY“. Nic tichého, průvodce se jen zeptá. | Porovnání `1437601` a `d487c5e`. Běžné vzorové soubory se neliší. | Hledat jen konkrétní záporná slova. |
+
+#### Vstupy k zopakování
+
+Data jsou vymyšlená. Ulož jako `.csv`, nahraj do Hlídače a v průvodci vyber „Celý soubor: cenné papíry“.
+
+**V – jako výše, jen jiný název sloupce s cenou (R-52).** Správně 9 300 Kč: (50 000 − 10 000 + 70 000 − 48 000) × 15 %. Stačí potvrdit.
+
+```
+Date,Type,Symbol,Quantity,Price per share,Currency,Total
+2025-01-05,Buy,CEZ,10,1000,CZK,10000
+2025-01-10,Buy,AAPL,10,200,USD,48000
+2026-03-05,Sell,CEZ,10,5000,CZK,50000
+2026-06-10,Sell,AAPL,10,300,USD,70000
+```
+
+**N – částka v měně ceny, tři drobné nákupy s poplatkem (R-53).** Správná odpověď je „Ano, je“; rada se zkouší volbou „V souboru není“ a CZK.
+
+```
+Date,Type,Symbol,Quantity,Price,Currency,Total
+2025-01-05,Buy,CEZ,10,1000,CZK,10000
+2025-01-06,Buy,MSFT,100,200,USD,20000
+2025-02-03,Buy,KO,0.1,200,USD,21.50
+2025-03-03,Buy,KO,0.1,210,USD,22.50
+2025-04-03,Buy,KO,0.1,220,USD,23.50
+2026-03-02,Sell,CEZ,10,5000,CZK,50000
+2026-03-02,Sell,MSFT,100,250,USD,25000
+```
+
+**G – pence a libry (R-53).**
+
+```
+Date,Type,Symbol,Quantity,Price,Currency,Total
+2025-01-05,Buy,CEZ,10,1000,CZK,10000
+2025-02-01,Buy,VOD,10000,80,GBX,8000
+2026-03-05,Sell,CEZ,10,5000,CZK,50000
+2026-06-10,Sell,VOD,10000,100,GBX,10000
+```
+
+**O – opce, kterou nástroj nepočítá (R-54).** Druh nevybírej, je ve sloupci. Správná odpověď je „Ano, je“, daň 5 353 Kč.
+
+```
+Date,Type,Symbol,Asset Category,Quantity,Price,Currency,Total
+2025-01-06,Buy,AAPL,Stock,100,200,USD,20000
+2025-03-03,Buy,SAP C200,Stock Option,1,3.5,EUR,350
+2026-03-02,Sell,AAPL,Stock,100,250,USD,25000
+```
+
+**P – polovina dolarových řádků sedí (R-55).**
+
+```
+Date,Type,Symbol,Quantity,Price,Currency,Total
+2025-01-05,Buy,CEZ,10,1000,CZK,10000
+2026-03-05,Sell,CEZ,10,5000,CZK,50000
+2025-01-10,Buy,MSFT,1,400,USD,400
+2025-02-10,Buy,KO,10,60,USD,600
+2025-01-10,Buy,AAPL,10,200,USD,48000
+2026-06-10,Sell,AAPL,10,300,USD,70000
+```
+
+**E – prázdná částka (R-56).** Po nahrání zvol „V souboru není“ a CZK.
+
+```
+Date,Type,Symbol,Quantity,Price,Currency,Total
+2025-01-05,Buy,CEZ,10,1000,CZK,10000
+2025-01-10,Buy,AAPL,10,200,USD,48000
+2025-01-10,Buy,MSFT,10,100,USD,
+2026-03-05,Sell,CEZ,10,5000,CZK,50000
+2026-06-10,Sell,MSFT,10,3000,USD,
+```
+
+**F – sloupec „Filled“ (R-57).**
+
+```
+Date,Type,Symbol,Filled,Price,Currency,Total
+2025-01-05,Buy,CEZ,10,1000,CZK,10000
+2025-01-10,Buy,AAPL,10,200,USD,48000
+2026-03-05,Sell,CEZ,10,5000,CZK,50000
+2026-06-10,Sell,AAPL,10,300,USD,70000
+```
+
+### Kontrolní příklady
+| Vstup | Můj výpočet | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| T po radě (CZK) | příjem 73 000 Kč je pod limitem, daň 0 Kč | 73 000 Kč, 0 Kč | ano |
+| U po radě, simulace 10 AAPL po 20 000 | (152 000 + 1 000) × 15 % = 22 950 Kč | 22 950 Kč | ano |
+| Dva sloupce „Currency“, správný | (40 000 + 22 000) × 15 % = 9 300 Kč | 9 300 Kč | ano |
+| O, „Ano, je“ | (25 000 × 20,737 − 20 000 × 24,137) × 15 % = 5 353 Kč | 5 353 Kč | ano |
+| N, „Ano, je“ | (35 685 + 40 000) × 15 % = 11 353 Kč | 11 353 Kč | ano |
+| N po radě (CZK) | 11 353 Kč | 0 Kč | **ne (R-53)** |
+| V | 9 300 Kč | 50 863 Kč | **ne (R-52)** |
+| G, kterákoli cesta | (39 830 + 40 000) × 15 % = 11 975 Kč | 0 / 170 885 / 0 Kč | **ne (R-53)** |
+| P | 9 300 Kč | 50 863 Kč | **ne (R-55)** |
+| E po radě | (628 950 − 24 343 + 40 000) × 15 % = 96 691 Kč | 0 Kč | **ne (R-56)** |
+| F po radě s měnou | 9 300 Kč | 0 Kč | **ne (R-57)** |
+
+### Co se nepodařilo zkontrolovat
+- Skutečné výpisy z žádné burzy ani brokera. Všechny soubory jsou vymyšlené, takže nevím, jak časté jsou zápisy z R-52 až R-57.
+- Zkoušky na 6 000 a 4 000 náhodných souborech, které popisují autoři oprav (skripty nejsou v repozitáři). Udělal jsem jen vlastní menší.
+- Kontrolu přístupnosti a šířky 360 px na všech stránkách (`npm run kontrola`) a rychlost stránek.
+- DAC8 zrcadlo jsem v prohlížeči neproklikával zvlášť; průvodce má společný s Hlídačem a jeho testy v prohlížeči prošly.
+- Ostatní opravy z `ec3033f` (R-50, R-45, R-35, R-44) a stav zákona DAC8.
