@@ -1,7 +1,7 @@
 // Hlídač časového testu – texty a HTML výsledků. Sdílí je build (ukázka bez JavaScriptu) i prohlížeč.
 // Žádné částky, lhůty ani sazby tu nejsou natvrdo: vše z výsledků hlidac.js a z pravidel Zdaním to?.
 import { kc, cislo, datum, procenta } from '../../js/format.js';
-import { esc, kusy, mnozstvi, tabulka, seznam, stitek, pocet, tvar, jmenaAktiv, vetaCeka, listaCeka, varovaniCeka } from '../../js/vypisy/html.js';
+import { esc, kusy, mnozstvi, tabulka, seznam, stitek, pocet, tvar, jmenaAktiv, vetaCeka, listaCeka, varovaniCeka, chybiVeVysledku, proDruh } from '../../js/vypisy/html.js';
 import { posledniCena } from '../../js/vypisy/oceneni.js';
 import { klicZasoby } from '../../js/vypisy/loty.js';
 import { dniMezi } from '../../js/vypisy/hodnoty.js';
@@ -69,9 +69,14 @@ export function limityHtml(ctx) {
   const druhy = dane.prodeje.druhy;
   const polozky = limity.map((l) => {
     const nazev = druhy[l.druh]?.nazev ?? l.druh;
+    const chybi = chybiVeVysledku(proDruh(v, l.druh)); // mohl by tam být další prodej, zbytek limitu je proto nejvyšší možný
     const neznamych = l.neoceneno ? pocet(l.neoceneno, 'letošní prodej nemá', 'letošní prodeje nemají', 'letošních prodejů nemá') : '';
     const stavText = l.neoceneno && l.splneno
       ? `Zatím nejde určit, jestli se do limitu ${kc(l.limit)} vejdeš. Prodáno za ${kc(l.uhrn)}, ale ${neznamych} ve výpisu hodnotu. Do limitu zbývá <strong>nejvýš ${kc(l.zbyva)}</strong>.`
+      : chybi && l.prodeju === 0
+      ? `Podle ${chybi.zeCeho} jsi letos nic neprodal(a). Do limitu ${kc(l.limit)} zbývá <strong>nejvýš ${kc(l.zbyva)}</strong>.`
+      : chybi && l.splneno
+      ? `Podle ${chybi.zeCeho} letos prodáno za ${kc(l.uhrn)} z limitu ${kc(l.limit)}. Do limitu zbývá <strong>nejvýš ${kc(l.zbyva)}</strong>.`
       : l.prodeju === 0
       ? `Letos jsme v nahraných datech nenašli žádný prodej. Celý limit ${kc(l.limit)} je volný.`
       : l.splneno
@@ -179,8 +184,8 @@ const ZAVERY = {
 export function simulaceHtml(vstup, ctx) {
   const { v, dane, pravidla, zdanimTo } = ctx;
   const moznost = moznostiSimulace(ctx).find((m) => m.aktivum === vstup?.aktivum && (!vstup.druh || m.druh === vstup.druh));
-  // Soubor, který čeká na určení sloupců, může mít nákupy i letošní prodeje: bez něj výsledek není konečný.
-  const ceka = Boolean(vetaCeka(v));
+  // Soubor, který čeká na určení sloupců, i nepřečtený řádek může být nákup nebo letošní prodej: bez nich výsledek není konečný.
+  const ceka = chybiVeVysledku(v);
   if (!moznost) return `${ceka ? varovaniCeka(v) : ''}<p class="muted vy-prazdne">Až tu budou držené nákupy, můžeš si vyzkoušet prodej.</p>`;
   if (Number.isNaN(vstup.mnozstvi) || Number.isNaN(vstup.cenaZaKus)) return '<p class="vy-varovani">Číslu nerozumíme. Desetinná místa piš s čárkou (0,5) a tisíce bez tečky (1250).</p>';
   if (!(vstup.mnozstvi > 0) || !(vstup.cenaZaKus >= 0) || vstup.cenaZaKus == null) return '<p class="vy-varovani">Doplň, kolik kusů chceš prodat a za jakou cenu za kus.</p>';
@@ -193,7 +198,7 @@ export function simulaceHtml(vstup, ctx) {
   const sazba = dane.dane.sazba;
   const casti = ceka ? [varovaniCeka(v)] : [];
   const hlavni = ceka || s.neurcite
-    ? `<p class="hc-sim-cislo">zatím ${kc(s.danNavic)}</p><p class="hc-sim-popis">orientační daň z tohoto prodeje. Může vyjít víc i míň, protože ${ceka ? 'nejsou načtené všechny soubory' : 'v datech chybí nákup nebo ocenění'}.</p>`
+    ? `<p class="hc-sim-cislo">zatím ${kc(s.danNavic)}</p><p class="hc-sim-popis">orientační daň z tohoto prodeje. Může vyjít víc i míň, protože ${ceka?.soubory ? 'nejsou načtené všechny soubory' : ceka ? 'některé řádky nástroj nepřečetl' : 'v datech chybí nákup nebo ocenění'}.</p>`
     : `<p class="hc-sim-cislo">${kc(s.danNavic)}</p><p class="hc-sim-popis">orientační daň z tohoto prodeje (${datum(s.datum)}, sazba ${pct(sazba.hodnota)})</p>`;
   casti.push(`<div class="hc-sim-hlava">${hlavni}</div>`);
   casti.push(`<ul class="stats"><li class="stat"><b>${kc(s.prijemKc)}</b><span>příjem z prodeje</span></li>`
@@ -229,7 +234,7 @@ export function simulaceHtml(vstup, ctx) {
   } else {
     const zaver = !po.splneno ? 'Limit je překročený, osvobozené jsou jen kusy po časovém testu.'
       : s.neoceneno ? `U ${pocet(s.neoceneno, 'prodeje', 'prodejů', 'prodejů')} za tento rok ale neznáme hodnotu, proto zatím nejde určit, jestli se do limitu vejdeš. Doplň ji v kroku 2.`
-        : ceka ? 'Podle načtených souborů se do limitu vejdeš. S dalšími letošními prodeji to může vyjít jinak.'
+        : ceka ? `Podle ${ceka.zeCeho} se do limitu vejdeš. S dalšími letošními prodeji to může vyjít jinak.`
           : 'Do limitu se vejdeš, proto je prodej osvobozený celý.';
     casti.push(`<p class="hc-sim-limit">Roční limit ${kc(po.limit)} za rok ${s.rok}: před prodejem ${kc(pred.uhrnProTest)}, po něm ${kc(po.uhrnProTest)}. ${zaver}</p>`);
   }
@@ -261,7 +266,7 @@ export function simulaceHtml(vstup, ctx) {
       + (s.vynechanoKroku ? `<p class="small muted">Dalších ${cislo(s.vynechanoKroku)} mezikroků jsme vynechali.</p>` : '')
       + (s.cekani.some((c) => c.jinyRok) ? '<p class="small muted">Prodej v dalším roce se počítá do ročního limitu toho roku a daní se podle jeho pravidel.</p>' : ''));
   } else if (ceka) {
-    casti.push('<p class="small">Jestli něco ušetříš čekáním, uvidíš, až budou načtené všechny soubory.</p>');
+    casti.push(`<p class="small">Jestli něco ušetříš čekáním, uvidíš, až budou načtené všechny ${ceka.soubory ? 'soubory' : 'řádky'}.</p>`);
   } else if (s.danNavic === 0 && !s.neurcite) {
     casti.push('<p class="hc-sim-ok">Z tohoto prodeje nevychází žádná daň. Čekáním nic neušetříš.</p>');
   } else if (!s.neurcite) {

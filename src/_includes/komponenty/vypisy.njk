@@ -2,9 +2,10 @@
   Společná část DAC8 zrcadla a Hlídače časového testu: nahrání výpisů, kontrola a doplnění,
   volby výpočtu a data pro prohlížeč. Ovládá ji /js/vypisy/ui.js.
 
-  vypisy_import({ vy, rozdily, ulozeniPopis })
+  vypisy_import({ vy, rozdily, akcie })
     vy       – tools/vypisy/ukazka.mjs → pripravUkazku().spolecne
     rozdily  – { metoda: '<html>' }: jak se liší výsledek při druhé volbě (ukázka z buildu)
+    akcie    – true: nástroj počítá i s akciemi, u nahrávání se proto píše o štěpení
   vypisy_data(vy) – pravidla a ukázková data jako <script type="application/json">
 #}
 {% from "komponenty/stitky.njk" import stitek %}
@@ -21,6 +22,9 @@
       <label class="btn btn-primary btn-big" for="vy-soubor">Vybrat soubory CSV</label>
       <span class="hint" id="vy-soubor-napoveda">Můžeš vybrat víc souborů najednou, z různých burz a od různých brokerů. Spojíme je do jedné historie.</span>
     </div>
+    {%- if p.akcie %}
+    <p class="small"><strong>Štěpily se tvoje akcie od nákupu?</strong> Štěpení (split) nástroj nepočítá a z výpisu ho často ani nepozná. U obchodů před štěpením proto nejdřív přepiš v souboru počet kusů a cenu za kus podle poměru štěpení, jinak daň nevyjde správně.</p>
+    {%- endif %}
     <p class="vy-oznameni" data-vy-oznameni role="status" aria-live="polite"></p>
     <div data-vy-soubory>{{ vy.souboryHtml | safe }}</div>
     <div data-vy-mapovani></div>
@@ -43,7 +47,7 @@
         {%- endfor %}
       </ul>
       <h3>Jakýkoli jiný výpis</h3>
-      <p>Nahraj ho. Zeptáme se, který sloupec je datum, typ, aktivum, množství a cena. Řádky, kterým nerozumíme, ti ukážeme.</p>
+      <p>Nahraj ho. Zeptáme se, který sloupec je datum, typ, aktivum, množství a cena. Řádky, kterým nerozumíme, ti ukážeme. Každý nákup a každý prodej musí mít vlastní řádek. Přehled uzavřených pozic, kde jsou oba na jednom řádku, nástroj nenačte.</p>
       <h3>Vzorová šablona</h3>
       <p>Když výpis nemáš nebo je nepoužitelný, přepiš obchody do naší šablony. <a href="{{ '/js/vypisy/vzory/sablona.csv' | url }}" download="spocitano-sablona.csv">Stáhnout vzorovou šablonu (CSV)</a></p>
       <p class="small muted">Sloupce: {{ vy.sloupce }}. Typy: {{ vy.typy }}. „Protihodnota“ je částka obchodu před odečtením poplatku, poplatek patří do svého sloupce. U směny krypto za krypto je „aktivum“ to, co odevzdáváš, „protihodnota“ a „mena“ to, co dostáváš, a „hodnota“ je cena směny v korunách nebo jiné měně.</p>

@@ -9,7 +9,7 @@ import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml, TYP
 import { prectiKusy, dnes } from './hodnoty.js';
 import { prectiCislo } from '../cislo-vstup.js';
 import { datum } from '../format.js';
-import { pocet, cekajiciSoubory } from './html.js';
+import { pocet, cekajiciSoubory, nenactitelneSoubory } from './html.js';
 import { pripojUlozeni } from '../uloziste.js';
 
 export const $ = (sel, koren = document) => koren.querySelector(sel);
@@ -166,8 +166,11 @@ export function spustVypisy({ priZmene }) {
       }
       await zajistiKurzy();
       prepocitej();
-      const ceka = cekajiciSoubory(posledni).length;
-      const hotovo = stav.soubory.length - ceka;
+      const vsechny = cekajiciSoubory(posledni).length;
+      const nejdou = nenactitelneSoubory(posledni).length;
+      const ceka = vsechny - nejdou;
+      const hotovo = stav.soubory.length - vsechny;
+      if (nejdou) zpravy.unshift(`${pocet(nejdou, 'soubor nástroj neumí', 'soubory nástroj neumí', 'souborů nástroj neumí')} načíst, protože ${nejdou === 1 ? 'má' : 'mají'} na jednom řádku nákup i prodej. Níže je, co s tím.`);
       if (ceka) zpravy.unshift(`${pocet(ceka, 'soubor čeká', 'soubory čekají', 'souborů čeká')} na určení sloupců, zatím ${ceka === 1 ? 'není' : 'nejsou'} ve výsledku. Níže potvrď, co je který sloupec.`);
       if (hotovo) zpravy.unshift(`Načteno. Celkem ${pocet(hotovo, 'soubor', 'soubory', 'souborů')}, ${pocet(posledni.transakce.length, 'transakce', 'transakce', 'transakcí')}, ${pocet(posledni.nerozpoznane.length, 'nerozpoznaný řádek', 'nerozpoznané řádky', 'nerozpoznaných řádků')}.`);
     }

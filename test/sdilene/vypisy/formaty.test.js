@@ -47,11 +47,15 @@ test('soubor s nerozpoznanými řádky: žádný řádek nezmizí, každý má �
   assert.equal(v.radku, radku(text) - 1);
 });
 
-test('ukázková data stránky: 12 řádků = 11 transakcí + 1 nerozpoznaný', () => {
+test('ukázková data stránky: všech 11 řádků se přečte, neznámý typ navíc se ohlásí', () => {
   const text = vzor('ukazka.csv');
   const v = nactiSoubor({ nazev: 'ukazka.csv', text });
   assert.equal(v.transakce.length, 11);
-  assert.deepEqual(v.nerozpoznane.map((n) => [n.radek, n.duvod]), [[9, 'Neznámý typ „futures“.']]);
+  // S nepřečteným řádkem by od R-69 měl výsledek ukázky výhrady hned při otevření stránky.
+  assert.deepEqual([v.nerozpoznane, v.vynechane], [[], []]);
+  const s = nactiSoubor({ nazev: 'x.csv', text: `${text.trimEnd()}\n2026-03-01 12:00;futures;krypto;BTC;1;50000;CZK;;;;;Burza A;obchod s derivátem\n` });
+  assert.equal(s.transakce.length, 11);
+  assert.deepEqual(s.nerozpoznane.map((n) => [n.radek, n.duvod]), [[13, 'Neznámý typ „futures“.']]);
 });
 
 test('průvodce mapováním: neznámý soubor se nepřevede sám, navrhne se mapování k potvrzení', () => {

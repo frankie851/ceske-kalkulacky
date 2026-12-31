@@ -20,7 +20,7 @@ stitkyNavic: ['Akcie, ETF i krypto']
     <p class="small">Daňová pravidla bere hlídač z kalkulačky <a href="{{ '/penize/zdanim-to/' | url }}">Zdaním to?</a>, kde najdeš i jejich zdroje. Místa, která zákon ani úřad jasně neřeší, označujeme štítkem <strong>Nejasné</strong>.</p>
   {% endcall %}
 
-  {{ vypisy_import({ vy: hc.vy, rozdily: hc.rozdily }) }}
+  {{ vypisy_import({ vy: hc.vy, rozdily: hc.rozdily, akcie: true }) }}
 
   {% call vysledek({ kicker: 'Tvoje nákupy a časový test', nadpis: hc.vysledek.nadpis, cislo: hc.vysledek.cislo, popis: hc.vysledek.popis, vysvetleni: hc.vysledek.vysvetleni, ilustrace: 'nastroj-hlidac', ukazka: true }) %}
     <div data-hc-detail>{{ hc.vysledek.detail | safe }}</div>

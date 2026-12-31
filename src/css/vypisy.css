@@ -125,7 +125,7 @@
   .hc-krok-za { font-size: var(--fs-sm); font-weight: 700; color: var(--c-text-muted); }
 
   .hc-sim-vysledek { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 2px solid var(--c-border); }
-  .vy-varovani + .hc-sim-hlava { margin-top: var(--sp-4); }
+  .vy-varovani + * { margin-top: var(--sp-4); }
   .hc-sim-cislo { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-num); line-height: 1; color: var(--c-primary); font-variant-numeric: tabular-nums; }
   @media (max-width: 380px) { .hc-sim-cislo { font-size: 2.3rem; } }
   .hc-sim-popis { margin: var(--sp-2) 0 0; font-weight: 800; }

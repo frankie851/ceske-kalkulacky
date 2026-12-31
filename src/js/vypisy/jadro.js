@@ -73,7 +73,7 @@ export function spocitej(stav, { kurzy, vypisy }) {
   const transakce = []; const nerozpoznane = []; const vynechane = []; const soubory = [];
   for (const s of stav.soubory || []) {
     const v = s.vysledek;
-    if (!v || v.stav !== 'hotovo') { soubory.push({ nazev: s.nazev, cekaNaMapovani: true }); continue; }
+    if (!v || v.stav !== 'hotovo') { soubory.push({ nazev: s.nazev, cekaNaMapovani: true, ...(v?.pozice && { nejdeNacist: true }) }); continue; }
     transakce.push(...v.transakce);
     for (const x of v.nerozpoznane) nerozpoznane.push({ ...x, soubor: s.nazev });
     for (const x of v.vynechane) vynechane.push({ ...x, soubor: s.nazev });

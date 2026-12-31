@@ -12,7 +12,10 @@ import { novaTransakce, normalizujKod, prectiMenu, dilciMena, jeFiat, TYPY, KRYP
 import {
   klic, NEJVIC_HODNOT, TOLERANCE_SOUCINU, navrhniStav, jeZruseno, najdiSloupecStavu, stavySloupce, klicStavu, STAV_VYPLNENO, sloupceStorna, jeProvedene, najdiProvedene, sloupceProvedenychKusu, sloupceZadanehoMnozstvi, rozlisMnozstviACastku,
   sloupcePoplatku, najdiPoplatek, najdiMenuPoplatku, kandidatiMeny, navrhniMenu, kandidatiCeny, jeNejistaCena, muzeBytKurz,
+  doplnMenyUCisel, menaUKazdehoCisla, aktivumUMnozstvi,
 } from './navrh-sloupcu.js';
+import { jednotkaCisla, souhlasiJednotka, jeProtimena, aktivumZMnozstvi, nazevMenyUCisla, sloupecCisel } from './jednotky.js';
+import { uzavrenePozice, duvodPozic } from './uzavrene-pozice.js';
 import { datum as datumText } from '../format.js';
 
 /* ================= Pomůcky ================= */
@@ -23,6 +26,8 @@ const abs = (n) => (typeof n === 'number' && Number.isFinite(n) ? Math.abs(n) : 
 /** Odstraní chybu sčítání desetinných čísel (0,1 − 0,00026 = 0,09974000000000001). */
 const zaokr = (n) => Math.round(n * 1e12) / 1e12;
 const textRadku = (bunky) => bunky.join(' | ');
+/** Totéž pro řádek z průvodce: bez sloupců, které k němu průvodce doplnil. */
+const puvodniText = (r) => textRadku(r.puvodni ?? r.bunky);
 
 /* ================= Obecná šablona a mapování sloupců ================= */
 
@@ -96,10 +101,23 @@ const ODKUP = /\b(zpetn\w* )?odk(ou|u)p\w*/;
 // Tady ze slova směr nepoznáme: zpětný odkup, krytí prodeje nakrátko, vykoupení, přesun z a do úročení.
 const TYP_NEJASNY = /(?<!\bbuy to )\bopen\b|buy ?(back|out)|repurchase|\b(redempt|redeem|subscri|vykoup|vykup)|\bshort\b|\bcover\b|buy to close/;
 
+// Po štěpení má člověk jiný počet kusů za stejné peníze. Nástroj to nepočítá, takže zásoba ani nákupní cena pak nesedí.
+const STEPENI = /\b((re)?split\w*|stepeni|rozstepeni|(roz)?deleni akcii|stock consolidation|share consolidation)\b/;
+const KORPORATNI = /\b(merger\w*|spin ?off|corporate actions?|korporatni\w*|konsolidac\w*|consolidation|(slouceni|spojeni|vymena) akcii|fuze|ticker change)\b/;
+/** Štěpení akcií. Jiná volba než „nepočítat“ by k němu byla vždycky špatně. */
+export const jeStepeni = (hodnota) => STEPENI.test(klic(hodnota));
+/** Štěpení, fúze a jiné akce, které mění počet kusů bez obchodu. */
+export const jeKorporatniAkce = (hodnota) => jeStepeni(hodnota) || KORPORATNI.test(klic(hodnota));
+const RADA_STEPENI = 'U obchodů před štěpením přepiš v souboru počet kusů (vynásob ho poměrem štěpení) a cenu za kus (vyděl ji jím), částka celkem zůstane stejná. Řádek se štěpením pak smaž a nahraj soubor znovu.';
+const DUVOD_STEPENI = `Štěpení akcií nástroj nepočítá, takže po něm nesedí počty kusů ani nákupní ceny. ${RADA_STEPENI}`;
+const DUVOD_KORPORATNI = 'Korporátní akce (štěpení akcií, spojení, výměna). Nástroj je nepočítá, počty kusů po ní nemusí sedět.';
+
 /** Návrh typu pro hodnotu ze sloupce typu, nebo null. */
 export function navrhniTyp(hodnota) {
   const k = klic(hodnota);
   if (!k) return null;
+  if (jeStepeni(hodnota)) return 'preskocit';
+  if (jeKorporatniAkce(hodnota)) return null;
   for (const [typ] of Object.entries(TYPY)) if (klic(TYPY[typ].nazev) === k) return typ;
   if (k === 'smena') return 'smena';
   if (TYP_STORNA.test(k) || TYP_NEJASNY.test(k)) return null;
@@ -198,6 +216,8 @@ export function navrhniMapovani(hlavicka, radky = []) {
   zapis('menaPoplatku', najdiMenuPoplatku(hlavicka, radky, sloupce.poplatek, SYNONYMA.menaPoplatku));
   sloupce.mena = navrhniMenu(hlavicka, radky, sloupce);
   if (sloupce.mena) pouzite.add(hlavicka.indexOf(sloupce.mena));
+  sloupce.menaHodnoty ??= hodnotaSMenou(hlavicka, sloupce.hodnota);
+  sloupce.aktivum ??= aktivumUMnozstvi(hlavicka, radky, sloupce.mnozstvi, jeFiat);
   zapis('stav', najdiSloupecStavu(hlavicka, radky, pouzite));
   const sloupec = (nazev) => { const i = hlavicka.indexOf(nazev); return i < 0 ? [] : radky.map((r) => r.bunky[i] ?? ''); };
   const cisla = CISELNA_POLE.flatMap((p) => (sloupce[p] ? sloupec(sloupce[p]) : []));
@@ -221,6 +241,14 @@ export function navrhniMapovani(hlavicka, radky = []) {
 
 const CISELNA_POLE = ['mnozstvi', 'protihodnota', 'cenaZaKus', 'poplatek', 'hodnota'];
 
+/** Sloupec s měnou napsanou u hodnoty směny, nebo null. */
+const hodnotaSMenou = (hlavicka, hodnota) => (hodnota && hlavicka.includes(nazevMenyUCisla(hodnota)) ? nazevMenyUCisla(hodnota) : null);
+
+/** Ze kterých čísel smí být měna nebo mince pro dané pole. Sloupec „Fee (měna u čísla)“ patří jen k poplatku. */
+const CISLA_POLE = { mena: ['protihodnota', 'cenaZaKus'], menaPoplatku: ['poplatek'], menaHodnoty: ['hodnota'], aktivum: ['mnozstvi'] };
+/** Dá se v průvodci pro pole vybrat tenhle sloupec? Doplněné sloupce s měnou jen tam, kam patří. */
+export const jdeVybrat = (mapovani, pole, sloupec) => !sloupecCisel(sloupec) || Boolean(CISLA_POLE[pole]?.some((p) => mapovani.sloupce[p] === sloupecCisel(sloupec)));
+
 /** Řádky bez zrušených pokynů: ty se nepočítají, tak kvůli nim průvodce nemá co řešit. */
 function pocitaneRadky(tabulka, mapovani) {
   const i = mapovani.sloupce.stav ? tabulka.hlavicka.indexOf(mapovani.sloupce.stav) : -1;
@@ -239,6 +267,10 @@ export function zmenSloupec(tabulka, mapovani, pole, sloupec) {
   n.rucne = { ...n.rucne, [pole]: true };
   // Jiná částka nebo jiný poplatek = jiná otázka, jestli je jedno započítané v druhém.
   if (pole === 'protihodnota' || pole === 'poplatek') n.poplatekVCastce = null;
+  // Měna napsaná u čísel, která se už nepoužívají, nic neříká. Navrhne se znovu, i když ji uživatel vybral sám.
+  for (const p of Object.keys(CISLA_POLE)) if (!jdeVybrat(n, p, n.sloupce[p])) { n.sloupce[p] = null; n.rucne[p] = false; }
+  if (pole === 'mnozstvi' && !n.rucne.aktivum) n.sloupce.aktivum ??= aktivumUMnozstvi(hlavicka, radky, n.sloupce.mnozstvi, jeFiat);
+  if (pole === 'hodnota' && !n.rucne.menaHodnoty) n.sloupce.menaHodnoty ??= hodnotaSMenou(hlavicka, n.sloupce.hodnota);
   if (pole === 'poplatek' && !n.rucne.menaPoplatku) {
     const i = n.sloupce.poplatek ? najdiMenuPoplatku(hlavicka, radky, n.sloupce.poplatek, SYNONYMA.menaPoplatku) : -1;
     n.sloupce.menaPoplatku = i >= 0 ? hlavicka[i] : null;
@@ -478,7 +510,7 @@ export function otazkaNaPoplatek(tabulka, mapovani) {
     if (!castka || !poplatek) continue; // prázdné, nula nebo nečitelné
     const menaCeny = h('mena') || pevne.mena || '';
     const mena = vCeleJednotce.has(r.cislo) ? dilciMena(menaCeny).kod : menaCeny;
-    const menaPoplatku = h('menaPoplatku') || pevne.menaPoplatku || mena;
+    const menaPoplatku = menaPoplatkuRadku(o, mapovani, mena) || mena;
     if (kodMeny(menaPoplatku) !== kodMeny(mena) || delitel(menaPoplatku) !== delitel(mena)) continue;
     const mnozstvi = prectiCislo(h('mnozstvi'), { desetinna: znacky.mnozstvi });
     const text = h('typ');
@@ -492,6 +524,50 @@ export function otazkaNaPoplatek(tabulka, mapovani) {
 }
 
 /* ---------- Měna ---------- */
+
+const VOLBA_MENY = { protihodnota: 'mena', cenaZaKus: 'mena', poplatek: 'menaPoplatku', hodnota: 'menaHodnoty' };
+/**
+ * Měna čísla na řádku: ze sloupce s měnou, z volby pro celý soubor, a když nic z toho není, ta, která je napsaná u čísla.
+ * @param {'protihodnota'|'cenaZaKus'|'poplatek'|'hodnota'} pole
+ * @param {string} [vychozi] měna, která platí, když o ní soubor ani volba nic neříká (u poplatku měna částky)
+ * @returns {{ mena: string, rozpor: null|object }} '' = platí výchozí; rozpor = u čísla je napsaná jiná měna než
+ *   zvolená, nebo taková, u které nejde poznat, která to je (viz jednotkaCisla). U nuly na měně nezáleží.
+ */
+function menaCislaRadku(o, { sloupce, pevne = {} }, pole, vychozi = '') {
+  const volba = VOLBA_MENY[pole];
+  const zvolena = (sloupce[volba] && o[sloupce[volba]]) || pevne[volba] || '';
+  const text = sloupce[pole] ? o[sloupce[pole]] : '';
+  const jednotka = prectiCislo(text) ? jednotkaCisla(text) : null;
+  if (!jednotka || ((zvolena || vychozi) && souhlasiJednotka(jednotka, zvolena || vychozi))) return { mena: zvolena, rozpor: null };
+  if (zvolena) return { mena: zvolena, rozpor: jednotka };
+  return { mena: jednotka.kod ?? '', rozpor: jednotka.kod ? null : jednotka };
+}
+const menaPoplatkuRadku = (o, mapovani, menaCastky) => menaCislaRadku(o, mapovani, 'poplatek', menaCastky).mena;
+
+/** Záleží u transakce tohoto typu na měně čísla? U vkladu, odměny nebo dividendy se částka k ničemu nepoužije. */
+const zaleziNaMene = (typ, pole) => !typ || jeSmer(typ) || typ === 'smena' || (pole === 'poplatek' && typ !== 'dividenda' && typ !== 'preskocit');
+/** Je ve sloupci u některého čísla něco napsané? Většina výpisů má jen čísla a dál se nemusí hledat. */
+const maTextUCisel = (tabulka, sloupec) => { const i = tabulka.hlavicka.indexOf(sloupec); return i >= 0 && tabulka.radky.some((r) => /[\p{L}\p{Sc}]/u.test(r.bunky[i] ?? '')); };
+
+/**
+ * Řádky, kde je u čísla napsaná jiná měna, než jakou má podle mapování.
+ * @returns {Array<{ radek: number, text: string, znacka: string, mena: string }>}
+ */
+function rozporyMenUCisel(tabulka, mapovani, pole) {
+  const { sloupce, typy = {} } = mapovani;
+  if (!maTextUCisel(tabulka, sloupce[pole])) return [];
+  return pocitaneRadky(tabulka, mapovani).flatMap((r) => {
+    const o = radekJakoObjekt(tabulka.hlavicka, r.bunky);
+    if (!zaleziNaMene(sloupce.typ ? typy[o[sloupce.typ]] : null, pole)) return [];
+    const castka = pole === 'poplatek' ? menaCislaRadku(o, mapovani, poleCastky(mapovani)).mena : pole === 'hodnota' ? 'CZK' : '';
+    const { mena, rozpor } = menaCislaRadku(o, mapovani, pole, castka);
+    return rozpor ? [{ radek: r.cislo, text: o[sloupce[pole]], znacka: rozpor.text, mena: mena || castka }] : [];
+  });
+}
+/** Podle kterého sloupce se určuje částka obchodu. */
+const poleCastky = ({ sloupce }) => (sloupce.protihodnota ? 'protihodnota' : 'cenaZaKus');
+/** Pod čím se pamatuje „Ano, je“ na otázku, jestli platí zvolená měna, i když je u částky napsaná jiná. */
+const klicMenyUCisla = ({ sloupce, pevne = {} }) => [sloupce.protihodnota ?? sloupce.cenaZaKus, sloupce.mena ?? '', pevne.mena ?? '', 'u-cisla'].join('|');
 
 const kodMeny = (text) => dilciMena(text)?.kod ?? prectiMenu(text);
 const delitel = (text) => dilciMena(text)?.delitel ?? 1;
@@ -743,12 +819,16 @@ function udajeOMeneCeny(tabulka, mapovani, sloupecCeny = mapovani.sloupce.cenaZa
   const zjisti = (radek, sloupec) => String(bunky.get(radek)?.[sloupec.i] ?? '').trim();
   const zvolena = mozne.find((m) => m.nazev === sloupce.mena);
   const jeVeSloupci = Boolean(zNazvu && zvolena) && tabulka.radky.some((r) => kodMeny(zjisti(r.cislo, zvolena)) === kodMeny(zNazvu));
+  const iCeny = tabulka.hlavicka.indexOf(sloupecCeny);
   return (radek, mena) => {
+    // Měna napsaná přímo u ceny je nejjistější. „$“ může být kterýkoli dolar, takže zvolenému neodporuje.
+    const uCeny = jednotkaCisla(bunky.get(radek)?.[iCeny]);
+    if (uCeny?.kod && jeProtimena(uCeny.kod)) return [{ nazev: sloupecCeny, mena: souhlasiJednotka(uCeny, mena) ? mena : uCeny.kod, uCisla: true }];
     if (zNazvu && kodMeny(zNazvu) === 'CZK') return [{ nazev: sloupecCeny, mena: zNazvu, vNazvu: true }];
     if (zvolenaKCene) return [{ nazev: sloupce.mena, mena }];
     const vyplnene = (...druhy) => mozne.filter((m) => m.nazev !== sloupce.mena && druhy.includes(m.druh) && zjisti(radek, m)).map((m) => ({ nazev: m.nazev, mena: zjisti(radek, m) }));
-    const uCeny = kCene.filter((m) => zjisti(radek, m)).map((m) => ({ nazev: m.nazev, mena: zjisti(radek, m) }));
-    if (uCeny.length) return uCeny;
+    const vyplneneUCeny = kCene.filter((m) => zjisti(radek, m)).map((m) => ({ nazev: m.nazev, mena: zjisti(radek, m) }));
+    if (vyplneneUCeny.length) return vyplneneUCeny;
     const jine = vyplnene('obecna');
     const plati = zNazvu && (kodMeny(zNazvu) === kodMeny(mena) || (!jeVeSloupci && !jine.some((m) => kodMeny(m.mena) === kodMeny(mena))));
     if (plati) return [{ nazev: sloupecCeny, mena: zNazvu, vNazvu: true }];
@@ -908,6 +988,7 @@ function podezreleRadky(tabulka, mapovani, { porovnane }, sloupecCeny) {
  * @returns {null | { sloupec, mena, meny: string[], radky: number[], mensina: boolean, klic, radek, mnozstvi, cena, castka, jine: Array<{ nazev, mena }>,
  *   sedi: string|null, spor: null|{ nazev, mena, kod, vNazvu: boolean, zvoleny: string|null }, velke: boolean, vsechnyVelke: boolean, stokrat: boolean,
  *   bezCeny: null|{ sloupec: string, meny: string[] } }}
+ *   uCisla = u částky je v buňce napsaná jiná měna, než jaká je vybraná: { text: buňka, znacky, nabidka: sloupec, který to napraví };
  *   bezCeny = otázka bez příkladu: v souboru není cena za kus, podle které by šla měna částky ověřit (meny = které);
  *   příklad ze souboru; meny = všechny měny, u kterých částka nesedí; jine = jiné měny na stejném řádku;
  *   sedi = jediná další měna v souboru, u které částka sedí, když jí odpovídá i násobek: částky jsou nejspíš všechny v ní;
@@ -922,7 +1003,20 @@ export function otazkaNaMenu(tabulka, mapovani) {
   if (!sloupce.mena && !pevne.mena) return null;
   const mozne = kandidatiMeny(tabulka.hlavicka, tabulka.radky, sloupce);
   const zvolena = mozne.find((m) => m.nazev === sloupce.mena);
+  const pole = poleCastky(mapovani);
+  const rozporne = rozporyMenUCisel(tabulka, mapovani, pole).filter((x) => x.mena);
+  if (rozporne.length) {
+    // U částky je napsaná jiná měna, než jaká je vybraná. Co z toho platí, ví jen uživatel.
+    const [prvni] = rozporne;
+    return {
+      sloupec: sloupce[pole], klic: klicMenyUCisla(mapovani), meny: [...new Set(rozporne.map((x) => x.mena))], radky: rozporne.map((x) => x.radek), radek: prvni.radek,
+      uCisla: { text: prvni.text, znacky: [...new Set(rozporne.map((x) => x.znacka))], nabidka: mozne.find((m) => m.uCisla && m.druh === 'presne')?.nazev ?? null },
+      mensina: false, jine: [], sedi: null, spor: null, velke: false, vsechnyVelke: false, stokrat: false,
+    };
+  }
   if (zvolena?.druh === 'presne') return null;
+  // U každé částky je napsané, v čem je, a zvolená měna s tím souhlasí: není co ověřovat.
+  if (sloupce.protihodnota && menaUKazdehoCisla(pocitaneRadky(tabulka, mapovani), tabulka.hlavicka.indexOf(sloupce.protihodnota))) return null;
   const jenRozpor = zvolena?.druh === 'castka';
   const spolecne = { sloupec: sloupce.protihodnota, klic: [sloupce.protihodnota, sloupce.mena ?? '', pevne.mena ?? ''].join('|') };
   const { ceny, sporne } = cenyKeKontrole(tabulka, mapovani);
@@ -1000,7 +1094,8 @@ function neovereneMeny(tabulka, mapovani, overene, sporne) {
  * musí potvrdit vždy: i když cena za kus s částkou vychází a i u krypta s jedinou měnou. Hádání sloupce s cenou tak
  * může otázku jen zpřesnit, ne ji vypnout. Volá se, jen když otazkaNaMenu nic nenašla; odpověď má vlastní klíč.
  * Neptá se u sloupce pojmenovaného podle částky („Total Currency“), u sloupce „mena“ naší šablony, když uživatel
- * zvolil jednu měnu pro celý soubor (to je jeho výslovná odpověď) a u měn, které nejsou běžné (směna krypta za krypto).
+ * zvolil jednu měnu pro celý soubor (to je jeho výslovná odpověď), u měn, které nejsou běžné (směna krypta za krypto),
+ * a u řádků, kde je stejná měna napsaná přímo u částky.
  * @returns {null | { vzdy: true, klic, sloupec, zdroj, meny: string[], radek, mena, castka, mnozstvi?, cena?,
  *   overeno: boolean, bezCastky: boolean, jine: Array<{ nazev, mena }> }} overeno = na příkladu vychází množství × cena
  *   jako částka; bezCastky = sloupec s částkou není, ptáme se na měnu ceny za kus
@@ -1025,6 +1120,9 @@ export function potvrzeniMeny(tabulka, mapovani) {
     if (sloupce.druh && o[sloupce.druh] && !prectiDruh(o[sloupce.druh])) continue;
     if (!String(o[sloupecCastky] ?? '').trim()) continue;
     const mena = String(o[sloupce.mena] ?? '').trim();
+    // Měna napsaná přímo u částky („USD 2000“, „€20,000“), která se sloupcem souhlasí, je odpověď sama o sobě.
+    const uCastky = jednotkaCisla(o[sloupecCastky]);
+    if (uCastky && mena && souhlasiJednotka(uCastky, mena)) continue;
     const jine = ostatni.map((m) => ({ nazev: m.nazev, mena: String(r.bunky[m.i] ?? '').trim() })).filter((m) => m.mena && m.mena !== mena);
     if (cizi(mena) || jine.some((m) => cizi(m.mena))) radky.push({ radek: r.cislo, mena, jine, castka: Math.abs(prectiCislo(o[sloupecCastky], { desetinna: znacka }) ?? 0), vlastni: cizi(mena) });
   }
@@ -1091,7 +1189,7 @@ function penceBezMenyPoplatku(tabulka, mapovani) {
   for (const r of pocitaneRadky(tabulka, mapovani)) {
     const o = radekJakoObjekt(tabulka.hlavicka, r.bunky);
     const mena = (sloupce.mena && o[sloupce.mena]) || pevne.mena;
-    if (dilciMena(mena) && prectiCislo(o[sloupce.poplatek]) && !(sloupce.menaPoplatku && o[sloupce.menaPoplatku]) && !pevne.menaPoplatku) return mena;
+    if (dilciMena(mena) && prectiCislo(o[sloupce.poplatek]) && !menaPoplatkuRadku(o, mapovani, mena) && !jednotkaCisla(o[sloupce.poplatek])) return mena;
   }
   return null;
 }
@@ -1114,6 +1212,19 @@ function nepouziteStorno(tabulka, mapovani) {
 /** „Na řádku 4“ nebo „Na řádcích 4, 6, 8 a dalších“. */
 export const naRadcich = (radky) => (radky.length === 1 ? `Na řádku ${radky[0]}` : `Na řádcích ${radky.slice(0, 3).join(', ')}${radky.length > 3 ? ' a dalších' : ''}`);
 
+/** Počítané řádky, kde u množství je napsaná jiná mince (nebo peníze), než jaké je aktivum: [{ radek, text, aktivum }]. */
+function rozporyMnozstvi(tabulka, mapovani) {
+  const { sloupce, pevne = {}, typy = {} } = mapovani;
+  if (!sloupce.aktivum || !maTextUCisel(tabulka, sloupce.mnozstvi)) return [];
+  return pocitaneRadky(tabulka, mapovani).flatMap((r) => {
+    const o = radekJakoObjekt(tabulka.hlavicka, r.bunky);
+    const typ = sloupce.typ ? typy[o[sloupce.typ]] : null;
+    if (typ === 'preskocit' || typ === 'dividenda') return [];
+    const { rozpor } = aktivumZMnozstvi(o[sloupce.aktivum], o[sloupce.mnozstvi], sloupce.druh ? prectiDruh(o[sloupce.druh]) : pevne.druh);
+    return rozpor ? [{ radek: r.cislo, text: rozpor.text, aktivum: o[sloupce.aktivum] }] : [];
+  });
+}
+
 /** Věci, které má uživatel v průvodci vědět, ale načtení nebrání (texty pro uživatele). */
 export function poznamkyMapovani(mapovani, tabulka = null) {
   const poznamky = [];
@@ -1135,6 +1246,11 @@ export function poznamkyMapovani(mapovani, tabulka = null) {
     if (bezCastky.size) {
       const [{ nazev, mena, zvolena }] = bezCastky.values();
       poznamky.push(`${naRadcich([...bezCastky.keys()])} chybí částka a cena za kus je podle sloupce „${nazev}“ v ${mena}, ne v ${zvolena}. ${bezCastky.size === 1 ? 'Ten řádek' : 'Ty řádky'} nezapočítáme. Aby se ${bezCastky.size === 1 ? 'započítal' : 'započítaly'}, doplň do souboru částku v ${zvolena}.`);
+    }
+    const jineAktivum = rozporyMnozstvi(tabulka, mapovani);
+    if (jineAktivum.length) {
+      const [{ text, aktivum }] = jineAktivum;
+      poznamky.push(`${naRadcich(jineAktivum.map((x) => x.radek))} je u množství napsané „${text}“, ale aktivum je „${aktivum}“. ${jineAktivum.length === 1 ? 'Ten řádek' : 'Ty řádky'} nezapočítáme. Zkontroluj, jestli je vybraný správný sloupec s množstvím a s aktivem.`);
     }
     const iMena = mapovani.sloupce.mena ? hlavicka.indexOf(mapovani.sloupce.mena) : -1;
     const dilci = [...new Set([mapovani.pevne?.mena, ...(iMena >= 0 ? radky.map((r) => (r.bunky[iMena] ?? '').trim()) : [])])].filter((m) => dilciMena(m));
@@ -1159,6 +1275,8 @@ export function poznamkyMapovani(mapovani, tabulka = null) {
  * @param {object} [tabulka] – když je, zkontrolují se i čísla a data, která jdou číst dvěma způsoby
  */
 export function chybyMapovani(mapovani, tabulka = null) {
+  const pozice = tabulka ? poziceNaRadku(tabulka, mapovani) : null;
+  if (pozice) return [duvodPozic(pozice)]; // cokoli dalšího by jen vedlo ke špatnému výsledku
   const chyby = [];
   const dvojznacna = tabulka ? nejednoznacnaCisla(tabulka, mapovani) : [];
   if (dvojznacna.length) {
@@ -1180,14 +1298,17 @@ export function chybyMapovani(mapovani, tabulka = null) {
   }
   if (!mapovani.sloupce.mena && !mapovani.pevne.mena && (mapovani.sloupce.protihodnota || mapovani.sloupce.cenaZaKus)) {
     const mozne = tabulka ? kandidatiMeny(tabulka.hlavicka, tabulka.radky, mapovani.sloupce) : [];
+    const uCisla = mozne.find((m) => m.uCisla);
     chyby.push(mozne.length > 1
-      ? `V souboru je víc sloupců s měnou: ${mozne.map((m) => `„${m.nazev}“`).join(', ')}. Vyber u pole Měna protihodnoty ten, ve kterém je měna částky „${mapovani.sloupce.protihodnota ?? mapovani.sloupce.cenaZaKus}“.`
+      ? `V souboru je víc sloupců s měnou: ${mozne.map((m) => `„${m.nazev}“`).join(', ')}. Vyber u pole Měna protihodnoty ten, ve kterém je měna částky „${mapovani.sloupce.protihodnota ?? mapovani.sloupce.cenaZaKus}“.${uCisla ? ` „${uCisla.nazev}“ je měna napsaná v buňce přímo za číslem nebo před ním.` : ''}`
       : 'Vyber sloupec s měnou protihodnoty, nebo jednu měnu pro celý soubor.');
   }
   const mena = tabulka ? otazkaNaMenuCastky(tabulka, mapovani) : null;
   if (mena && mapovani.menaPotvrzena !== mena.klic) {
     chyby.push(mena.vzdy
       ? `Potvrď u pole Měna protihodnoty, že je ${mena.sloupec === mapovani.sloupce.protihodnota ? 'částka' : 'cena'} ve sloupci „${mena.sloupec}“ opravdu v měně ${mena.meny.join(', ')}. U výpisu s cizí měnou se ptáme vždy.`
+      : mena.uCisla
+      ? `${naRadcich(mena.radky)} je ve sloupci „${mena.sloupec}“ napsané „${mena.uCisla.text}“, ale zvolená měna je ${mena.meny.join(', ')}. Vyber u pole Měna protihodnoty, co platí.`
       : mena.bezCeny
       ? `Ve sloupci „${mena.bezCeny.sloupec}“ je ${mena.meny.length > 1 ? `víc měn (${mena.meny.join(', ')})` : `měna ${mena.meny[0]}`} a v souboru není cena za kus, podle které by šlo ověřit, že je v ${mena.meny.length > 1 ? 'nich' : 'ní'} i částka „${mena.sloupec}“. Potvrď to u pole Měna protihodnoty.`
       : mena.spor?.zvoleny && !mena.spor.vNazvu
@@ -1195,6 +1316,10 @@ export function chybyMapovani(mapovani, tabulka = null) {
       : mena.spor
       ? `Částka ve sloupci „${mena.sloupec}“ vypadá, že není v měně ${mena.meny.join(', ')}. Ověř u pole Měna protihodnoty.`
       : `Částka ve sloupci „${mena.sloupec}“ ${mena.mensina ? `${naRadcich(mena.radky).toLowerCase()} ` : ''}nevychází jako množství × cena. Ověř u pole Měna protihodnoty, jestli je opravdu v měně ${mena.meny.join(', ')}.`);
+  }
+  for (const pole of ['poplatek', 'hodnota']) {
+    const [jina, ...dalsi] = tabulka ? rozporyMenUCisel(tabulka, mapovani, pole) : [];
+    if (jina) chyby.push(`${naRadcich([jina, ...dalsi].map((x) => x.radek))} je ve sloupci „${mapovani.sloupce[pole]}“ napsané „${jina.text}“, ale počítali bychom to jako ${jina.mena || 'neznámou měnu'}. Vyber u pole ${POLE[VOLBA_MENY[pole]].nazev} správnou měnu, nebo to v souboru oprav.`);
   }
   const pence = tabulka ? penceBezMenyPoplatku(tabulka, mapovani) : null;
   if (pence) chyby.push(`Částky jsou v „${pence}“, což je setina měny ${dilciMena(pence).kod}. Vyber, v jaké měně je poplatek.`);
@@ -1225,6 +1350,14 @@ export function chybyMapovani(mapovani, tabulka = null) {
   return chyby;
 }
 
+/** Je v souboru nákup i prodej na jednom řádku? Naše šablona takové rozložení nemá, tam se to nehledá. */
+export function poziceNaRadku(tabulka, mapovani) {
+  if (mapovani.jeSablona) return null;
+  if (!hotovePozice.has(tabulka)) hotovePozice.set(tabulka, uzavrenePozice(tabulka));
+  return hotovePozice.get(tabulka);
+}
+const hotovePozice = new WeakMap(); // průvodce se ptá po každé změně, soubor je ale pořád stejný
+
 /**
  * Převede tabulku podle mapování sloupců.
  * @param {{ hlavicka: string[], radky: Array<{cislo:number, bunky:string[]}> }} tabulka
@@ -1247,11 +1380,14 @@ export function prevedMapovanim(tabulka, mapovani) {
   const smisene = smisenaZnamenka(tabulka, mapovani);
   const [smerove] = typZeZnamenka || mapovani.typPotvrzen === sloupce.typ ? [] : smeroveSloupce(tabulka, mapovani);
   const obojiSeZnamenkem = Boolean(typZeZnamenka) && maMinus(tabulka, mapovani, 'mnozstvi') && maMinus(tabulka, mapovani, 'protihodnota');
+  const pozice = poziceNaRadku(tabulka, mapovani);
+  const menaPotvrzena = mapovani.menaPotvrzena === klicMenyUCisla(mapovani);
   for (const r of tabulka.radky) {
     const o = radekJakoObjekt(tabulka.hlavicka, r.bunky);
     const h = (pole) => (sloupce[pole] ? (o[sloupce[pole]] ?? '') : '');
-    const zamitni = (duvod) => nerozpoznane.push({ radek: r.cislo, text: textRadku(r.bunky), duvod });
-    const vynech = (duvod) => vynechane.push({ radek: r.cislo, text: textRadku(r.bunky), duvod });
+    const zamitni = (duvod, navic = {}) => nerozpoznane.push({ radek: r.cislo, text: puvodniText(r), duvod, ...navic });
+    const vynech = (duvod) => vynechane.push({ radek: r.cislo, text: puvodniText(r), duvod });
+    if (pozice) { zamitni(duvodPozic(pozice)); continue; } // pojistka, průvodce takový soubor nepustí
     if (sloupce.stav) {
       const stavText = h('stav');
       const klicOdpovedi = klicStavu(stavText, stavy);
@@ -1261,6 +1397,9 @@ export function prevedMapovanim(tabulka, mapovani) {
     }
     const typText = h('typ');
     let typ = typZeZnamenka ? 'nakup' : typy[typText] ?? (TYPY[typText] ? typText : null); // směr podle znaménka se určí níž
+    // Štěpení se nepočítá, ale výsledek mění. Nepatří proto mezi vynechané řádky, které na něj nemají vliv.
+    if (jeStepeni(typText)) { zamitni(DUVOD_STEPENI, { korporatni: true }); continue; }
+    if (typ === 'preskocit' && jeKorporatniAkce(typText)) { zamitni(DUVOD_KORPORATNI, { korporatni: true }); continue; }
     if (typ === 'preskocit') { vynech(`Typ „${typText}“ se podle tvého nastavení přeskakuje.`); continue; }
     if (!typ) { zamitni(typText ? `Neznámý typ „${typText}“.` : 'Chybí typ transakce.'); continue; }
     const cas = prectiCas(h('datum'), { poradi: mapovani.poradiData || 'auto', zona: mapovani.zona || 'mistni' });
@@ -1275,12 +1414,18 @@ export function prevedMapovanim(tabulka, mapovani) {
     if (zaCelyPokyn.has(r.cislo)) { zamitni(`Množství ze sloupce „${sloupce.mnozstvi}“ × cena nevychází jako částka „${h('protihodnota')}“. Částka je nejspíš za celý pokyn, ne za provedenou část. Oprav ji v souboru. Když je správně a jen cena je v jiné měně, nahraj soubor znovu a v mapování vyber u ceny za kus „V souboru není“ a jako měnu protihodnoty tu, ve které je částka${zaCelyPokyn.get(r.cislo) ? ` (teď je vybraná ${zaCelyPokyn.get(r.cislo)})` : ''}.`); continue; }
     if (bezCastky.has(r.cislo)) { const b = bezCastky.get(r.cislo); zamitni(`Chybí částka a cena za kus je podle sloupce „${b.nazev}“ v ${b.mena}, ne v ${b.zvolena}. Doplň do souboru částku v ${b.zvolena} a nahraj ho znovu.`); continue; }
     // Částky v pencích (GBp) a podobně se hned převedou na celou měnu, aby se dál nemíchaly s částkami v librách.
-    const [menaText, menaHodnotyText] = [h('mena') || pevne.mena || '', h('menaHodnoty') || pevne.menaHodnoty || ''];
-    const menaPoplatkuText = h('menaPoplatku') || pevne.menaPoplatku || '';
+    const castka = cisla.protihodnota == null ? 'cenaZaKus' : 'protihodnota';
+    const meny = { [castka]: menaCislaRadku(o, mapovani, castka), hodnota: menaCislaRadku(o, mapovani, 'hodnota', 'CZK') };
+    meny.poplatek = menaCislaRadku(o, mapovani, 'poplatek', meny[castka].mena);
+    const jinaMena = Object.keys(meny).find((pole) => meny[pole].rozpor && zaleziNaMene(typ, pole) && !(pole === castka && menaPotvrzena));
+    if (jinaMena) { zamitni(`Ve sloupci „${sloupce[jinaMena]}“ je napsané „${h(jinaMena)}“${meny[jinaMena].mena ? `, ale podle nastavení je to v měně ${meny[jinaMena].mena}` : ' a nejde poznat, která měna to je'}. Oprav to v souboru, nebo vyber správnou měnu.`); continue; }
+    const [menaText, menaHodnotyText, menaPoplatkuText] = [castka, 'hodnota', 'poplatek'].map((pole) => meny[pole].mena);
     if (cisla.poplatek && dilciMena(menaText) && !menaPoplatkuText) { zamitni(`Částka je v „${menaText}“, což je setina měny ${dilciMena(menaText).kod}, a u poplatku měna chybí. Doplň měnu poplatku.`); continue; }
     const cela = (n, mena) => (n == null || delitel(mena) === 1 ? n : zaokr(n / delitel(mena)));
     const mnozstvi = cisla.mnozstvi;
-    const cena = cela(cisla.cenaZaKus, menaZNazvuCeny && kodMeny(menaZNazvuCeny) === kodMeny(menaText) ? menaZNazvuCeny : menaText);
+    // „250p“ je v pencích, i když je měna částky GBP.
+    const menaCeny = [jednotkaCisla(h('cenaZaKus'))?.kod, menaZNazvuCeny].find((m) => m && kodMeny(m) === kodMeny(menaText)) ?? menaText;
+    const cena = cela(cisla.cenaZaKus, menaCeny);
     const poplatek = cela(cisla.poplatek, menaPoplatkuText);
     const hodnota = cela(cisla.hodnota, menaHodnotyText);
     let protihodnota = vCeleJednotce.has(r.cislo) ? cisla.protihodnota : cela(cisla.protihodnota, menaText);
@@ -1314,6 +1459,12 @@ export function prevedMapovanim(tabulka, mapovani) {
       if (protihodnota <= 0) { zamitni('Poplatek je stejný nebo větší než částka, ve které má být započítaný.'); continue; }
     }
     if (protihodnota == null && cena != null && mnozstvi != null) protihodnota = Math.abs(mnozstvi) * Math.abs(cena);
+    // Poplatek za vedení účtu a podobně: bez titulu, bez kusů a v běžné měně se nákupů a prodejů netýká.
+    // Poplatek v kryptoměně ale ubírá mince, ten musí dál zůstat mezi nerozpoznanými.
+    if ((typ === 'poplatek' || typ === 'dividenda') && !h('aktivum') && !mnozstvi && [menaText, menaPoplatkuText || menaText].every((mena) => mena && jeFiat(kodMeny(mena)))) {
+      vynech(typ === 'poplatek' ? 'Poplatek v penězích bez akcie nebo kryptoměny. Do daně z prodeje ho nástroj nepočítá.' : 'Dividenda bez názvu titulu. Dividendy řeší kalkulačka Zdaním to?.');
+      continue;
+    }
     const druhText = h('druh');
     const druh = druhText ? prectiDruh(druhText) : pevne.druh;
     if (!druh) {
@@ -1322,9 +1473,11 @@ export function prevedMapovanim(tabulka, mapovani) {
         : 'Chybí druh: doplň, jestli jde o krypto, nebo o cenný papír.');
       continue;
     }
+    const { aktivum, rozpor: jineAktivum } = typ === 'dividenda' ? { aktivum: h('aktivum') } : aktivumZMnozstvi(h('aktivum'), h('mnozstvi'), druh);
+    if (jineAktivum) { zamitni(`U množství je napsané „${jineAktivum.text}“, ale aktivum je „${aktivum}“. Vyber v mapování správný sloupec s množstvím a s aktivem, nebo řádek oprav.`); continue; }
     surove.push({
       radek: r.cislo, typ, datum: cas.datum, cas: cas.cas, druh,
-      aktivum: h('aktivum'), mnozstvi: abs(mnozstvi), protihodnota: abs(protihodnota),
+      aktivum, mnozstvi: abs(mnozstvi), protihodnota: abs(protihodnota),
       mena: dilciMena(menaText)?.kod ?? (menaText || null),
       poplatek: abs(poplatek), menaPoplatku: dilciMena(menaPoplatkuText)?.kod ?? (menaPoplatkuText || null),
       hodnota: abs(hodnota), menaHodnoty: dilciMena(menaHodnotyText)?.kod ?? (menaHodnotyText || (hodnota != null ? 'CZK' : null)),
@@ -1476,7 +1629,7 @@ function prevedIbkr(text) {
   for (const r of radky) {
     const [cast, druhRadku] = r.bunky.map((b) => b.trim());
     if (druhRadku === 'Header') { hlavicky.set(cast, r.bunky.slice(2).map((b) => b.trim())); continue; }
-    const zamitni = (duvod) => nerozpoznane.push({ radek: r.cislo, text: textRadku(r.bunky), duvod });
+    const zamitni = (duvod, navic = {}) => nerozpoznane.push({ radek: r.cislo, text: textRadku(r.bunky), duvod, ...navic });
     const vynech = (duvod) => vynechane.push({ radek: r.cislo, text: textRadku(r.bunky), duvod });
     if (druhRadku !== 'Data') {
       if (cast === 'Trades' || cast === 'Dividends' || cast === 'Corporate Actions') vynech('Součtový řádek výpisu.');
@@ -1512,7 +1665,7 @@ function prevedIbkr(text) {
       if (!cas || castka == null || Number.isNaN(castka) || !symbol) { zamitni('Řádek dividendy se nepodařilo přečíst.'); continue; }
       surove.push({ radek: r.cislo, typ: 'dividenda', datum: cas.datum, cas: cas.cas, druh: 'cenny-papir', platforma: 'Interactive Brokers', aktivum: symbol, mnozstvi: 0, protihodnota: Math.abs(castka), mena: o.Currency, poznamka: o.Description });
     } else if (cast === 'Corporate Actions') {
-      zamitni('Korporátní akce (štěpení akcií, spojení, výměna). Nástroj je nepočítá, počty kusů po ní nemusí sedět.');
+      zamitni(DUVOD_KORPORATNI, { korporatni: true });
     } else if (cast === 'Withholding Tax') {
       vynech('Srážková daň z dividend. Dividendy řeší kalkulačka Zdaním to?.');
     } else if (cast === 'Deposits & Withdrawals') {
@@ -1558,7 +1711,7 @@ export const FORMATY = Object.freeze([
     preved: prevedKraken,
   },
   {
-    id: 'ibkr-activity', nazev: 'Interactive Brokers – Activity Statement (CSV)', platforma: 'Interactive Brokers', overeno: false, vzor: 'ibkr-activity.csv',
+    id: 'ibkr-activity', nazev: 'Interactive Brokers – Activity Statement (CSV)', platforma: 'Interactive Brokers', druh: 'cenny-papir', overeno: false, vzor: 'ibkr-activity.csv',
     popis: 'Výpis „Activity Statement“ v angličtině uložený jako CSV. Čte část Trades (akcie a ETF) a Dividends.',
     dokumentace: [
       { nazev: 'IBKR Guides – Trades (Activity Statement)', url: 'https://www.ibkrguides.com/reportingreference/reportguide/trades_default.htm' },
@@ -1583,13 +1736,14 @@ const RADKU_NA_VYBER = 12;
 
 /**
  * Tabulka pro průvodce. Některé výpisy mají měnu ve sloupci bez názvu hned vedle částky („Celkem“ a vedle něj „CZK“).
- * Takový sloupec by nešel vybrat, proto dostane název podle částky: „Celkem – měna“.
+ * Takový sloupec by nešel vybrat, proto dostane název podle částky: „Celkem – měna“. Měna napsaná v buňce přímo
+ * u čísla („150 600 Kč“) dostane vlastní sloupec „Celkem (měna u čísla)“, viz doplnMenyUCisel.
  */
 function tabulkaPruvodce(text, volby) {
   const t = nactiTabulku(text, volby);
   const jeMena = (i) => { const h = t.radky.map((r) => (r.bunky[i] ?? '').trim()).filter(Boolean); return h.length > 0 && h.every((x) => /^[A-Za-z]{3}$/.test(x) && jeFiat(kodMeny(x))); };
   const hlavicka = t.hlavicka.map((h, i) => (h === '' && t.hlavicka[i - 1] && !t.hlavicka.includes(`${t.hlavicka[i - 1]} – měna`) && jeMena(i) ? `${t.hlavicka[i - 1]} – měna` : h));
-  return { ...t, hlavicka };
+  return doplnMenyUCisel({ ...t, hlavicka });
 }
 
 /**
@@ -1610,7 +1764,7 @@ export function pripravMapovani(text, hlavickaRadek = null) {
   }
   const tabulka = tabulkaPruvodce(text, { oddelovac, hlavicka: index });
   return {
-    stav: 'mapovani', tabulka,
+    stav: 'mapovani', tabulka, pozice: uzavrenePozice(tabulka), // nákup i prodej na jednom řádku: takový soubor načíst nejde
     navrh: { ...navrhniMapovani(tabulka.hlavicka, tabulka.radky), oddelovac, hlavickaRadek: index },
     uvod: prvni.map((r) => ({ radek: r.cislo, text: textRadku(r.bunky.map((b) => b.trim()).filter(Boolean)) })),
   };
@@ -1661,6 +1815,9 @@ export function nactiSoubor(soubor, { format, mapovani, platforma, dnesek = dnes
   }
   const serad = (a, b) => (a.radek ?? 1e12) - (b.radek ?? 1e12);
   nerozpoznane.sort(serad); vynechane.sort(serad);
+  // Když je celý soubor jednoho druhu, patří k němu i řádky, které se nepřečetly (viz proDruh v html.js).
+  const druhSouboru = pouzity.druh ?? (mapovani && !mapovani.sloupce.druh ? mapovani.pevne.druh : null);
+  if (druhSouboru) for (const x of nerozpoznane) x.druh = druhSouboru;
   return {
     stav: 'hotovo', format: { id: pouzity.id, nazev: pouzity.nazev, overeno: pouzity.overeno !== false }, transakce, nerozpoznane, vynechane,
     radku: transakce.reduce((s, t) => s + t.radky.length, 0) + nerozpoznane.length + vynechane.reduce((s, v) => s + (v.pocet ?? 1), 0),

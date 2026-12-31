@@ -50,14 +50,16 @@ export function vyhodnotRok(realizace, rok, rules, { emt = new Set() } = {}) {
   const mimoSoucty = roku.filter((k) => k.prijemKc == null);
   const vstup = roku.filter((k) => k.prijemKc != null);
   const prodeje = vstup.map((k) => {
-    const prijem = zaokrouhli(k.prijemKc);
+    // Kus se tu nezaokrouhluje: šest kusů z prodeje za 100 000 Kč by dalo dohromady 100 000,02 Kč, tedy přes limit.
+    // Zaokrouhlí se až součet za rok.
+    const prijem = k.prijemKc;
     const typ = typProZdanimTo(k, emt);
     // Chybí nákup: datum nákupu neznáme, proto ho časový test osvobodit nesmí (nákup = den prodeje).
     // Chybí nákup nebo jeho cena: náklady neznáme, proto zisk ani ztrátu nepočítáme (rozdíl 0)
     // a kus níže označíme „nelze určit“. Příjem se do ročního úhrnu počítá vždy.
     if (k.problem === 'chybi-nakup') return { typ, nakup: k.prodej, prodej: k.prodej, prijem, naklady: prijem };
     if (k.problem === 'chybi-cena-nakupu') return { typ, nakup: k.nakup, prodej: k.prodej, prijem, naklady: prijem };
-    return { typ, nakup: k.nakup, prodej: k.prodej, prijem, naklady: zaokrouhli(k.nakladyKc + (k.vydajeProdejeKc ?? 0)) };
+    return { typ, nakup: k.nakup, prodej: k.prodej, prijem, naklady: k.nakladyKc + (k.vydajeProdejeKc ?? 0) };
   });
   const vysledek = osvobozeniProdeje(prodeje, rok, rules);
   const neuplne = {

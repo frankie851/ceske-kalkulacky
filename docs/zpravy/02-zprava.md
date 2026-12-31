@@ -28,6 +28,8 @@ Nezávislá kontrola oprav R-52 a R-53 (31. 12. 2026) skončila verdiktem **Pust
 
 Střední nálezy R-60 až R-63 (kurz nebo cena v korunách brané jako cena za kus, dva sloupce s měnou, pence u nepřiřazené ceny, slabé testy) jsou od 31. 12. 2026 opravené, viz „Stav oprav R-60 až R-63“. Přitom se našly a opravily dvě starší tiché chyby: cena i částka v korunách u obchodu s měnou USD a sloupec „Settlement currency“, který průvodce vybral sám. Tuhle opravu zatím nikdo nezávisle nezkontroloval. Otevřené zůstávají nízké R-20, R-46, R-47, R-48, R-51, R-58 a R-64 a příčina R-59.
 
+Závěrečná kontrola před zveřejněním (kolo 6, 31. 12. 2026) skončila verdiktem **Nepouštět**: dva kritické nálezy (nákup i prodej na jednom řádku, mince napsaná u čísla), dva vysoké (měna v buňce, štěpení akcií) a střední a nízké. R-65 až R-71 jsou od téhož dne opravené, viz „Stav oprav R-65 až R-71“. Tuhle opravu zatím nikdo nezávisle nezkontroloval. Otevřený zůstává střední R-59 a nízké R-20, R-46, R-47, R-48, R-51, R-58, R-64 a R-72.
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.

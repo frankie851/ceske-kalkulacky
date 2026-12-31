@@ -2,7 +2,7 @@
 // Co burza hlásí, je v rules.json; stav zákona v src/_data/zmeny2027.json; daňová pravidla
 // (limit, časový test, sazba) počítá kalkulačka Zdaním to? přes src/js/vypisy/dan.js.
 import { kc, cislo, procenta } from '../../js/format.js';
-import { esc, mnozstvi, tabulka, stitek, pocet, tvar, vetaCeka, listaCeka, varovaniCeka } from '../../js/vypisy/html.js';
+import { esc, mnozstvi, tabulka, stitek, pocet, tvar, vetaCeka, listaCeka, varovaniCeka, chybiVeVysledku, proDruh } from '../../js/vypisy/html.js';
 import { vyhodnotRok } from '../../js/vypisy/dan.js';
 import { souhrnDac8, hlaseneRoky, dopady, KATEGORIE } from './dac8.js';
 
@@ -88,13 +88,14 @@ export function hlavaZrcadla(ctx, rok) {
   const { hlasene } = rokyZrcadla(ctx);
   const r = hlasene.find((x) => x.rok === rok);
   const navrh = ctx.stavZakona.stav === 'navrh' ? ' Podle návrhu zákona, který zatím neplatí.' : '';
-  const ceka = vetaCeka(ctx.v) ? `${vetaCeka(ctx.v)} ` : '';
+  const v = proDruh(ctx.v, 'kryptoaktivum');
+  const ceka = vetaCeka(v) ? `${vetaCeka(v)} ` : '';
   if (!r) {
     return {
       nadpis: `Za rok ${ctx.stavZakona.prvniObdobi} a pozdější tu nic k hlášení není`, cislo: '–',
       popis: 'Nahraj výpis z burzy za hlášený rok.',
       vysvetleni: `${ceka}Burzy mají poprvé hlásit za rok ${ctx.stavZakona.prvniObdobi}.${navrh}`,
-      lista: { cislo: '–', popis: ctx.ukazka ? 'Ukázka: úřad uvidí' : `${listaCeka(ctx.v)}úřad uvidí` },
+      lista: { cislo: '–', popis: ctx.ukazka ? 'Ukázka: úřad uvidí' : `${listaCeka(v)}úřad uvidí` },
     };
   }
   const { prodejFiat: p, prodejSmena: s } = r.soucet;
@@ -106,13 +107,17 @@ export function hlavaZrcadla(ctx, rok) {
     popis: `prodeje a směny krypta, které úřad uvidí${bezHodnotyText(vse)}`,
     vysvetleni: `${ceka}Úřad dostane roční součty za každé kryptoaktivum, ne jednotlivé obchody. Nákupní ceny ani zisk v nich nejsou.${navrh}`,
     // Slovo „ukázka“ je v liště první a popis krátký, aby ho úzký displej neuřízl. Rok je v kartě výsledku.
-    lista: { cislo: celkem, popis: ctx.ukazka ? 'Ukázka: úřad uvidí' : `${listaCeka(ctx.v)}úřad uvidí za rok ${rok}` },
+    lista: { cislo: celkem, popis: ctx.ukazka ? 'Ukázka: úřad uvidí' : `${listaCeka(v)}úřad uvidí za rok ${rok}` },
   };
 }
 
 /** Výstup B – „Co z toho plyne pro mě“. */
 export function vystupB(ctx, rok) {
-  const { v, dane, pravidla, zdanimTo } = ctx;
+  const { dane, pravidla, zdanimTo } = ctx;
+  const v = proDruh(ctx.v, 'kryptoaktivum');
+  // Nenačtený soubor nebo nepřečtený řádek může být další prodej: „vejdeš se“ pak tvrdit nejde.
+  const chybi = chybiVeVysledku(v);
+  const proc = chybi?.soubory ? 'Některé soubory ale ještě nejsou načtené' : 'Některé řádky ale nástroj nepřečetl';
   const { hlasene } = rokyZrcadla(ctx);
   const r = hlasene.find((x) => x.rok === rok);
   if (!r) return `${varovaniCeka(v)}<p class="muted vy-prazdne">Až tu budou obchody za hlášený rok, uvidíš, co z nich plyne pro daně.</p>`;
@@ -127,13 +132,21 @@ export function vystupB(ctx, rok) {
   const pridej = (ton, nadpis, text, zaklad) => zavery.push(`<li class="dz-zaver dz-zaver-${ton}"><h3>${nadpis}</h3><p>${text}</p><p class="dz-zaklad"><strong>Na čem to stojí:</strong> ${zaklad}</p></li>`);
 
   const prodano = d.prodejuPocet + d.smenPocet;
-  if (!prodano) {
+  if (!prodano && chybi) {
+    pridej('pozor', `Podle ${chybi.zeCeho} jsi v roce ${rok} krypto neprodával(a)`,
+      `Z nákupů a převodů daň nevzniká. ${proc} a může mezi nimi být prodej nebo směna. Dokonči to v kroku ${chybi.soubory ? 1 : 2}.`,
+      `Daní se příjem z prodeje, nákup ani převod mezi vlastními účty příjmem není.${zdroj(pr.casovyTest.zdroj)}`);
+  } else if (!prodano) {
     pridej('ok', `V roce ${rok} jsi krypto neprodával(a)`,
       'V nahraných datech není za tento rok žádný prodej ani směna. Z nákupů a převodů daň nevzniká.',
       `Daní se příjem z prodeje, nákup ani převod mezi vlastními účty příjmem není.${zdroj(pr.casovyTest.zdroj)}`);
   } else if (d.limit?.splneno && d.limitNejisty) {
     pridej('pozor', `Zatím nejde určit, jestli se vejdeš do ročního limitu ${kc(d.limit.limit)}`,
       `Známé příjmy z prodejů a směn krypta za rok ${rok} jsou ${kc(d.limit.uhrn)}. ${pocet(d.limitNejisty, 'obchod ale nemá', 'obchody ale nemají', 'obchodů ale nemá')} ve výpisu hodnotu, takže skutečný součet je vyšší. Když se do limitu vejde, je osvobozené všechno. Když ne, jsou osvobozené jen kusy držené déle než ${pr.casovyTest.let} roky. Doplň hodnotu v kroku 2.`,
+      `${stitek(ht.stav)} Limit se počítá z příjmů, ne ze zisku, a sčítají se všechny burzy.${zdroj(ht.zdroj)}`);
+  } else if (d.limit?.splneno && chybi) {
+    pridej('pozor', `Zatím nejde určit, jestli se vejdeš do ročního limitu ${kc(d.limit.limit)}`,
+      `Podle ${chybi.zeCeho} jsou příjmy z prodejů a směn krypta za rok ${rok} ${kc(d.limit.uhrn)}. ${proc} a může mezi nimi být další prodej. Když se do limitu vejde i s nimi, je osvobozené všechno. Když ne, jsou osvobozené jen kusy držené déle než ${pr.casovyTest.let} roky. Dokonči to v kroku ${chybi.soubory ? 1 : 2}.`,
       `${stitek(ht.stav)} Limit se počítá z příjmů, ne ze zisku, a sčítají se všechny burzy.${zdroj(ht.zdroj)}`);
   } else if (d.limit?.splneno) {
     pridej('ok', `Vejdeš se do ročního limitu ${kc(d.limit.limit)}`,
@@ -142,9 +155,9 @@ export function vystupB(ctx, rok) {
   } else if (d.limit) {
     const cas = vyh.kusy.filter((k) => k.zaver === 'osvobozeno-cas').reduce((a, k) => a + k.prijemKc, 0);
     const zdan = vyh.kusy.filter((k) => k.zaver === 'zdanitelne' || k.zaver === 'castecne').reduce((a, k) => a + k.prijemKc, 0);
-    const neurcite = d.neuplne?.danNeurcena;
+    const neurcite = d.neuplne?.danNeurcena || chybi;
     pridej('dan', `Jsi nad ročním limitem ${kc(d.limit.limit)}`,
-      `Příjmy z prodejů a směn krypta za rok ${rok} jsou ${kc(d.limit.uhrn)}. Osvobozené jsou jen prodeje kusů držených déle než ${pr.casovyTest.let} roky: ${kc(cas)}. Zdanitelné prodeje dělají ${kc(zdan)}, zisk z nich ${kc(d.zdanitelnyRozdil)} a orientační daň ${neurcite ? 'zatím ' : ''}<strong>${kc(d.orientacniDan)}</strong> (sazba ${pct(dane.dane.sazba.hodnota)}). ${neurcite ? 'Může vyjít víc i míň, protože ve výpisu něco chybí. ' : ''}${odkaz}`,
+      `Příjmy z prodejů a směn krypta za rok ${rok} jsou ${kc(d.limit.uhrn)}. Osvobozené jsou jen prodeje kusů držených déle než ${pr.casovyTest.let} roky: ${kc(cas)}. Zdanitelné prodeje dělají ${kc(zdan)}, zisk z nich ${kc(d.zdanitelnyRozdil)} a orientační daň ${neurcite ? 'zatím ' : ''}<strong>${kc(d.orientacniDan)}</strong> (sazba ${pct(dane.dane.sazba.hodnota)}). ${neurcite ? `Může vyjít víc i míň, protože ${d.neuplne?.danNeurcena ? 've výpisu něco chybí' : 'něco není načtené'}. ` : ''}${odkaz}`,
       `${stitek(pr.casovyTest.stav)} Časový test se posuzuje u každého nákupu zvlášť. Nákupy k prodejům přiřazujeme způsobem „${esc(pr.prirazeni.metody[v.nastaveni.metoda].nazev.toLowerCase())}“.${zdroj(pr.casovyTest.zdroj)}`);
   }
   if (vyh.kusy.some((k) => k.zaver.startsWith('osvobozeno') || k.zaver === 'castecne')) {
