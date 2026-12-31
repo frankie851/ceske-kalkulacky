@@ -1881,3 +1881,126 @@ Otázky podložené čísly ze souboru (cena a částka nesedí, dvě měny u ř
 - Nálezů R-65 až R-72 jsem se nedotkl, opravovala je jiná session. Verdikt kola 6 může změnit jen další nezávislá kontrola.
 
 **Na co se zaměřit při kontrole:** jestli existuje výpis s cizí měnou v obecném sloupci, který projde bez potvrzení; jestli text otázky nenavádí špatně; jestli pomocná funkce v testech neschovala něco, co starší testy měly hlídat.
+
+## Kolo 7 (krátká kontrola oprav po kole 6) – 2026-12-31
+Kontroloval: Claude v nové session, která na nástroji ani opravách nepracovala, effort high (přesný název modelu je v chatu) · Větev: `claude/wonderful-faraday-a3ye68` · Commit: `66ea541`
+
+### Verdikt
+**Nepouštět**
+
+Opravy R-65 až R-71 i pravidlo „otázka vždy“ na svých vstupech drží, všechny testy procházejí a tichých chyb je výrazně méně než před opravami. Našel jsem ale jednu starší chybu, kterou žádné kolo nezkoušelo: **když je měna poplatku napsaná v názvu sloupce** („Poplatek (CZK)“, u novějšího exportu Degira „… poplatky třetích stran CZK“), nástroj ji nečte, počítá koruny jako dolary a **bez upozornění ukáže nižší daň** (R-73). Tahle chyba nevznikla opravami a rozdíl bývá ve stovkách až tisících korun, ne v celé dani; podle pravidel závažnosti je to přesto kritický nález.
+
+### Ověření oprav
+Vše v sestaveném webu na šířce 375 px, nikde nic nepřetékalo a v konzoli nebyla chyba. Očekávané daně jsem spočítal sám.
+
+| ID | Drží oprava? | Jak ověřeno |
+|---|---|---|
+| R-65 | Na vstupu z kola 6 ano, **obecně jen zčásti** | Vstup i česká obměna: soubor se nenačte a stránka řekne proč. Anglické obměny (Entry/Exit, Opening/Closing, Bought/Sold, Acquisition/Disposal) taky. Jiná slova ale projdou, viz R-65 (zbytek). |
+| R-66 | Na vstupu a obměnách ano, **u sloupce s mincí pod jiným názvem ne** | 18 851 Kč i s českými hlavičkami, mezerou, tisícovými čárkami a osmi desetinnými místy. Mince „2Z“, „0G“ a „M“ se nepřečtou a ohlásí se. Viz R-66 (zbytek). |
+| R-67 | Ano | Vstup A 36 919 Kč, vstup B 2 925 Kč, obě otázky vedou k výsledku a netočí se dokola. Obměny s „Kč“, „US$“, „EUR“, „euro“ a poplatkem v korunách: správná částka, nebo otázka. |
+| R-68 | Ano | „Stock split“, „Stock split open“, české a korporátní názvy: varování je u rozhodnutí i u výsledku. |
+| R-69 | Na vstupu z kola 6 ano, **s dvěma výhradami** | „Zatím nejde určit“ místo „Vejdeš se“. Krok 3 ale dál píše daň 0 Kč bez výhrady (R-69, zbytek) a upozornění se nově objevuje i u běžných výpisů (R-74). |
+| R-70 | Ano | Vstup z kola 6 a 1 500 náhodných souborů se součtem přesně 100 000 Kč nebo o haléř víc: 0 chyb (před opravou 408). |
+| R-71 | Ano | Rada říká, kdy zvolit „Ano, je“. |
+| R-59 (pravidlo „otázka vždy“) | **Ano v popsané podobě** | Ceny „Market price“ a další dřív neviditelné: průvodce se zeptá. Zbývá okrajová podoba, viz R-59 (zbytek). |
+
+**Místo, kde se obě opravy potkaly:** když je měna napsaná u všech částek, průvodce se zbytečně neptá; když si sloupec a značka u čísla odporují, zeptá se a obě odpovědi vedou dál. Zacyklenou radu jsem nenašel.
+
+**Testy:** `npm ci`, `npm test` 1237 z 1237, `npm run build` 34 souborů, testy v prohlížeči 268 z 268, kontrola webu s vypsanými stránkami 32 stránek bez chyby (spuštěno v kopii mimo repozitář).
+
+**Změněná očekávání ve starších testech:** oprávněná, počítané daně se nezměnily. Bez pomocníka `potvrdOtazkuVzdy` neprojde 29 testů, přesně jak popis uvádí; pomocník potvrzuje jen obecnou otázku, nikdy tu podloženou čísly, a nenašel jsem, že by zakryl špatnou měnu. Z ukázky zmizel schválně nečitelný řádek „futures“, test ho zkouší jinde. Testy nehlídají R-73, R-74 ani R-65 (zbytek).
+
+**Zbytečné otázky a zamykání:** 23 vymyšlených výpisů po vzoru XTB, Trading 212, Revolutu, Degira, Fio, Interactive Brokers, Binance, Coinbase, Krakenu, Bitstampu, Anycoinu a českých brokerů na `1ddd81b` a `66ea541`. Nově se nezamkl žádný. Jedna otázka navíc přibyla u 2 (výpis po vzoru Fio a vlastní tabulka v dolarech), otázce se dá rozumět. Revolut krypto, Binance a Bitstamp se nově čtou lépe. Kraken Trades, Anycoin, Degiro, IBKR Flex a Revolut účet vyžadují ruční zásah nebo nejdou načíst stejně jako dřív. Falešné zamčení viz R-78.
+
+**Vlastní náhodná zkouška:** 20 000 souborů se známou pravdou (jeden řádek na obchod, dvojice řádků, pohyby na účtu, součtové řádky, prázdné částky, víc měn, ceny s jednotkou, poplatek v minci). Špatná daň bez upozornění: před opravami 282 souborů (1,4 %), teď **89 (0,45 %)**. Žádný soubor se opravami nově nepokazil. Zbytek tvoří hlavně R-66 (zbytek) a R-75.
+
+**Soukromí:** nové části kódu nic neodesílají; testy soukromí v prohlížeči prošly.
+
+### Nálezy
+Počty: **1 kritický, 1 vysoký, 6 středních, 10 nízkých.** Vstupy ke kritickému a vysokému nálezu jsou pod tabulkou.
+
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-73 (nový, chyba starší než opravy) | **Kritická** | průvodce, měna poplatku | **Měna v názvu sloupce s poplatkem se nečte.** Poplatek v korunách se vezme v měně obchodu. Žádná otázka ani poznámka. Zkoušel jsem „Poplatek (CZK)“, „Poplatek v CZK“, „Fee (CZK)“, „Fee CZK“, „Commission (CZK)“ a další. Novější export Degira má měnu účtu v názvu sloupce (ověřeno na veřejných ukázkách pro EUR a CHF; pro korunový účet to odvozuji). Pravděpodobnost: **střední**. Chyba roste s výší poplatků: u Degira řádově 150 Kč daně na jeden poplatek 50 Kč, u poplatku 500 Kč kolem 1 500 Kč. **Zdržet zveřejnění.** | Vstup 1: daň **17 540 Kč** místo **20 756 Kč**. Vstup 2 (Degiro): **20 883 Kč** místo **21 543 Kč**. | Když má sloupec s poplatkem v názvu kód měny a sloupec s měnou poplatku chybí, použít ho (stejně jako u ceny). |
+| R-65 (zbytek) | **Vysoká** | rozpoznání uzavřených pozic | **Nákup a prodej na jednom řádku pod jinými názvy projde a prodeje zmizí.** „Datum koupě / Cena koupě / Datum prodeje / Cena prodeje“, „Koupeno dne / Prodáno dne“, „Start date / End date“, a výpis z MetaTraderu 5 se dvěma sloupci „Time“ a „Price“. Stránka píše „nenašli žádný prodej“ a „Všechny řádky se podařilo přečíst“. Pravděpodobnost: **malá** (hlavně vlastní tabulka; kromě MetaTraderu musí člověk sloupce vybrat sám a věta o jednom řádku na obchod je jen ve sbalené nápovědě). **Opravit před zveřejněním**, jde o doplnění názvů. | Vstup 3: daň z prodejů **0 Kč** místo **18 000 Kč**. | Doplnit „koupě, koupeno, kupní, start, end“ a hlídat dva stejně pojmenované sloupce s časem a cenou. |
+| R-74 (nový, následek R-69) | Střední | výsledek u běžného výpisu od brokera | **Vklad, výběr nebo úrok bez zkratky akcie dá „nerozpoznaný řádek“, a ten teď zpochybní celý výsledek.** U výpisu po vzoru Trading 212, Revolutu, XTB nebo Fio s vkladem stránka píše „Podle přečtených řádků… nejvýš“ a v simulaci má u částek „zatím“. Čísla jsou správná. Člověk se toho zbaví, jen když u „Deposit“ sám zvolí „Přeskočit“. Pravděpodobnost: **vysoká** u zákazníků brokerů. Zveřejnění to nutně nezdržuje, ale je to drobná oprava a doporučuji ji udělat zároveň. | Vstup 4 (Trading 212): „Výsledek je bez 1 řádku, kterému nástroj nerozumí“. | Vklad, výběr a úrok v běžných penězích bez názvu titulu zařadit mezi vynechané, jako poplatek za účet. |
+| R-66 (zbytek, chyba starší než opravy) | Střední | sloupec s mincí poplatku | Když se sloupec s mincí jmenuje „Commission Asset“, „Mince poplatku“, „Poplatek mince“, „FeeCoin“, „feeCcy“ nebo „Coin“, nepozná se a 20 000 SHIB se vezme jako 20 000 eur. Tiché. Pravděpodobnost: **velmi malá** (známé exporty Binance píšou „Fee Coin“ nebo minci rovnou u čísla, to obojí funguje). Může počkat. | Řádky z R-66, mince v samostatném sloupci „Commission Asset“: daň **0 Kč** místo **18 851 Kč**. | Doplnit názvy; u sloupce se zkratkami mincí vedle poplatku se zeptat. |
+| R-75 (nový, chyba starší než opravy) | Střední | rozpoznání sloupce s částkou | Sloupec s částkou „Amount“, „Total amount“, „Net amount“ nebo „Objem“ se někdy nevybere. Nástroj pak násobí množství × cenu a výsledku dá měnu ze sloupce „Currency“, i když v něm sloupec s částkou říká něco úplně jiného. Tiché. Pravděpodobnost: **velmi malá** (musí chybět jakýkoli údaj o měně ceny). Může počkat. | `Date,Type,Symbol,Quantity,Price,Amount,Currency` / `2025-01-06,Buy,MSFT,100,200,482740,CZK` / `2026-03-02,Sell,MSFT,100,300,622110,CZK`: daň **0 Kč** místo **20 906 Kč**. | Když nepřiřazený číselný sloupec neodpovídá množství × cena, zeptat se, co je částka. |
+| R-76 (nový, stav starší než opravy) | Střední | XTB, rada u zamčeného souboru | Přehled uzavřených pozic se správně zamkne a rada posílá pro seznam obchodů. Výpis hotovostních operací XTB má ale počet kusů schovaný v komentáři; nástroj bez otázky vezme částku jako počet kusů (62 211 kusů). Výsledek pak hlásí „zatím nejde určit“, takže to tiché není, ale zbývá jen přepis do šablony. Rozložení jsem složil ze znalosti, ne ze skutečného souboru. Pravděpodobnost: **vysoká** u klientů XTB. Může počkat, pokud se to u XTB řekne rovnou. | `ID;Type;Time;Comment;Symbol;Amount` s řádky „OPEN BUY 10 @ 200.00“: odemčeno, prodej 62 211 kusů bez hodnoty. | Do rady u zamčeného souboru napsat, že u XTB je potřeba šablona; částku nebrat jako počet kusů bez otázky. |
+| R-69 (zbytek) | Střední | krok 3 „Zvol, jak počítat“ | S nepřečteným řádkem nebo nenačteným souborem dál píše „orientační daň z prodejů za rok 2026 vyjde stejně: 0 Kč“ bez výhrady. Hlavní výsledek výhradu má. Pravděpodobnost: **střední**. Může počkat. | Vstup z kola 6 (datum `2.III.2026`): v kroku 3 „0 Kč“, správně 82 500 Kč. | U částky v kroku 3 psát „(neúplné)“ i při chybějícím řádku nebo souboru. |
+| R-64 (trvá) | Nízká | pence | Po „Ano, je“ vyjde u drobných řádků o pár desítek korun víc. V tomto kole neověřováno. | Viz kolo 6. | Viz dřívější návrh. |
+| R-59 (zbytek) | Nízká | pravidlo „otázka vždy“ | U sloupce „Value currency“, „Amount currency“, „Proceeds currency“, „Subtotal currency“ se průvodce nezeptá, i když bere částku z jiného sloupce („Total“). Velmi neobvyklé. Může počkat. | `…,Total,Value currency` s částkami v korunách a „USD“: daň 187 320 Kč bez otázky. | Výjimku dát jen sloupci pojmenovanému podle vybrané částky. |
+| R-77 (nový, následek R-69) | Nízká | Kraken s akciemi | Nepřečtený řádek z výpisu Krakenu zpochybní i výsledek o akciích. Může počkat. | Řádek „margin“ z Krakenu + akcie: „Podle přečtených řádků“. | Krakenu nastavit druh „krypto“. |
+| R-78 (nový, následek R-65) | Nízká | falešné zamčení | Výpis se sloupci „Kurz nákup“ a „Kurz prodej“ (kurzy měn) se zamkne jako uzavřené pozice. Může počkat. | `…;Částka;Kurz nákup;Kurz prodej;Měna`: nenačte se. | Slovo „kurz“ brát jako cenu jen s dalším znakem pozice. |
+| R-20 (trvá) | Nízká | obě stránky na mobilu | Stránky jsou velmi dlouhé. | 19 082 a 22 374 bodů. | Rozdělit do kroků. |
+| R-46 (trvá) | Nízká | spodní lišta | Popisek se uřízne. | „Bez 1 souboru: do dalšího osvobození“: potřebuje 227 bodů, má 169. | Zkrátit. |
+| R-47 (trvá) | Nízká | „Celkem měny“ | Předvybere „Měna ceny“, pak se zeptá. | Tlačítko zamčené. | Rozpoznat tvar „měny“. |
+| R-48 (trvá) | Nízká | „Unstake“ | Navrhne se jako odměna. | Ověřeno spuštěním. | Nic nenavrhovat. |
+| R-51 (trvá) | Nízká | „Cancel After“ | Zbytečná otázka. | Ověřeno spuštěním. | Vyjmout „after“. |
+| R-58 (trvá) | Nízká | „Buy - NETFLIX“, „OPEN BUY“ | Zbytečná otázka na typ. | Ověřeno spuštěním. | Hledat jen záporná slova. |
+| R-72 (trvá) | Nízká | poplatek s počtem kusů | Poplatek u akcií odečte kusy. Velmi neobvyklé. | Daň **19 500 Kč** místo **0 Kč**. | U cenných papírů kusy neodečítat. |
+
+#### Vstupy k zopakování
+Data jsou vymyšlená. Ulož jako `.csv`, nahraj do Hlídače časového testu, druh „cenné papíry“.
+
+**Vstup 1 (R-73).** Jen potvrdit otázku na měnu. Daň je v kroku 3.
+
+```
+Datum;Typ;Symbol;Počet;Cena;Měna;Poplatek (CZK)
+6.1.2025;Nákup;AAPL;100;200;USD;500
+2.3.2026;Prodej;AAPL;100;300;USD;500
+```
+
+**Vstup 2 (R-73, Degiro).** Typ transakce „Není, podle znaménka množství“.
+
+```
+Datum,Čas,Produkt,ISIN,Referenční burza,Venue,Počet,Cena,,Hodnota v domácí měně,,Hodnota CZK,Směnný kurz,Poplatek AutoFX,Transakční a/nebo poplatky třetích stran CZK,Celkem CZK,ID objednávky,
+13-01-2025,15:00,APPLE INC,US0378331005,NDQ,XNAS,100,200.00,USD,-20000.00,USD,-482740.00,0.0414,0.00,-100.00,-482840.00,,a1
+16-03-2026,15:00,APPLE INC,US0378331005,NDQ,XNAS,-100,300.00,USD,30000.00,USD,622110.00,0.0482,0.00,-100.00,622010.00,,a2
+```
+
+**Vstup 3 (R-65).** V průvodci: Datum „Datum koupě“, Aktivum „Titul“, Cena za kus „Cena koupě“.
+
+```
+Titul;Typ;Počet;Datum koupě;Cena koupě;Datum prodeje;Cena prodeje;Měna
+CEZ;Nákup;100;6.1.2025;900;2.3.2026;1500;CZK
+KB;Nákup;100;6.1.2025;900;2.3.2026;1500;CZK
+```
+
+**Vstup 4 (R-74).** Poplatek „už je započítaný“.
+
+```
+Action,Time,ISIN,Ticker,Name,No. of shares,Price / share,Currency (Price / share),Exchange rate,Result,Currency (Result),Total,Currency (Total),Withholding tax,Currency (Withholding tax),Currency conversion fee,Currency (Currency conversion fee)
+Deposit,2025-01-03 10:00:00,,,,,,,,,,100000,CZK,,,,
+Market buy,2025-01-06 15:00:00,US0378331005,AAPL,"Apple",10,200,USD,0.0414,,,48346,CZK,,,72,CZK
+Market sell,2026-03-02 15:00:00,US0378331005,AAPL,"Apple",10,300,USD,0.0482,13937,CZK,62118,CZK,,,93,CZK
+```
+
+### Kontrolní příklady
+
+| Vstup | Můj výpočet | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| R-66 (SHIB) a obměny s českými hlavičkami, mezerou, tisíci | 18 851 Kč | 18 851 Kč | ano |
+| R-67 A (eura a dolary u čísel) a tři obměny | 36 919 Kč | 36 919 Kč | ano |
+| R-67 B („150 600 Kč“ vedle sloupce s eury) | 2 925 Kč | 2 925 Kč | ano |
+| 100 akcií za 200 a 300 USD, poplatek „100 Kč“ v buňce | 20 876 Kč | 20 876 Kč | ano |
+| 1 500 náhodných souborů kolem limitu 100 000 Kč | správná strana limitu | ve všech | ano |
+| Vstup 1 (R-73) | (622 110 − 482 740 − 1 000) × 15 % = 20 756 Kč | 17 540 Kč | **ne** |
+| Vstup 2 (R-73) | (638 520 − 494 700 − 200) × 15 % = 21 543 Kč | 20 883 Kč | **ne** |
+| Vstup 3 (R-65) | (300 000 − 180 000) × 15 % = 18 000 Kč | 0 Kč, „žádný prodej“ | **ne** |
+| „Commission Asset“ (R-66) | 18 851 Kč | 0 Kč | **ne** |
+| „Amount“ v korunách, ceny v dolarech (R-75) | 20 906 Kč | 0 Kč | **ne** |
+| Poplatek s počtem kusů (R-72) | 0 Kč | 19 500 Kč | **ne** |
+
+### Co se nepodařilo zkontrolovat
+- Žádný skutečný výpis. Všechna rozložení jsem složil z veřejných popisů a znalosti.
+- Přesné názvy sloupců novějšího exportu Degira pro korunový účet (R-73). Ve veřejných ukázkách jsem je našel pro EUR a CHF, korunovou podobu a to, že český účet je v CZK, odvozuji.
+- R-64 (pence) a právní stav: v tomto kole neověřováno, pravidla se v kontrolovaných změnách neměnila.
+- Rychlost stránek, jiné prohlížeče než Chromium, běh automatu na kurzy na GitHubu.
+
+### Co má David vyzkoušet sám
+1. Dokud není opravená R-73, u výpisu s poplatky v jiné měně než obchod zkontrolovat nákupní cenu v tabulce držených nákupů proti výpisu.
+2. Po opravě nahrát vlastní výpis a porovnat „Letos prodáno za“, počet prodejů a poplatky s tím, co ukazuje broker nebo burza.
+3. Máš-li Degiro, podívej se, jak se ve tvém exportu jmenují sloupce s poplatky a částkou.
+
+O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
