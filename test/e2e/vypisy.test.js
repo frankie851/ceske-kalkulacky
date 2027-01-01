@@ -1188,6 +1188,75 @@ test('průvodce, náhled i seznam toho, co chybí, jsou přístupné ve světlé
   }
 });
 
+const DEGIRO_KONVERZE = (celkem) => `Datum,Čas,Produkt,ISIN,Referenční burza,Venue,Počet,Cena,,Hodnota v domácí měně,,Hodnota CZK,Směnný kurz,Poplatek AutoFX,Transakční a/nebo poplatky třetích stran CZK,Celkem CZK,ID objednávky,
+13-01-2025,15:00,APPLE INC,US0378331005,NDQ,XNAS,100,200.00,USD,-20000.00,USD,-482740.00,0.0414,-1206.85,-100.00,${celkem[0]},,a1
+16-03-2026,15:00,APPLE INC,US0378331005,NDQ,XNAS,-100,300.00,USD,30000.00,USD,622110.00,0.0482,-1555.28,-100.00,${celkem[1]},,a2
+`;
+const a11y = async (page) => (await new AxePuppeteer(page).include('[data-map="0"]').analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].target}`);
+
+test('R-79: Degiro s poplatkem za směnu měny: poplatky jsou v korunách a sečtené, daň 21 129 Kč', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('degiro-autofx.csv', DEGIRO_KONVERZE(['-484046.85', '620454.72'])));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  await zmen(page, '[data-map-sloupec="typ"]', ' znamenko-mnozstvi');
+  assert.equal(await zamcene(page), false);
+  assert.equal(await page.$eval('[data-map-volba="sectiPoplatky"]', (e) => e.value), 'ano');
+  const nahled = await text(page, '.vy-precteno');
+  assert.match(nahled, /Poplatky: celkem 2 962,13 CZK/);
+  assert.match(await text(page, '[data-map="0"]'), /liší přesně o všechny poplatky, takže patří sečíst/);
+  assert.deepEqual([await a11y(page), await pretek(page)], [[], 0]);
+  await pouzijMapovani(page);
+  assert.match(await text(page, 'main'), /21 129 Kč/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-79 a R-87: když to soubor nedokládá, průvodce se na sečtení a měnu poplatků zeptá a odpovědi platí', async () => {
+  for (const rezim of ['light', 'dark']) {
+    const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+    await page.evaluate((r) => { document.documentElement.dataset.theme = r; }, rezim);
+    await nahraj(page, soubor(`dva-poplatky-${rezim}.csv`, 'Date,Type,Symbol,Quantity,Price,Currency,Fee (CZK),Exchange fee\n2025-01-13,Buy,AAPL,100,200,USD,100,5\n2026-03-16,Sell,AAPL,100,300,USD,100,5\n'));
+    await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+    await potvrdMenu(page);
+    assert.equal(await zamcene(page), true);
+    assert.match(await text(page, '[data-map="0"]'), /Poplatky jsou i ve sloupci „Exchange fee“\. Máme je sečíst\?/);
+    await zmen(page, '[data-map-volba="sectiPoplatky"]', 'ano');
+    assert.equal(await zamcene(page), true);
+    assert.match(await text(page, '[data-map="0"]'), /V jaké měně je poplatek ve sloupci „Exchange fee“\?/);
+    assert.deepEqual([await a11y(page), await pretek(page)], [[], 0], rezim);
+    await zmen(page, '[data-map-volba="menaDalsich"]', 'obchod');
+    assert.equal(await zamcene(page), false);
+    assert.match(await text(page, '.vy-precteno'), /poplatky 100 CZK a 5 USD/);
+    await zmen(page, '[data-map-volba="sectiPoplatky"]', 'ne');
+    assert.match(await text(page, '.vy-precteno'), /Poplatky: celkem 200 CZK/);
+    await zmen(page, '[data-map-volba="sectiPoplatky"]', 'ano');
+    assert.deepEqual([await a11y(page), await pretek(page)], [[], 0], rezim);
+    await pouzijMapovani(page);
+    // 638 520 − 100 − 106,42 − (494 700 + 100 + 123,68) = 143 389,90; × 15 % = 21 508,49
+    assert.match(await text(page, 'main'), /21 508 Kč/);
+    assert.deepEqual(chyby, []);
+    await page.close();
+  }
+});
+
+test('R-79: měna poplatku, který ji v souboru nemá, jde zodpovědět klepnutím', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('poplatek-bez-meny.csv', 'Date,Type,Symbol,Quantity,Price,Currency,Fee,Hodnota CZK\n2025-01-13,Buy,AAPL,100,200,USD,500,494700\n2026-03-16,Sell,AAPL,100,300,USD,500,638520\n'));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  await potvrdMenu(page);
+  assert.equal(await zamcene(page), true);
+  await zmen(page, '[data-map-mena-poplatku]', 'jinak');
+  assert.match(await text(page, '.vy-precteno'), /Poplatky: celkem 1 000 USD/);
+  await zmen(page, '[data-map-mena-poplatku]', 'sloupec');
+  assert.match(await text(page, '.vy-precteno'), /Poplatky: celkem 1 000 CZK/);
+  assert.deepEqual([await a11y(page), await pretek(page)], [[], 0]);
+  await pouzijMapovani(page);
+  // 638 520 − 500 − (494 700 + 500) = 142 820; × 15 % = 21 423
+  assert.match(await text(page, 'main'), /21 423 Kč/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
 /* ---------- Mobil ---------- */
 
 test('375 px: stránky nepřetékají ani s nahranými daty, průvodcem mapováním a tabulkami', async () => {

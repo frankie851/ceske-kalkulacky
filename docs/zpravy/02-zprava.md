@@ -34,6 +34,8 @@ Pravidlo „otázka vždy“ (31. 12. 2026, Davidovo rozhodnutí): když se měn
 
 Kolo 7 (31. 12. 2026) skončilo znovu verdiktem **Nepouštět**: jeden kritický nález (měna napsaná v názvu sloupce s poplatkem), jeden vysoký (další názvy u nákupu a prodeje na jednom řádku) a střední a nízké. R-73 až R-78, zbytky R-59, R-65, R-66 a R-69 a nízké R-46, R-47, R-48, R-51, R-58 a R-72 jsou od téhož dne opravené. Průvodce navíc před potvrzením ukazuje náhled, jak soubor přečetl. Viz „Stav oprav po kole 7 a náhled přečtených obchodů“. Tuhle opravu zatím nikdo nezávisle nezkontroloval. Otevřené zůstávají nízké R-20 (dlouhé stránky) a R-64 (pence).
 
+Kolo 8 (31. 12. 2026) skončilo verdiktem **Nepouštět** kvůli jednomu starému kritickému nálezu: Degiro s poplatkem za směnu měny (AutoFX) dávalo místo 21 129 Kč jen 12 130 Kč. R-79, střední R-75 (zbytek), R-80, R-81, R-82 a R-87 a nízký R-83 jsou od 1. 1. 2027 opravené, R-86 zčásti. Průvodce nově sčítá poplatky z víc sloupců a na jejich měnu se ptá, když ji neumí doložit. Viz „Stav oprav po kole 8“. Tuhle opravu zatím nikdo nezávisle nezkontroloval. Otevřené zůstávají nízké R-20, R-64, R-84, R-85, R-88 a zbytky R-46, R-65, R-66 a R-86.
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.

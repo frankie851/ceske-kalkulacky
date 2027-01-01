@@ -291,11 +291,11 @@ test('R-38: „Currency conversion fee“ je poplatek a průvodce se na něj zep
   assert.equal(s.dan, 7485);
 });
 
-test('R-38: měna poplatku patří k vybranému poplatku; další poplatky průvodce ohlásí', () => {
+test('R-38: měna poplatku patří k vybranému poplatku; na další poplatky se průvodce zeptá (od R-87 je umí sečíst)', () => {
   const text = VSTUP_N.replace(',Currency conversion fee,', ',Transaction fee,Currency (Transaction fee),Currency conversion fee,').replace('CZK,75.00', 'CZK,1.00,CZK,75.00').replace('CZK,200.00', 'CZK,2.00,CZK,200.00');
   const p = pruvodce(text, CP);
   assert.deepEqual([p.m.sloupce.poplatek, p.m.sloupce.menaPoplatku], ['Transaction fee', 'Currency (Transaction fee)']);
-  assert.match(p.poznamky, /Poplatky jsou i ve sloupci „Currency conversion fee“/);
+  assert.match(chybyMapovani(p.m, p.tabulka).join(' '), /Poplatky jsou i ve sloupci „Currency conversion fee“\. Vyber u pole Poplatek, jestli je máme sečíst/);
   zmenSloupec(p.tabulka, p.m, 'poplatek', 'Currency conversion fee');
   assert.equal(p.m.sloupce.menaPoplatku, 'Currency (Currency conversion fee)');
   assert.ok(otazkaNaPoplatek(p.tabulka, p.m));

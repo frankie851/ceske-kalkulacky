@@ -2,8 +2,8 @@
 // sloupců a rozdíly mezi volbami (čistý ES modul bez DOM; build i prohlížeč).
 import { kc, cislo, datum } from '../format.js';
 import { esc, kusy, mnozstvi, denCas, pocet, tvar, seznam, stitek, cekajiciSoubory, chybiVeVysledku, proDruh, procNejde } from './html.js';
-import { TYPY, MENY, KRYPTO_MENY, prectiMenu, dilciMena, jeFiat } from './transakce.js';
-import { POLE, chybyMapovani, otazkyNaZnamenko, otazkaNaSmer, otazkaNaPoplatek, otazkaNaMenuCastky, otazkaNaMenuPoplatku, otazkaNaKusy, otazkaNaPozice, nactiZPruvodce, nepouziteSloupce, poznamkyMapovani, naRadcich, prikladStorna, jdeVybrat, jeStepeni, jeKorporatniAkce, poziceNaRadku, maIsin, nejednoznacnaCisla, nejednoznacnaData } from './formaty.js';
+import { TYPY, MENY, KRYPTO_MENY, prectiMenu, dilciMena, jeFiat, poplatkyTransakce } from './transakce.js';
+import { POLE, chybyMapovani, otazkyNaZnamenko, otazkaNaSmer, otazkaNaPoplatek, otazkaNaMenuCastky, otazkaNaMenuPoplatku, otazkaNaVicePoplatku, otazkaNaMenuDalsich, otazkaNaKusy, otazkaNaPozice, nactiZPruvodce, nepouziteSloupce, poznamkyMapovani, naRadcich, prikladStorna, jdeVybrat, jeStepeni, jeKorporatniAkce, poziceNaRadku, maIsin, nejednoznacnaCisla, nejednoznacnaData } from './formaty.js';
 import { duvodPozic } from './uzavrene-pozice.js';
 import { STAV_VYPLNENO } from './navrh-sloupcu.js';
 import { spocitej } from './jadro.js';
@@ -357,8 +357,35 @@ const otazkaKusu = (o, zvoleno, id) => potvrzeni({
   napoveda: `Na řádku ${o.radek} je „${esc(o.text)}“. Když jsou to peníze, vyber výš jiný sloupec s množstvím. Když v souboru počet kusů není, nástroj ho neumí načíst: přepiš obchody do vzorové šablony.`,
 });
 
+/** Kde je v souboru jiná měna než měna obchodu: „Celkem CZK“, nebo CZK ve sloupci „Currency (Total)“. */
+const jinaMenaKde = (o) => (o.vNazvu ? `v názvu sloupce „${esc(o.sloupec)}“ je ${esc(o.priklad)}` : `ve sloupci „${esc(o.sloupec)}“ je ${esc(o.priklad)}`);
+const vyjmenujSloupce = (nazvy) => `${nazvy.length > 1 ? 've sloupcích' : 've sloupci'} ${nazvy.map((n) => `„${esc(n)}“`).join(nazvy.length > 2 ? ', ' : ' a ')}`;
+
+/** Mají se poplatky z víc sloupců sečíst (viz otazkaNaVicePoplatku)? `menaJista` = na měnu poplatků se průvodce neptá. */
+function otazkaVicePoplatku(o, menaJista, id) {
+  const meny = o.dalsi.filter((p) => p.mena).map((p) => `„${esc(p.sloupec)}“ v ${esc(p.mena)}`);
+  const bezMeny = (menaJista ? o.dalsi : []).filter((p) => p.bezMeny && !p.mena).map((p) => `„${esc(p.sloupec)}“`);
+  const priklad = o.hodnoty.map((h) => `„${esc(h.sloupec)}“ ${esc(h.text)}`).join(' a ');
+  const duvod = o.duvod === 'soucet' ? `„${esc(o.soucet.celkem)}“ se od „${esc(o.soucet.castka)}“ liší přesně o všechny poplatky, takže patří sečíst.`
+    : o.duvod ? 'Na žádném řádku není vyplněný víc než jeden, takže se nic nezapočítá dvakrát.'
+    : `Na řádku ${o.radek} je ${priklad}. Když je to tentýž poplatek ve dvou měnách, nebo je jeden součtem ostatních, vyber Ne. Jinak by se započítal dvakrát a daň by vyšla nižší.${o.opacny ? ' Jeden z nich má opačné znaménko. Jestli ti ho platforma vrátila, vyber taky Ne, sčítáme totiž bez znamének.' : ''}`;
+  return `<label class="vy-map-minus" for="${id}">Poplatky jsou i ${vyjmenujSloupce(o.dalsi.map((p) => p.sloupec))}. Máme je sečíst?</label>`
+    + vyber(id, 'data-map-volba="sectiPoplatky"', (o.duvod ? '' : moznost('', 'Vyber', !o.zvoleno)) + moznost('ano', 'Ano, jsou to různé poplatky', o.zvoleno === 'ano') + moznost('ne', `Ne, počítat jen „${zkrat(o.sloupec, 40)}“`, o.zvoleno === 'ne'), `${id}-hint`)
+    + `<span class="hint" id="${id}-hint">${duvod}${meny.length ? ` Bereme ${meny.join(', ')}.` : ''}${bezMeny.length ? ` U ${bezMeny.join(', ')} měna v souboru není, bereme stejnou jako u obchodu.` : ''}</span>`;
+}
+
+/** V jaké měně jsou další poplatky, které ji nemají napsanou (viz otazkaNaMenuDalsich)? */
+const otazkaMenyDalsich = (o, zvoleno, id) => `<label class="vy-map-minus" for="${id}">V jaké měně je poplatek ${vyjmenujSloupce(o.sloupce)}?</label>`
+  + vyber(id, 'data-map-volba="menaDalsich"', moznost('', 'Vyber', !zvoleno) + moznost(o.priklad, `V ${o.priklad}`, zvoleno === o.priklad) + moznost('obchod', `V ${o.mena}, stejně jako obchod`, zvoleno === 'obchod'), `${id}-hint`)
+  + `<span class="hint" id="${id}-hint">Na řádku ${o.radek} je poplatek ${esc(o.poplatek)} a obchod je v ${esc(o.mena)}, ale ${jinaMenaKde(o)}. Zkontroluj na výpisu, v čem se poplatek platil.</span>`;
+
 /** V jaké měně je poplatek (viz otazkaNaMenuPoplatku). */
 function otazkaMenyPoplatku(o, potvrzena, id) {
+  if (o.druh === 'ucet') {
+    return `<label class="vy-map-minus" for="${id}">V jaké měně je poplatek${o.sloupce.length > 1 ? ` ${vyjmenujSloupce(o.sloupce)}` : ''}?</label>`
+      + vyber(id, 'data-map-mena-poplatku', moznost('', 'Vyber, nebo zvol měnu výš', potvrzena !== o.klic) + moznost('sloupec', `V ${o.priklad}`, false) + moznost('jinak', `V ${o.mena}, stejně jako obchod`, potvrzena === o.klic), `${id}-hint`)
+      + `<span class="hint" id="${id}-hint">Na řádku ${o.radek} je poplatek ${esc(o.poplatek)} a obchod je v ${esc(o.mena)}, ale ${jinaMenaKde(o)}. Poplatek bývá v měně akcie, nebo v měně účtu. Zkontroluj na výpisu, v čem se platil.</span>`;
+  }
   const jinak = o.druh === 'nazev' ? `Ne, je v ${o.mena} podle názvu sloupce` : 'Ne, je ve stejné měně jako částka obchodu';
   return `<label class="vy-map-minus" for="${id}">Je měna poplatku ve sloupci „${esc(o.sloupec)}“?</label>`
     + vyber(id, 'data-map-mena-poplatku', moznost('', 'Vyber', potvrzena !== o.klic) + moznost('sloupec', `Ano, „${o.sloupec}“ patří k poplatku`, false) + moznost('jinak', jinak, potvrzena === o.klic), `${id}-hint`)
@@ -376,6 +403,9 @@ function otazkaMenyUCisla(o, potvrzena, id) {
     + vyber(id, 'data-map-volba="menaPotvrzena"', moznost('', 'Vyber, nebo změň měnu výš', potvrzena !== o.klic) + moznost(o.klic, 'Ano, je', potvrzena === o.klic), `${id}-hint`)
     + `<span class="hint" id="${id}-hint">Na řádku ${o.radek} je „${esc(o.uCisla.text)}“. ${rada} „Ano, je“ vyber, jen když je značka u čísla na výpisu špatně nebo měnu neznamená.</span>`;
 }
+
+/** Název sloupce s částkou říká jinou měnu, než jaká je vybraná: „Total (CZK)“ a vybrané USD. */
+const nazevCastky = (o) => (o.vNazvu ? `<strong>Sloupec „${esc(o.sloupec)}“ má v názvu ${esc(o.vNazvu)}.</strong> Když platí název, vyber u pole Měna protihodnoty „V souboru není“ a pod tím ${esc(o.vNazvu)}. ` : '');
 
 /** Proč se na měnu ptáme a co s tím. Na koruny navádí jen tam, kde se čísla liší tak, že to poplatek být nemůže. */
 function napovedaMeny(o, mena) {
@@ -397,9 +427,9 @@ function napovedaMeny(o, mena) {
   }
   if (o.bezCeny) {
     return `V souboru jsme nenašli cenu za kus, podle které by to šlo ověřit. Některé výpisy mají ve sloupci „${esc(o.bezCeny.sloupec)}“ měnu, ve které se obchodovalo, ale částku celkem v měně účtu (třeba v korunách). `
-      + `Zkontroluj to na výpisu. Když je částka opravdu ${mena}, zvol „Ano, je“. Když je u všech řádků v jedné jiné měně (třeba v korunách), vyber u pole Měna protihodnoty „V souboru není“ a pod tím tu měnu. Když v souboru cena za kus je, vyber ji výš u pole Cena za kus.`;
+      + `${nazevCastky(o)}Zkontroluj to na výpisu. Když je částka opravdu ${mena}, zvol „Ano, je“. Když je u všech řádků v jedné jiné měně (třeba v korunách), vyber u pole Měna protihodnoty „V souboru není“ a pod tím tu měnu. Když v souboru cena za kus je, vyber ji výš u pole Cena za kus.`;
   }
-  const soucin = `Na řádku ${o.radek} je ${mnozstvi(o.mnozstvi)} × ${mnozstvi(o.cena)} = ${mnozstvi(o.mnozstvi * o.cena)}`;
+  const soucin = `${nazevCastky(o)}Na řádku ${o.radek} je ${mnozstvi(o.mnozstvi)} × ${mnozstvi(o.cena)} = ${mnozstvi(o.mnozstvi * o.cena)}`;
   const stem = dilciMena(o.spor?.mena) ? ` (÷ 100 = ${mnozstvi((o.mnozstvi * o.cena) / 100)})` : '';
   if (o.spor?.vNazvu) {
     return `${soucin}${stem} a částka je ${mnozstvi(o.castka)}. Cena je podle názvu sloupce „${esc(o.spor.nazev)}“ v ${esc(o.spor.kod)}, takže v ${esc(o.spor.kod)} je nejspíš i částka. `
@@ -477,7 +507,8 @@ function soucetPoMenach(polozky) {
 
 /** Jeden obchod větou: „nákup 100 AAPL 6. 1. 2025 za 20 000 USD (200 USD za kus), poplatek 500 CZK“. */
 function vetaObchodu(t) {
-  const poplatek = t.poplatek ? `, poplatek ${vMene(t.poplatek, t.menaPoplatku)}` : '';
+  const poplatky = poplatkyTransakce(t).filter((p) => p.poplatek);
+  const poplatek = poplatky.length ? `, ${poplatky.length > 1 ? 'poplatky' : 'poplatek'} ${poplatky.map((p) => vMene(p.poplatek, p.menaPoplatku)).join(' a ')}` : '';
   if (t.typ === 'smena') return `směna ${kusy(t.mnozstvi, t.aktivum)} za ${kusy(t.protihodnota, t.mena)} ${datum(t.datum)}${poplatek}`;
   const obchod = t.typ === 'nakup' || t.typ === 'prodej';
   const zaKus = obchod && t.protihodnota && t.mnozstvi !== 1 ? ` (${vMene(Number((t.protihodnota / t.mnozstvi).toPrecision(8)), t.mena)} za kus)` : '';
@@ -512,7 +543,7 @@ function prectenoHtml(soubor, id) {
   const [nakupy, prodeje, smeny] = ['nakup', 'prodej', 'smena'].map(po);
   const radek = (typ, seznamTypu) => `<li><strong>${pocet(seznamTypu.length, ...SLOVA[typ])}</strong>${(typ === 'nakup' || typ === 'prodej') && seznamTypu.length ? ` celkem za ${soucetPoMenach(seznamTypu.map((x) => [x.protihodnota, x.mena])) || 'neznámou částku'}` : ''}</li>`;
   const ostatni = Object.keys(SLOVA).filter((typ) => typ !== 'nakup' && typ !== 'prodej').map((typ) => [typ, po(typ)]).filter(([, s]) => s.length);
-  const poplatky = soucetPoMenach(v.transakce.filter((x) => x.typ !== 'dividenda').map((x) => [x.poplatek, x.menaPoplatku]));
+  const poplatky = soucetPoMenach(v.transakce.filter((x) => x.typ !== 'dividenda').flatMap((x) => poplatkyTransakce(x).map((p) => [p.poplatek, p.menaPoplatku])));
   const dny = v.transakce.map((x) => x.datum).sort();
   const aktiva = [...new Set(v.transakce.map((x) => x.aktivum))].map(esc);
   const souhrn = [
@@ -530,7 +561,7 @@ function prectenoHtml(soubor, id) {
   const chybne = v.nerozpoznane;
   if (chybne.length) pozor.push(`<strong>${pocet(chybne.length, 'řádek nepřečteme', 'řádky nepřečteme', 'řádků nepřečteme')}, ve výsledku ${tvar(chybne.length, 'nebude', 'nebudou', 'nebude')}.</strong> Například řádek ${chybne[0].radek}: ${esc(chybne[0].duvod)}`);
   const vynechanych = v.vynechane.reduce((a, x) => a + (x.pocet ?? 1), 0);
-  const nepouzite = nepouziteSloupce(t, n).map((s) => `„${esc(s.nazev)}“ (${esc(zkrat(s.priklad, 24))})`);
+  const nepouzite = nepouziteSloupce(t, n, { smeny: smeny.length > 0 }).map((s) => `„${esc(s.nazev)}“ (${esc(zkrat(s.priklad, 24))})`);
   return `<div class="vy-precteno" role="group" aria-labelledby="${id}"><h4 id="${id}">Zkontroluj, jak jsme soubor přečetli</h4>`
     + '<p class="small">Porovnej to s výpisem: počty, částky, měny a poplatky. Když něco nesedí, oprav výš výběr sloupců.</p>'
     + `<ul class="vy-precteno-souhrn">${souhrn}</ul>`
@@ -559,8 +590,11 @@ export function mapovaniHtml(soubor, i) {
     const mena = klic === 'mena' ? otazkaNaMenuCastky(t, n) : null;
     const menaPoplatku = klic === 'menaPoplatku' ? otazkaNaMenuPoplatku(t, n) : null;
     const pocetKusu = klic === 'mnozstvi' ? otazkaNaKusy(t, n) : null;
-    const dotaz = poplatek ? otazkaPoplatku(poplatek, n.poplatekVCastce, id('poplatek-v-castce')) : mena ? otazkaMeny(mena, n.menaPotvrzena, id('mena-potvrzena'))
-      : menaPoplatku ? otazkaMenyPoplatku(menaPoplatku, n.menaPoplatkuPotvrzena, id('mena-poplatku-ceho')) : pocetKusu ? otazkaKusu(pocetKusu, n.kusyPotvrzeny, id('kusy')) : '';
+    const vice = klic === 'poplatek' ? otazkaNaVicePoplatku(t, n) : null;
+    const dalsich = klic === 'poplatek' ? otazkaNaMenuDalsich(t, n) : null;
+    const poplatky = (vice ? otazkaVicePoplatku(vice, !dalsich && !otazkaNaMenuPoplatku(t, n), id('vice-poplatku')) : '') + (dalsich ? otazkaMenyDalsich(dalsich, n.menaDalsich, id('mena-dalsich')) : '');
+    const dotaz = poplatky + (poplatek ? otazkaPoplatku(poplatek, n.poplatekVCastce, id('poplatek-v-castce')) : mena ? otazkaMeny(mena, n.menaPotvrzena, id('mena-potvrzena'))
+      : menaPoplatku ? otazkaMenyPoplatku(menaPoplatku, n.menaPoplatkuPotvrzena, id('mena-poplatku-ceho')) : pocetKusu ? otazkaKusu(pocetKusu, n.kusyPotvrzeny, id('kusy')) : '');
     let pevne = '';
     if (def.pevne && klic === 'druh') {
       pevne = `<span class="input input-select vy-map-pevne"><select id="${id('pevne-druh')}" data-map-pevne="druh" aria-label="Druh pro celý soubor">`
@@ -596,7 +630,7 @@ export function mapovaniHtml(soubor, i) {
   const vlastni = t.hlavicka.slice(0, t.vlastnich ?? t.hlavicka.length);
   const nahled = t.radky.slice(0, 3).map((r) => `<tr>${vlastni.map((_, k) => `<td>${esc(r.bunky[k] ?? '')}</td>`).join('')}</tr>`).join('');
   const tabulkaNahledu = `<div class="table-wrap vy-nahled" role="region" aria-label="Náhled souboru ${esc(soubor.nazev)}" tabindex="0"><table><caption>${['Soubor nemá další řádky', 'První řádek souboru', 'První 2 řádky souboru', 'První 3 řádky souboru'][Math.min(3, t.radky.length)]}</caption>`
-    + `<thead><tr>${vlastni.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${nahled}</tbody></table></div>`;
+    + `<thead><tr>${vlastni.map((h) => (h ? `<th scope="col">${esc(h)}</th>` : '<td></td>')).join('')}</tr></thead><tbody>${nahled}</tbody></table></div>`;
   const chyby = chybyMapovani(n, t);
   const dvojznacne = nejednoznacnaCisla(t, n).length > 0 || nejednoznacnaData(t, n).length > 0;
   const bezStavu = n.sloupce.druh && !dvojznacne && stavy.length > 0;

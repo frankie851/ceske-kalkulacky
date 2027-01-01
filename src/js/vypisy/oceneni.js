@@ -18,7 +18,7 @@ const jeCislo = (n) => typeof n === 'number' && Number.isFinite(n);
  * @param {Record<string,number>} [p.rucniOceneni] – { idTransakce: hodnota v Kč } doplněná uživatelem
  * @returns {Array} kopie záznamů doplněné o:
  *   hodnotaKc      hodnota obchodu v Kč (bez poplatku), nebo null
- *   poplatekKc     poplatek v Kč (0, když žádný není; null, když ho nejde ocenit)
+ *   poplatekKc     poplatek v Kč (0, když žádný není; null, když ho nejde ocenit); totéž u každého z dalsiPoplatky
  *   bezOceneni     null | 'chybi-oceneni' | 'chybi-kurz'
  *   oceneni        { zdroj: 'vypis'|'stablecoin'|'rucne', mena, kurz, den, zpusob } | null
  */
@@ -45,6 +45,7 @@ export function ocenTransakce(transakce, { kurzy, zpusobKurzu = 'denni', stablec
       const p = naKc(t.poplatek, t.menaPoplatku, t.datum);
       o.poplatekKc = p.kc ?? null;
     }
+    if (t.dalsiPoplatky) o.dalsiPoplatky = t.dalsiPoplatky.map((p) => ({ ...p, poplatekKc: naKc(p.poplatek, p.menaPoplatku, t.datum).kc ?? null }));
     const obchod = t.typ === 'nakup' || t.typ === 'prodej' || t.typ === 'smena';
     if (!obchod) return o;
     if (jeCislo(rucniOceneni[t.id])) {

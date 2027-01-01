@@ -2165,3 +2165,51 @@ Datum,Čas,Produkt,ISIN,Referenční burza,Venue,Počet,Cena,,Hodnota v domácí
 3. Zeptá-li se průvodce „Je na každém řádku jen jeden obchod?“ kvůli číslu pokynu nebo účtu, je správná odpověď „Ano“ (R-80).
 
 O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
+
+## Stav oprav po kole 8 (2027-01-01)
+
+Na Davidův pokyn „Opravit i střední nálezy“ je opravila session, která dělala i většinu předchozích oprav. **Tuhle opravu zatím nikdo nezávisle nezkontroloval**, verdikt kola 8 proto platí dál, dokud ho nezmění další kolo. Oddíly výše jsem neměnil. Skutečné výpisy nemám, všechna data jsou vymyšlená.
+
+### Nálezy
+
+| ID | Stav | Co se změnilo | Ověření |
+|---|---|---|---|
+| R-79 | Opraveno, čeká na kontrolu | Měnu poplatku, který ji nemá napsanou, průvodce zkusí doložit součtem: když se „Celkem CZK“ liší od „Hodnota CZK“ na každém řádku přesně o poplatky, jsou v korunách. Předvyplní to a napíše proč. Když to doložit nejde a v souboru je u obchodu i jiná měna, zeptá se. Měna patřící jinému poplatku („Currency (Commission)“) se už nepřebírá. | Vstup 1 **21 129 Kč**, vstup 2 **2 015 Kč**, bez jediné otázky navíc. |
+| R-87 | Opraveno, čeká na kontrolu | Poplatky z víc sloupců se sčítají, v různých měnách každý svým kurzem. Samy od sebe jen tehdy, když na žádném řádku není víc než jeden, nebo když to dokládá součet. Jinak se průvodce zeptá, protože může jít o tentýž poplatek ve dvou měnách. Volba je vidět a jde změnit. | Fio se dvěma měnami: ruční výpočet 21 937 Kč sedí. „Fee (USD)“ vedle „Fee (CZK)“ vyvolá otázku. |
+| R-80 | Opraveno, čeká na kontrolu | Dlouhé číslo se bere jako datum jen ve sloupci, který se tak jmenuje. | „Order ID“, „Position ID“, „User_ID“ a „Číslo účtu“ bez otázky. |
+| R-75 (zbytek) | Opraveno, čeká na kontrolu | Kontrola částky zná i „Hodnota“, „Cena celkem“, „Celková cena“, „Total price“, „Market value“, „Sum“, „Debit“, „Consideration“ a další. | Všech osm názvů vyvolá otázku, po výběru sloupce **20 906 Kč**. |
+| R-81 | Opraveno, čeká na kontrolu | „Hodnota“, kterou nástroj použije jen u směn krypta, je u ostatních souborů mezi nepoužitými sloupci. | Test. |
+| R-82 | Opraveno, čeká na kontrolu | Otázka na měnu řekne, že sloupec „Total (CZK)“ má v názvu CZK, a co vybrat. | Podle rady vyjde 20 906 Kč. |
+| „Datum obchodu“ | Opraveno, čeká na kontrolu | Průvodce pozná i další názvy data („Datum obchodu“ z výpisu Fio, „Transaction date“, „Execution time“). V kole 8 to nález nebyl, všiml jsem si toho při ověřování. | Test. |
+| R-83 | Opraveno, čeká na kontrolu | „Fee (SEC)“, „Fee (TAF)“, „Fee (FX)“ a podobné zkratky se neberou jako mince. Bylo to potřeba ke sčítání. | Test. |
+| R-86 | Zčásti | U dvou měn v názvu („Fee USD/CZK“) se průvodce zeptá. „Fee (C$)“ se pořád čte jako americký dolar. | Test. |
+| R-20, R-64, R-84, R-85, R-88, zbytky R-46, R-65 a R-66 | Neopraveno | Nízké nálezy, které v zadání nebyly. | |
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1285 z 1285, nových 18. Dva starší testy jsem upravil, protože popisovaly staré chování: druhý poplatek byl jen v poznámce, a u poplatku bez měny vedle sloupce s jinou měnou se průvodce neptal |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 278 z 278, nové 3, všechny na šířce 375 px, otázky na poplatky i v tmavém režimu |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, obsah bez JavaScriptu | 33 stránek bez chyby |
+| Nová náhodná zkouška: 6 000 souborů s jedním až třemi poplatky v různých měnách, se známou pravdou, na otázky se odpovídá správně | Poplatek špatně bez otázky: 3 014 → 171. Zbylých 171 viz níže |
+| Dřívější náhodná zkouška měn a částek | 2 500 souborů, žádná tichá špatná částka, poplatků ve špatné měně 13 → 11 |
+| Běžná rozložení (Revolut, Trading 212, Coinbase, Degiro, Fio, Bitstamp), složená z veřejných popisů | Nic se nově neptá. Fio se „Datum obchodu“ se nově načte |
+| Rychlost, soubor s 20 000 řádky a dvěma poplatky | Překreslení průvodce 1,4 → 1,6 s |
+
+Náhodná zkouška má stejného autora jako oprava, takže neukáže rozložení, která autora nenapadla.
+
+**Navíc:** prázdný nadpis sloupce v ukázce souboru (Degiro má na konci řádku čárku) hlásila kontrola přístupnosti jako chybu. Opraveno.
+
+### Co zůstává otevřené
+
+- Zbylých 171 poplatků z náhodné zkoušky: poplatek se platil v měně účtu, ale ta u žádného údaje toho obchodu není. Ze souboru to poznat nejde, průvodce bere měnu obchodu. V náhledu je měna poplatku vidět.
+- Vrácený poplatek (opačné znaménko) se sčítá bez znaménka, tak jako dřív. Když je takový řádek mezi víc poplatky, průvodce na to upozorní.
+- Soubor, kde jsou dva poplatky v různých měnách a jeden z nich je v měně obchodu už započítaný v částce: takové řádky se odmítnou s důvodem, jako dřív.
+
+### Na co se zaměřit při příští kontrole
+
+- Jestli důkaz součtem nemůže vyjít náhodou a předvyplnit špatnou měnu nebo sečíst, co se sčítat nemá.
+- Víc poplatků, z nichž jeden je v minci a druhý v běžné měně, u nákupu, prodeje i směny.
+- Jestli nové otázky nezdržují u běžných výpisů.

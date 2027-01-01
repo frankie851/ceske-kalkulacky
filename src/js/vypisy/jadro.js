@@ -2,7 +2,7 @@
 // Ze stavu (nahrané soubory, ruční doplnění a rozhodnutí uživatele) udělá jedním průchodem
 // transakce, jejich ocenění v Kč, návrh převodů mezi vlastními účty a loty.
 // Stejnou funkci volá stránka v prohlížeči, ukázka spočítaná při buildu i testy.
-import { novaTransakce, seradTransakce, jeFiat } from './transakce.js';
+import { novaTransakce, seradTransakce, poplatkyTransakce, jeFiat } from './transakce.js';
 import { ocenTransakce } from './oceneni.js';
 import { navrhniPrevody, rozdelPrevody } from './prevody.js';
 import { sestavLoty, METODY } from './loty.js';
@@ -51,7 +51,7 @@ export function zkontrolujRucniNakup(n, dnesek = dnes()) {
 export function ciziMeny(transakce) {
   const meny = new Set();
   const pridej = (m) => { if (m && m !== 'CZK' && jeFiat(m)) meny.add(m); };
-  for (const t of transakce) { pridej(t.mena); pridej(t.menaPoplatku); pridej(t.menaHodnoty); }
+  for (const t of transakce) { pridej(t.mena); for (const p of poplatkyTransakce(t)) pridej(p.menaPoplatku); pridej(t.menaHodnoty); }
   return meny;
 }
 

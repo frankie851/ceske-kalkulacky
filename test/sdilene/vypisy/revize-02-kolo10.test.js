@@ -127,7 +127,8 @@ test('R-66: sloupec za poplatkem, který s ním nesouvisí, otázku nevyvolá', 
   for (const [nazev, h] of [['Exchange', 'NYSE'], ['Note', 'DCA'], ['Total Currency', 'EUR'], ['Status', 'FILLED']]) {
     const { tabulka, navrh: m } = pripravMapovani(radky(`Date,Side,Symbol,Quantity,Total,Currency,Fee,${nazev}`, `2025-01-06,Buy,CEZ,1,30000,CZK,10,${h}`));
     m.pevne.druh = CP;
-    assert.equal(otazkaNaMenuPoplatku(tabulka, m), null, nazev);
+    // „Total Currency“ k poplatku nepatří, ale v souboru jsou pak dvě měny a poplatek žádnou nemá: průvodce se ptá, která to je (R-79).
+    assert.equal(otazkaNaMenuPoplatku(tabulka, m)?.druh, nazev === 'Total Currency' ? 'ucet' : undefined, nazev);
   }
 });
 

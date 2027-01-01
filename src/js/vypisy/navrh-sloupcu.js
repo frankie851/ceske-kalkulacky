@@ -362,11 +362,17 @@ export function jsouKodyMen(radky, i) {
   return hodnoty.length > 0 && hodnoty.every((h) => dilciMena(h) || jeKod(h)) && hodnoty.some((h) => h === h.toUpperCase() && jeProtimena(h));
 }
 
+const nazvyMenySloupce = (k) => [`currency ${k}`, `${k} currency`, `mena ${k}`, `${k} mena`];
+
+/** Patří sloupec s měnou podle názvu k jinému poplatku? „Currency (Commission)“ o sloupci „AutoFX Fee“ nic neříká. */
+export const jeMenaJinehoPoplatku = (hlavicka, nazev, poplatek) => hlavicka.some((h) => h && h !== poplatek && jeNazevPoplatku(h) && nazvyMenySloupce(klic(h)).includes(klic(nazev)));
+
 function menaPoplatkuZeSloupcu(hlavicka, radky, poplatek, synonyma) {
   const klice = hlavicka.map(klic);
   const p = klic(poplatek);
-  const text = (i) => i >= 0 && !sloupecCisel(hlavicka[i]) && !jsouCisla(bunkySloupce(radky, i));
-  const presne = p ? klice.findIndex((k) => [`currency ${p}`, `${p} currency`, `mena ${p}`, `${p} mena`].includes(k)) : -1;
+  const sTextem = (i) => i >= 0 && !sloupecCisel(hlavicka[i]) && !jsouCisla(bunkySloupce(radky, i));
+  const presne = p ? klice.findIndex((k) => nazvyMenySloupce(p).includes(k)) : -1;
+  const text = (i) => sTextem(i) && (i === presne || !jeMenaJinehoPoplatku(hlavicka, hlavicka[i], poplatek));
   if (text(presne)) return presne;
   for (const syn of synonyma) { const i = klice.indexOf(syn); if (text(i)) return i; }
   const podleNazvu = klice.findIndex((k, i) => { const x = bezSmenyMen(k); return MENA.test(x) && POPLATEK.test(x) && text(i); });
@@ -397,13 +403,16 @@ export function mozneMinceZaPoplatkem(hlavicka, radky, sloupce) {
 
 /* ---------- Jiná částka vedle množství × cena ---------- */
 
-const NAZEV_CASTKY = /\b(amount|total|celk\w*|castk\w*|objem|volume|value|hodnot\w*|proceeds|cost|net|gross|subtotal|turnover|zaplac\w*)\b/;
+const NAZEV_CASTKY = /\b(sum|suma|soucet|debit|credit|consideration|settlement|payment|paid|platba|uhrada|cash ?flow|amount|total|celk\w*|castk\w*|objem|volume|value|hodnot\w*|proceeds|cost|net|gross|subtotal|turnover|zaplac\w*)\b/;
 const NE_CASTKA = /\b(fees?|poplat\w*|commissions?|tax|vat|dph|dan|dane|duty|rate|kurz\w*|price|cen[ay]|balance|zustat\w*|profit|loss|zisk\w*|ztrat\w*|pnl|results?|vysled\w*|filled|executed|cum\w*|men[ay]|currency|ccy|type|typ|id|qty|quantity|shares|units|kus\w*|pocet|mnozstvi|avg|average|remaining|limit|stop|market|trzni|current|aktualni)\b/;
+
+// „Cena celkem“, „Total price“ nebo „Market value“: slova z NE_CASTKA tu neznamenají cenu za kus ani dnešní cenu.
+const CELKOVA_CENA = /\b(cen[ay] (celkem|celkova|obchodu)|celkova cena|(total|full) (price|cost)|(market|trzni) (value|hodnota))\b/;
 
 /** Nepoužité sloupce s čísly, které se jmenují jako částka obchodu („Amount“, „Net amount“, „Objem“). */
 export function nepouziteCastky(hlavicka, radky, sloupce) {
   const pouzite = new Set(Object.values(sloupce));
-  return hlavicka.filter((nazev, i) => nazev && !pouzite.has(nazev) && !sloupecCisel(nazev) && NAZEV_CASTKY.test(klicNazvu(nazev)) && !NE_CASTKA.test(klicNazvu(nazev)) && jsouCisla(bunkySloupce(radky, i), 0.5));
+  return hlavicka.filter((nazev, i) => nazev && !pouzite.has(nazev) && !sloupecCisel(nazev) && (CELKOVA_CENA.test(klicNazvu(nazev)) || (NAZEV_CASTKY.test(klicNazvu(nazev)) && !NE_CASTKA.test(klicNazvu(nazev)))) && jsouCisla(bunkySloupce(radky, i), 0.5));
 }
 
 /* ---------- Měna napsaná u čísla ---------- */

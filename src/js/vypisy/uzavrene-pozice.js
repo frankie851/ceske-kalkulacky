@@ -94,6 +94,10 @@ const VZDALENOST_DNI = 14; // vypořádání nebo dokončení pokynu bývá do p
 // Data, která o druhé straně obchodu nic neříkají.
 const JINE_DATUM = /\b(expir\w*|exspir\w*|splatnost\w*|maturity|valid\w*|platnost\w*|gtd|updated?|modified|aktualiz\w*|upraven\w*|export\w*|generated|vystaven\w*|narozen\w*|birth|cancel\w*|zrus\w*|storn\w*)\b/;
 
+// „1736150400“ může být čas, ale stejně tak číslo pokynu nebo účtu. Čas je to, jen když to říká název sloupce.
+const NAZEV_DATA = /\b(date|datum|dat[ae]|time|cas|timestamp|unix|epoch|day|den|opened|closed|created|executed)\b/;
+const JEN_CISLICE = /^\d+$/;
+
 const dataTabulky = new WeakMap();
 /** Sloupce s datem: { nazev, dny } – den od roku 1970 na každém řádku, null = na řádku datum není. Počítá se jednou. */
 function sloupceSDatem(tabulka) {
@@ -103,7 +107,7 @@ function sloupceSDatem(tabulka) {
       if (!nazev || JINE_DATUM.test(klic(nazev))) return [];
       const vzorek = radky.map((r) => r.bunky[i]).filter(vyplnene).slice(0, 50);
       if (!vzorek.length || vzorek.filter((h) => prectiCas(h)).length * 2 <= vzorek.length) return [];
-      return [{ nazev, dny: radky.map((r) => { const cas = prectiCas(r.bunky[i]); return cas ? Date.parse(`${cas.datum}T00:00:00Z`) / 864e5 : null; }) }];
+      return [{ nazev, cisloBezNazvu: vzorek.every((h) => JEN_CISLICE.test(h.trim())) && !NAZEV_DATA.test(klic(nazev)), dny: radky.map((r) => { const cas = prectiCas(r.bunky[i]); return cas ? Date.parse(`${cas.datum}T00:00:00Z`) / 864e5 : null; }) }];
     }));
   }
   return dataTabulky.get(tabulka);
@@ -122,7 +126,7 @@ export function moznePozice(tabulka, datum, pozice) {
   const data = sloupceSDatem(tabulka);
   const hlavni = data.find((s) => s.nazev === datum);
   for (const s of hlavni ? data : []) {
-    if (s === hlavni) continue;
+    if (s === hlavni || s.cisloBezNazvu) continue;
     const obe = radky.map((_, r) => r).filter((r) => hlavni.dny[r] != null && s.dny[r] != null);
     const daleko = obe.filter((r) => Math.abs(hlavni.dny[r] - s.dny[r]) > VZDALENOST_DNI);
     if (daleko.length * 2 > obe.length) return priklad([datum, s.nazev], radky[daleko[0]]);

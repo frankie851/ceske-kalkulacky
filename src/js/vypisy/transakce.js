@@ -14,6 +14,7 @@
 //   mena          měna protihodnoty (CZK, USD…); u směny kód získaného aktiva
 //   hodnota, menaHodnoty  u směny krypto za krypto hodnota obchodu v běžné měně, pokud ji výpis uvádí
 //   poplatek, menaPoplatku
+//   dalsiPoplatky [{ poplatek, menaPoplatku }] – jen když má řádek poplatky ve víc měnách; stejná měna je sečtená v poplatek
 //   poznamka      volný text z výpisu
 //   rucni         true u nákupu doplněného ručně
 
@@ -168,6 +169,9 @@ export function novaTransakce(s) {
   }
   if (tx.protihodnota != null && !tx.mena) return { ok: false, duvod: 'U protihodnoty chybí měna.' };
   if (tx.poplatek === 0) tx.poplatek = null;
+  const dalsi = (s.dalsiPoplatky ?? []).filter((p) => p.poplatek !== 0);
+  if (dalsi.some((p) => !jeCislo(p.poplatek) || p.poplatek < 0 || !prectiMenu(p.menaPoplatku ?? ''))) return { ok: false, duvod: 'U dalšího poplatku chybí měna nebo to není kladné číslo.' };
+  if (dalsi.length) slozPoplatky(tx, dalsi.map((p) => ({ poplatek: p.poplatek, menaPoplatku: prectiMenu(p.menaPoplatku) })));
   if (tx.poplatek != null && !tx.menaPoplatku) tx.menaPoplatku = tx.mena && jeFiat(tx.mena) ? tx.mena : null;
   if (tx.poplatek != null && !tx.menaPoplatku) return { ok: false, duvod: 'U poplatku chybí měna.' };
   // Nákup nebo prodej „za kryptoměnu“ je ve skutečnosti směna krypto za krypto.
@@ -178,6 +182,19 @@ export function novaTransakce(s) {
   }
   return { ok: true, tx };
 }
+
+/** Poplatky z víc sloupců: ve stejné měně se sečtou, v jiné zůstanou zvlášť. */
+function slozPoplatky(tx, dalsi) {
+  const podleMeny = new Map();
+  const vlastni = tx.poplatek == null ? [] : [{ poplatek: tx.poplatek, menaPoplatku: tx.menaPoplatku ?? (tx.mena && jeFiat(tx.mena) ? tx.mena : null) }];
+  for (const p of [...vlastni, ...dalsi]) podleMeny.set(p.menaPoplatku, Math.round(((podleMeny.get(p.menaPoplatku) ?? 0) + p.poplatek) * 1e12) / 1e12);
+  const [prvni, ...ostatni] = [...podleMeny].map(([menaPoplatku, poplatek]) => ({ poplatek, menaPoplatku }));
+  Object.assign(tx, prvni);
+  if (ostatni.length) tx.dalsiPoplatky = ostatni;
+}
+
+/** Všechny poplatky transakce: [{ poplatek, menaPoplatku, poplatekKc? }]. */
+export const poplatkyTransakce = (t) => (t.poplatek == null ? [] : [{ poplatek: t.poplatek, menaPoplatku: t.menaPoplatku, poplatekKc: t.poplatekKc }, ...(t.dalsiPoplatky ?? [])]);
 
 /** Řazení podle času; při stejném čase nejdřív to, co přibývá (nákup před prodejem), pak původní pořadí. */
 export function seradTransakce(transakce) {
