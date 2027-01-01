@@ -2380,3 +2380,117 @@ Náhodná zkouška má stejného autora jako oprava, takže neukáže rozložen�
 - Oddělení poplatku v cizí měně u nákupu, prodeje a směny a jeho vliv na limit 100 000 Kč.
 - Přiřazení sloupců s mincí podle názvu, hlavně u podobných názvů poplatků.
 - Hlídač s daty z let 2025, 2026 a 2027 najednou, s víc soubory a s nedokončeným souborem v průvodci.
+
+## Kolo 10 (krátká kontrola čtyř oprav po kole 9) – 2027-01-01
+Kontroloval: Claude v nové session, která na nástroji ani opravách nepracovala, effort high (přesný název modelu je v chatu) · Větev: `claude/wonderful-faraday-a3ye68` · Commit: `a1e79cc`
+
+### Verdikt
+**Pustit**
+
+Všechny čtyři opravy na svých vstupech i obměnách drží a v náhodných zkouškách ubylo tichých chyb i odmítnutých řádků. Kritickou ani vysokou chybu jsem nenašel. Nejvážnější jsou dva střední nálezy u poplatku v jiné měně, než je částka: nově přibyl případ s prázdnou buňkou částky (R-97) a trvá dřív známá mezera (R-98). Oba potřebují neobvyklý soubor a zveřejnění podle mě zdržet nemusí.
+
+### Ověření oprav
+Vstupy z kola 9 jsem nahrál do sestaveného webu na šířce 375 px. Obměny jsem zkoušel ve výpočtech na starém (`d9d9b5b`) i novém stavu. Očekávané daně jsem spočítal ručně. Nic nepřetékalo, v konzoli nebyla chyba a stránka neposlala žádný cizí požadavek.
+
+| ID | Drží oprava? | Jak ověřeno |
+|---|---|---|
+| R-89 | Ano, s výhradou R-97 | Vstup 1 **21 240 Kč**, vstup 2 **149 325 Kč** (i v DAC8 zrcadle). Tři poplatky (koruny, eura, BNB) s „Ano“ i „Ne“, obchod v eurech s poplatky v korunách a dolarech, směna, řádky jen s jedním z poplatků, limit přesně 100 000,00 Kč a o haléř víc: sedí na haléř. Uložení v prohlížeči a načtení zpět dá totéž. |
+| R-90 | Ano | Vstup 3: 95 718 Kč v librách, 95 735 Kč v pencích. Obměna, kde je druhý poplatek na řádku sám: obě odpovědi fungují (před opravou „stejně jako obchod“ skončilo slepě). 6 000 náhodných souborů s akciemi v pencích, librách, eurech a korunách: jediná tichá chyba je stará (R-94). |
+| R-91 | Ano, s nízkými R-101 až R-103 | Vstup 4: drženo **99,97 BNB**. „Fee Coin“, „Commission Asset“, „Fee Currency“, česká skloňovaná jména, přeházené sloupce, jeden společný sloupec s měnou pro víc poplatků, stablecoiny. Výsledky zkoušek jsou pod tabulkou. |
+| R-92 | Ano | Data s prodeji 2024 až 2028, datum v prohlížeči v prosinci 2026, lednu 2027 a únoru 2028, tři soubory. Rok 2026: **10 500 Kč**, 2027: **97 500 Kč**, 2028: 0 Kč. Po přidání nedokončeného souboru vybraný rok vydrží a stránka řekne, že čeká na sloupce; po odebrání souboru se čísla přepočtou. Chybějící nákup se přizná („neúplné“). Ovládání klávesnicí i tmavý režim fungují. |
+
+**K R-92:** rok je vždy vidět v nadpisu karty, u daně, v kroku 3 i v simulaci. Simulace zůstává u dneška a nic jiného netvrdí. Když už je v novém roce nějaký prodej, je výchozí nový rok, i když se přiznání dělá za loňsko; stránka na loňské prodeje tučně upozorní. Vysvětlení „známe jen pravidla platná od roku 2026“ odpovídá tomu, co nástroj umí; zákon jsem znovu neověřoval.
+
+**Náhodné zkoušky** (vlastní generátory se známou pravdou, na otázky se odpovídalo pravdivě, celkem 21 000 souborů):
+
+| Zaměření | Souborů | Tichá špatná částka před / po | Poznámka |
+|---|---|---|---|
+| 1 až 3 poplatky, měna ve vlastním sloupci, v názvu, nebo nikde | 5 000 | 573 / **0** | po opravě všechny správně |
+| totéž, navíc dvojice „Burzovní poplatek“ a „Poplatek burzy“ | 5 000 | 596 / **53** | všech 53 je tahle dvojice (R-101) |
+| jeden sloupec s měnou pro všechny poplatky | 2 000 | 0 / **0** | před opravou 676 s viditelnou chybou, po opravě žádná |
+| akcie, 2 nákupy a 2 prodeje, pence a cizí měny | 6 000 | 1 / **1** | stará chyba R-94 |
+| totéž s jednou prázdnou buňkou částky | 3 000 | 0 / **200** | R-97 |
+
+Šlo to ze souboru poznat? U R-101 ano (názvy sloupců to říkají), u R-97 ano (částka se dopočítala z ceny), u R-94 ne.
+
+**Běžné výpisy:** 22 vymyšlených výpisů po vzoru XTB, Trading 212, Revolutu (akcie i krypto), Degira, Fio, Interactive Brokers, Binance, Coinbase, Krakenu, Coinmate, Anycoinu, Bitstampu, české tabulky a vzorových souborů. S běžnými odpověďmi dávají oba stavy totéž: žádný se nově nezamkl a žádná otázka nepřibyla. Jediný rozdíl: u výpisů z Binance s poplatkem v minci se po odpovědi „je započítaný“ řádky dřív odmítly a teď se načtou, se správnou daní.
+
+**Testy:** `npm ci`, `npm test` 1302 z 1302, `npm run build` v pořádku, testy v prohlížeči 282 z 282, kontrola webu s vypsanými stránkami 33 stránek bez chyby. Testy v `revize-02-kolo12` a čtyři nové v prohlížeči zkoušejí to, co říká jejich název; očekávané částky jsem přepočítal a sedí. Upravený test R-27 není oslabený, jen popisuje nové správné chování (řádek s poplatkem v BNB se neodmítne). Chybí test na R-97.
+
+**Známá mezera ze „Stavu oprav po kole 9“:** popis je pravdivý. Stejně se chová i `d9d9b5b`, otázka se neptá a poplatek v cizí měně se bere jako zaplacený navíc. Vedu ji jako R-98, střední.
+
+### Nálezy
+Počty nových: **0 kritických, 0 vysokých, 2 střední, 6 nízkých.** Dřívějších nízkých trvá 14.
+
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-97 (nový, z opravy R-89) | Střední | „poplatek je už v částce“ a prázdná částka | **Když má řádek částku prázdnou, dopočte se z ceny × množství (tedy před poplatkem), ale poplatek v cizí měně se k ní po odpovědi „Ano“ stejně přičte.** Žádné upozornění, jen náhled ukazuje jinou částku než limit. Na `d9d9b5b` vyšel vstup správně. Pravděpodobnost: **velmi malá** (musí se sejít prázdná buňka, poplatek v jiné měně a jiný řádek s poplatkem ve stejné měně). Rozdíl: asi 15 % z poplatku, těsně u limitu celá daň z prodeje. Směr: daň vyjde **vyšší**, ne nižší. Zveřejnění nezdrží, oprava je drobná. | Vstup A: náhled „prodej za 99 500 CZK“, limit „prodáno za 100 477 Kč“, daň **7 410 Kč**, správně **0 Kč**. Ověřeno v prohlížeči. | Poplatek v cizí měně oddělovat jen u řádků, kde částka opravdu přišla ze sloupce. Přidat test. |
+| R-98 (nové číslo, není z opravy) | Střední | otázka „je poplatek už v částce“ | **Když jsou v souboru poplatky jen v jiné měně, než je částka, průvodce se neptá** a bere je jako zaplacené navíc. Pokud je částka už po poplatku, odečte se dvakrát. Pravděpodobnost: **malá** (neznám burzu ani brokera, který to tak píše, skutečný výpis jsem neměl). Rozdíl: 15 % z poplatků, těsně u limitu celá daň z prodeje. Směr: daň vyjde **nižší**. Zveřejnění nezdrží. | Vstup B: nástroj „prodáno za 99 500 Kč“, daň **0 Kč**. Je-li částka po poplatku, správně 100 477 Kč a **7 425 Kč**. | Ptát se i tehdy, když je poplatek v jiné běžné měně než částka. |
+| R-99 (nový, z opravy R-89) | Nízká | náhled | Částka v náhledu neobsahuje poplatek v cizí měně, který se oddělí až kurzem. Liší se pak od karty limitu. Pravděpodobnost: **střední** u souborů se dvěma měnami poplatku. Daň správně. Může počkat. | Vstup 1 z kola 9: náhled 638 300 Kč, limit 638 304 Kč. | Doplnit do náhledu větu. |
+| R-100 (nový, z opravy R-89) | Nízká | poplatek bez kurzu ČNB | U měny, ke které web nemá kurz (například HKD), nebo u obchodů po konci kurzů se poplatek po „Ano“ potichu neoddělí, i když nápověda slibuje „oddělíme kurzem ČNB“. Dřív se řádek viditelně odmítl. Pravděpodobnost: **velmi malá**; roku 2026 se týká jen u neobvyklé měny. Rozhodne jen těsně u limitu. Může počkat. | Nákup i prodej v korunách, poplatek 40 EUR s datem v březnu 2027: „prodáno za 99 900 Kč“ bez poznámky, správně přes 100 000 Kč. | Takový řádek označit „chybí kurz“. |
+| R-101 (nový, týká se opravy R-91) | Nízká | mince poplatku u českých názvů | U „Burzovní poplatek“ a „Poplatek burzy“ v jednom souboru dostane jeden z nich cizí měnu, protože názvy začínají stejně. Potichu. Špatně to bylo i před opravou. Pravděpodobnost: **velmi malá** (je to dvakrát totéž jméno). Stovky až tisíce korun. Může počkat. | Vstup C: daň **66 201 Kč**, správně 67 988 Kč. | Přesnější porovnání českých tvarů, při shodě se zeptat. |
+| R-102 (nový, z opravy R-91; čtení „Fee %“ je starší) | Nízká | sloupec „Fee %“ | Průvodce vybere sloupec s procentem jako poplatek a dá mu i „Fee Coin“ (to bylo i dřív). Nově ale o minci přijde skutečný poplatek i tehdy, když ho člověk vybere ručně, a přibude otázka na měnu. Pravděpodobnost: **velmi malá**. Daň o koruny. Může počkat. | `…,Trading fee,Fee %,Fee Coin`: vybrat „Trading fee“. Na `d9d9b5b` dostane „Fee Coin“, teď se průvodce ptá „BNB, nebo CZK?“. Ověřeno ve výpočtech. | Sloupec s procentem za poplatek nepovažovat. |
+| R-103 (nový, z opravy R-91) | Nízká | změna sloupce po odpovědi | Odpověď o měně druhého poplatku platí dál, i když po odebrání sloupce s měnou poplatku otázka zmizí. V náhledu je vidět. Pravděpodobnost: **velmi malá**. Asi 200 Kč. Může počkat (příbuzné s R-93). | `…,Price currency,Total,Currency,Fee,Fee currency,Service fee`: vybrat „V USD“, pak u Měny poplatku „V souboru není“; druhý poplatek zůstane v USD. Ověřeno ve výpočtech. | Při změně sloupce odpověď zahodit. |
+| R-104 (nový, z opravy R-92) | Nízká | Hlídač bez JavaScriptu | Výběr roku u ukázky vypadá funkčně, ale nic nedělá a stránka to neříká. Týká se jen vymyšlené ukázky. Může počkat. | Bez JavaScriptu jsou v nabídce 2027 a 2026. | Bez JavaScriptu výběr vypnout nebo schovat. |
+
+Z dřívějška trvají nízké R-20, R-46, R-64, R-65, R-66, R-75, R-84, R-85, R-86, R-88, R-93, R-94, R-95 a R-96; podle popisu oprav se neměnily a kromě R-94 jsem je znovu neověřoval.
+
+#### Vstupy k zopakování
+Data jsou vymyšlená. Ulož jako `.csv`, nahraj do Hlídače časového testu, druh „kryptoaktiva“.
+
+**Vstup A (R-97)** – „Ano, částka je po poplatku“. Správně 0 Kč.
+
+```
+Date,Type,Asset,Amount,Price,Currency,Total,Fee,Fee currency
+2026-01-13,Buy,BTC,1,50000,CZK,50100,100,CZK
+2026-03-16,Sell,BTC,1,99500,CZK,,40,EUR
+```
+
+**Vstup B (R-98)** – průvodce se na poplatek neptá.
+
+```
+Date,Type,Asset,Amount,Total,Currency,Fee,Fee currency
+2026-01-13,Buy,BTC,1,50000,CZK,,
+2026-03-16,Sell,BTC,1,99500,CZK,40,EUR
+```
+
+**Vstup C (R-101)** – „Ano, sečíst“, poplatek „se platil navíc“. Správně 67 988 Kč.
+
+```
+Datum,Typ,Aktivum,Množství,Celkem,Měna,Burzovní poplatek,Měna burzovního poplatku,Poplatek burzy,Měna poplatku burzy
+2025-01-01,Nákup,BNB,100,4000,USD,,,,
+2025-01-13,Nákup,BTC,1,13600,USD,,,502,CZK
+2026-03-16,Prodej,BTC,1,37284,USD,2659,CZK,743,CZK
+```
+
+### Kontrolní příklady
+
+| Vstup | Můj výpočet | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| Kolo 9, vstup 1 (R-89) | (637 343 − 495 743) × 15 % = 21 240 Kč | 21 240 Kč | ano |
+| Kolo 9, vstup 2 (R-89) | (1 997 000 − 1 001 500) × 15 % = 149 325 Kč | 149 325 Kč | ano |
+| Kolo 9, vstup 3 (R-90), libry / pence | 95 718 / 95 735 Kč | 95 718 / 95 735 Kč | ano |
+| Kolo 9, vstup 4 (R-91) | zbývá 99,97 BNB; daň 149 993 Kč | 99,97 BNB; 149 993 Kč | ano |
+| Prodej 16. 3. 2026, datum 5. 1. 2027 (R-92) | 140 000 × 15 % = 21 000 Kč | rok 2026, 21 000 Kč | ano |
+| Poplatky v korunách, eurech a BNB, částka po poplatku | 150 000 Kč; příjem 2 001 433,05 Kč | totéž | ano |
+| Totéž, poplatek navíc | 149 634 Kč | 149 634 Kč | ano |
+| Obchod v eurech, poplatky v korunách a dolarech, po poplatku | 35 460 Kč | 35 460 Kč | ano |
+| Hrubý příjem přesně 100 000,00 Kč po přičtení poplatků | 0 Kč | 0 Kč | ano |
+| O haléř víc | 7 338 Kč | 7 338 Kč | ano |
+| Hlídač, jeden soubor na každý rok | 2026: 10 500; 2027: 97 500; 2028: 0 Kč | totéž | ano |
+| **Vstup A (R-97)** | 0 Kč | 7 410 Kč | **ne** |
+| **Vstup B (R-98)**, částka po poplatku | 7 425 Kč | 0 Kč | **ne** |
+
+### Co se nepodařilo zkontrolovat
+- Žádný skutečný výpis. Všechna rozložení jsem složil ze znalosti a z popisů v dřívějších kolech, takže nevím, v jaké měně brokeři poplatky opravdu píšou.
+- Náhodné zkoušky ukazují jen rozložení, která mě napadla.
+- Právní stav a stav DAC8 (v kontrolovaných změnách se neměnily), jiné prohlížeče než Chromium, rychlost stránek, běh automatu na kurzy na GitHubu.
+- Čísla z náhodné zkoušky opravující session; měřil jsem vlastními generátory.
+
+### Co má David vyzkoušet sám
+1. Nahraj vlastní výpis a v náhledu porovnej s výpisem počet prodejů, částky a poplatky. „Prodáno za“ v kartě limitu má s náhledem souhlasit, nanejvýš se liší o poplatek v cizí měně.
+2. Když máš poplatek v jiné měně než částku, zkontroluj dvě věci: že v souboru nejsou řádky s prázdnou částkou (R-97) a jestli je částka před poplatkem, nebo po něm, když se průvodce nezeptá (R-98).
+3. Pro přiznání za rok 2026 zkontroluj, že je v Hlídači u ročního limitu vybraný rok 2026.
+4. Přiložené kurzy ČNB končí 23. 12. 2026. Po sloučení pustit automat na kurzy a ověřit, že končí 31. 12. 2026.
+
+O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
