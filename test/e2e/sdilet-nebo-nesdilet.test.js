@@ -297,3 +297,41 @@ test('kolo 2, R-08: prázdné roky po rodičovské se dopočítají z posledníh
   assert.deepEqual(chyby, []);
   await page.close();
 });
+
+test('kolo 2, R-15: změna roku odchodu v přesném výpočtu předvyplní znovu tabulku i dobu pojištění', async () => {
+  const { page, chyby } = await otevri(CESTA);
+  await page.click('label[for="rezim-presny"]');
+  assert.equal(await page.$eval('#let-b', (el) => el.value), '47'); // 2038 − 1991
+  await vypln(page, '#odchod-b', '2042');
+  assert.equal(await page.$eval('#let-b', (el) => el.value), '51'); // dřív zůstalo 47 let a důchod vyšel 21 106 → 22 953 Kč
+  assert.equal(await page.$('[data-tabulka="b"] input[data-rok="2041"][data-sloupec="vz"]') !== null, true);
+  const presne = await radky(page);
+  assert.deepEqual(presne[1].slice(1), ['22 462 Kč', '24 466 Kč', '+2 004 Kč']);
+  assert.equal(await page.$('[data-zastarala]'), null);
+  await page.click('label[for="rezim-rychly"]');
+  assert.deepEqual(await radky(page), presne); // oba režimy dávají pro stejné zadání stejný výsledek
+  // rok narození přepíše rok odchodu (dokud ho člověk nezměnil sám), a tím i tabulku a dobu pojištění
+  await page.click('label[for="rezim-presny"]');
+  await vypln(page, '#narozeni-a', '1968');
+  const odchodA = await page.$eval('#odchod-a', (el) => el.value);
+  assert.equal(await page.$eval('#let-a', (el) => el.value), String(Number(odchodA) - 1989));
+  const poZmeneNarozeni = await radky(page);
+  await page.click('label[for="rezim-rychly"]');
+  assert.deepEqual(await radky(page), poZmeneNarozeni);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('kolo 2, R-15: po ruční úpravě se doba pojištění nepřepíše, ale stránka na ni upozorní', async () => {
+  const { page } = await otevri(CESTA);
+  await page.click('label[for="rezim-presny"]');
+  await vypln(page, '#let-b', '44');
+  await vypln(page, '#odchod-b', '2042');
+  assert.equal(await page.$eval('#let-b', (el) => el.value), '44');
+  assert.match(await text(page, '[data-tabulka="b"] [data-zastarala]'), /Tabulka a doba pojištění patří k dřívějšímu zadání.*rok odchodu/);
+  assert.equal(await page.$('[data-tabulka="a"] [data-zastarala]'), null);
+  await page.click('[data-odhad="b"]');
+  assert.equal(await page.$eval('#let-b', (el) => el.value), '51');
+  assert.equal(await page.$('[data-zastarala]'), null);
+  await page.close();
+});

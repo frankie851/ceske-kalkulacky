@@ -168,6 +168,18 @@ function prepocitej() {
   casovac = setTimeout(() => { $('[data-oznameni]').textContent = oznameni(model, pravidla); }, 800);
 }
 
+/**
+ * Přesný výpočet po změně roku narození nebo odchodu. Dokud člověk do tabulky ani do doby pojištění
+ * nesáhl, předvyplní se obojí znovu: jinak by se tabulka prodloužila, ale doba pojištění zůstala stará
+ * a stejné zadání by v obou režimech dalo jiný důchod. Po ručních úpravách se nic nepřepisuje
+ * a nad tabulkou se ukáže upozornění.
+ */
+function obnovTabulku(kdo) {
+  if (rezim() !== 'presny') return;
+  if (!tabulkaRucne[kdo]) predvypln(kdo);
+  vykresliTabulku(kdo);
+}
+
 function prepniRezim() {
   const presny = rezim() === 'presny';
   for (const el of $$('[data-jen-presny]')) el.hidden = !presny;
@@ -230,12 +242,13 @@ for (const kdo of LIDE) {
     prepocitej();
     $(`[data-tabulka="${kdo}"] .table-wrap`)?.focus();
   });
-  $(`#odchod-${kdo}`).addEventListener('input', () => { odchodRucne[kdo] = true; });
+  // Během psaní roku tabulku nemažeme: obnoví se, až je rok celý. Posluchače jsou před přepočtem formuláře níž.
+  const poZmeneRoku = () => { if (rokyTabulky(kdo).length) obnovTabulku(kdo); };
+  $(`#odchod-${kdo}`).addEventListener('input', () => { odchodRucne[kdo] = true; poZmeneRoku(); });
   $(`#let-${kdo}`).addEventListener('input', () => { tabulkaRucne[kdo] = true; });
-  for (const id of [`narozeni-${kdo}`, `vek-${kdo}`]) $(`#${id}`).addEventListener('input', () => obnovVek(kdo));
-  for (const id of [`narozeni-${kdo}`, `vek-${kdo}`, `odchod-${kdo}`, `jmeno-${kdo}`]) {
-    $(`#${id}`).addEventListener('change', () => { if (rezim() === 'presny') vykresliTabulku(kdo); });
-  }
+  for (const id of [`narozeni-${kdo}`, `vek-${kdo}`]) $(`#${id}`).addEventListener('input', () => { obnovVek(kdo); poZmeneRoku(); });
+  for (const id of [`narozeni-${kdo}`, `vek-${kdo}`, `odchod-${kdo}`]) $(`#${id}`).addEventListener('change', () => obnovTabulku(kdo));
+  $(`#jmeno-${kdo}`).addEventListener('change', () => { if (rezim() === 'presny') vykresliTabulku(kdo); });
 }
 
 for (const radio of $$('input[name="rezim"]')) radio.addEventListener('change', prepniRezim);
