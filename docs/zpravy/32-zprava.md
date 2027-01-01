@@ -2,7 +2,7 @@ claude/project-thread-9fwm8g
 
 # Zpráva 32: Sdílet, nebo nesdílet?
 
-Stav k 1. 1. 2027. Větev má jiný název než v zadání (`feature/32-sdilet-nebo-nesdilet`), protože prostředí dovoluje odesílat jen do větve uvedené na prvním řádku. Nic není sloučené ani nasazené.
+Stav k 1. 1. 2027, po opravách z revize (kolo 1, viz oddíl „Opravy po revizi“ níže a tabulka „Stav oprav“ v `docs/revize/32-revize.md`). Větev má jiný název než v zadání (`feature/32-sdilet-nebo-nesdilet`), protože prostředí dovoluje odesílat jen do větve uvedené na prvním řádku. Nic není sloučené ani nasazené.
 
 ## Co je hotovo
 
@@ -29,7 +29,7 @@ Pak otevři `http://localhost:8080/prace-rodina/sdilet-nebo-nesdilet/`. Testy: `
 
 - **Úmrtí před přiznáním důchodů** nástroj nepočítá. Zákon tu není jednoznačný (viz níže), nástroj to říká a posílá na správu sociálního zabezpečení.
 - **Předčasný důchod a přesluhování** nástroj nepočítá, důchod bere jako řádný v zadaném roce.
-- **Ocenění doby péče (§ 19a) a výchovné** nástroj nepočítá. Výchovné je v obou variantách stejné. U ocenění péče není jasné, jak se potká se sdílením.
+- **Péči o děti a výchovné (§ 19a a § 34a)** nástroj nepočítá. Úřad u péče o dítě do 3 let srovnává dvě varianty výpočtu a podle nich je i výchovné. Sdílení může variantu přehodit, takže u toho, kdo pečoval, může nástroj přínos sdílení nadhodnotit. Upozornění je přímo u výsledku. Výpočet obou variant by chtěl nový vstup (roky péče, počet dětí) a stojí na pravidle, které zákon neříká jasně (jestli se ocenění za péči sdílí). Doporučuji ho jako samostatné zadání.
 - **Vlastní ilustrace** nástroj nemá, používá obecnou (`nastroj-obecny`).
 - **Celý běh Lighthouse pro všech 20 stránek** se do časového limitu prostředí nevešel. Pro novou stránku zvlášť proběhl (viz níže). Soubor `docs/kontroly/lighthouse.json` jsem proto nechal beze změny.
 
@@ -37,8 +37,8 @@ Pak otevři `http://localhost:8080/prace-rodina/sdilet-nebo-nesdilet/`. Testy: `
 
 - **Kalkulačka MPSV** (`duchodovakalkulacka.mpsv.cz`) nebyla z pracovního prostředí dostupná. Srovnávám jen s kalkulačkou ČSSZ.
 - **Úřední příklad s částkami důchodů se sdílením** jsem u ČSSZ ani MPSV nenašel. Sdílení je ověřené proti textu § 18a, ručním výpočtům a příkladům Banky.cz.
-- **Tři pravidla mají stav `nejasne`** a nástroj je tak označuje: ocenění doby péče při sdílení (§ 19a odst. 4), úmrtí jednoho z manželů před přiznáním důchodů (§ 18a odst. 5) a registrovaní partneři (zákon mluví o manželích, ČSSZ uvádí i partnery).
-- **Přerušení sdílení při práci v cizině** uvádí ČSSZ na webu, v § 18a jsem ho nenašel. Nástroj práci v cizině nepočítá a říká to.
+- **Tři pravidla mají stav `nejasne`** a nástroj je tak označuje: péče o děti a výchovné při sdílení (§ 19a odst. 4 neříká, jestli se ocenění za péči sdílí), úmrtí jednoho z manželů před přiznáním důchodů (§ 18a odst. 5) a přerušení sdílení při práci v cizině (uvádí ho ČSSZ, v § 18a není).
+- **Jak úřad v praxi upraví už přiznaný důchod** podle § 118a odst. 3 zákona č. 582/1991 Sb. Zákon snížení a vrácení přeplatku umožňuje, metodiku jsem nenašel.
 - **Přímý odkaz na tiskopis prohlášení** jsem neověřil, nástroj na něj neodkazuje.
 
 ## Předpoklady
@@ -53,6 +53,9 @@ Pak otevři `http://localhost:8080/prace-rodina/sdilet-nebo-nesdilet/`. Testy: `
 8. **Pozůstalý** se počítá jen pro dobu, kdy už oba starobní důchod pobírají (vyšší důchod celý, z nižšího polovina procentní výměry, § 59).
 9. **Výpočtový základ** se zaokrouhluje jednou, na konci (§ 16 odst. 8). Kalkulačka ČSSZ zaokrouhluje i mezisoučet prvního pásma, proto se může lišit o 1 Kč.
 10. **Oslovení manželů** je „první z manželů“ a „druhý z manželů“, dokud uživatel nezadá jména. Jména zůstávají jen na stránce.
+11. **Dopočet budoucích let** v přesném výpočtu bere podíl průměrné mzdy z výdělku za den bez vyloučených dob v posledním zadaném roce (po revizi, R-08).
+12. **Rozdíl domácnosti do 5 Kč** nástroj popisuje jako „prakticky stejně“, protože vzniká zaokrouhlením každého důchodu na koruny nahoru (po revizi, R-12). Hranice je v `rules.json` (`limity.rozdilZaokrouhleniKc`).
+13. **Sňatek** nástroj nepřijme dřív než v roce, kdy bylo mladšímu z manželů 16 let (po revizi, R-11).
 
 ## Srovnání s úředním výpočtem
 
@@ -82,13 +85,13 @@ Rozdíl je 3 až 12 Kč, nejvýš 0,04 %. Článek bere za osobní vyměřovací
 
 ## Stav definice hotovo
 
-1. **Zdroje odpovídají na šest otázek kroku A s ustanovením.** Splněno. `docs/zdroje/32-zdroje.md`; tři dílčí věci jsou `nejasne` a je u nich napsáno proč.
+1. **Zdroje odpovídají na šest otázek kroku A s ustanovením.** Splněno po opravách. Revize našla věcné chyby u výchovného a u partnerů a chybějící § 118a zákona č. 582/1991 Sb.; všechny tři jsou opravené. Tři dílčí věci jsou `nejasne` a je u nich napsáno proč.
 2. **Důchod bez sdílení souhlasí s úředním výpočtem, aspoň 3 srovnání.** Splněno, 5 srovnání s kalkulačkou ČSSZ (tabulka výše). Kalkulačka MPSV nebyla dostupná.
 3. **Aspoň 15 příkladů s ručně rozepsaným postupem.** Splněno. `test/vypocet.test.js` má 18 číslovaných příkladů s postupem v komentářích: oba pod první hranicí (1), jeden nad a druhý pod (2), jeden nad druhou hranicí (3), stejné výdělky (4), různá doba pojištění (5), manželství 5 let ze 40 (6), sňatek uprostřed roku (7), základ přesně na hranici, korunu pod a korunu nad (8–10) a další (vyloučené dny, rok bez výdělku, nejnižší výměra, konec manželství, první přiznaný důchod, strop výdělku, odchod po roce 2034, pozůstalý).
 4. **Rychlý odhad = přesný výpočet; součet základů se sdílením nemění.** Splněno, dva testy v `test/vypocet.test.js`; totéž ověřuje e2e test přepnutím režimu.
 5. **Křížová kontrola modelových příkladů.** Splněno, tabulka výše.
-6. **Texty bez doporučení, důsledky podle kroku A.** Splněno. `test/vystup.test.js` prochází výsledek pro 9 různých zadání a hledá slova rady (doporuč, vyplatí, výhodné, sdílejte, měli byste a další); e2e test totéž ve skutečné stránce. Texty o nevratnosti, rozvodu a úmrtí jsou navázané na pravidla z `rules.json`.
-7. **Příkazy procházejí.** Splněno 1. 1. 2027: `npm test` 967 z 967, `npm run build` bez chyb, `npm run kontrola` 32 stránek bez nálezu, `npm run test:e2e` 229 z 229. Nový e2e test `test/e2e/sdilet-nebo-nesdilet.test.js` (11 testů) vyplní ve skutečném rozhraní kontrolní příklady 1 a 2 v přesném režimu a výchozí příklad v rychlém. Lighthouse nové stránky (mobil, medián ze 3 běhů): výkon 100, přístupnost 100, doporučené postupy 100, SEO 100. Celý běh Lighthouse pro všechny stránky se do limitu nevešel.
+6. **Texty bez doporučení, důsledky podle kroku A.** Splněno. `test/vystup.test.js` prochází výsledek pro 9 různých zadání a hledá slova rady (doporuč, vyplatí, výhodné, sdílejte, měli byste a další); e2e test totéž ve skutečné stránce. Texty o nevratnosti, rozvodu a úmrtí jsou navázané na pravidla z `rules.json`. Po revizi je opravený popis rozvodu (už přiznaný důchod se může změnit) a výchovného.
+7. **Příkazy procházejí.** Splněno 1. 1. 2027 po opravách: `npm test` 976 z 976, `npm run build` bez chyb, `npm run kontrola` 32 stránek bez nálezu, `npm run test:e2e` 234 z 234. E2e test `test/e2e/sdilet-nebo-nesdilet.test.js` (16 testů) vyplní ve skutečném rozhraní kontrolní příklady 1 a 2 v přesném režimu a výchozí příklad v rychlém. Lighthouse nové stránky (mobil, medián ze 3 běhů): výkon 100, přístupnost 100, doporučené postupy 100, SEO 100. Celý běh Lighthouse pro všechny stránky se do limitu nevešel.
 8. **360 px, klávesnice, bez JavaScriptu.** Splněno, ověřeno e2e testy (šířka dokumentu 360 px v obou režimech; psaní a Enter z klávesnice; bez JavaScriptu formulář a ukázkový výsledek s označením ukázky) a kontrolou webu (axe, přetečení na 360 px).
 9. **Žádný požadavek mimo vlastní web.** Splněno, ověřeno za běhu v e2e testu: při načtení, vyplňování a přepnutí režimu neodešel žádný požadavek na jinou doménu, adresa stránky se nezměnila a do úložiště prohlížeče ani do cookies se nic nezapsalo.
 10. **Dostupnost z navigace, kategorie a vyhledávání; ostatní nástroje fungují.** Splněno. Kategorie Práce a rodina je v hlavní navigaci a nástroj je na její stránce, na stránce Co se mění v roce 2027 a ve vyhledávání (dotazy „sdílení“, „duchod manzele“, „sdilet“). Všechny dosavadní testy procházejí. Nástroj není skrytý; sestavení se skrytými nástroji (`npm run build:vse`) proběhlo bez chyb.
@@ -96,10 +99,21 @@ Rozdíl je 3 až 12 Kč, nejvýš 0,04 %. Článek bere za osobní vyměřovací
 
 ## Doporučený další krok
 
-Projít stránku očima na telefonu a přečíst texty výsledku (hlavně „Co když“). Potom rozhodnout o sloučení pull requestu. Po sloučení stojí za to zeptat se ČSSZ na tři nejasné body a podle odpovědi upravit stavy v `rules.json`. Až vláda vyhlásí parametry na rok 2028, přidat je do `parametryRoku` a posunout `zakladniRok`.
+Spustit další kolo revize nad touto větví. Potom projít stránku očima na telefonu, přečíst texty výsledku (hlavně upozornění na péči o děti a „Co když“) a rozhodnout o sloučení pull requestu. Stojí za to zeptat se ČSSZ na nejasné body (péče a sdílení, úmrtí před důchodem, práce v cizině, úprava přiznaného důchodu) a podle odpovědi upravit stavy v `rules.json`. Výpočet obou variant péče o děti doporučuji jako samostatné zadání. Až vláda vyhlásí parametry na rok 2028, přidat je do `parametryRoku` a posunout `zakladniRok`.
+
+## Opravy po revizi (kolo 1)
+
+Revize `docs/revize/32-revize.md` (verdikt Nepouštět, 14 nálezů). Fakta z nálezů jsem si ověřil sám v e-Sbírce ve znění k 1. 1. 2027 (zákon č. 155/1995 Sb. § 19a, § 24, § 29, § 34a; zákon č. 582/1991 Sb. § 85a a § 118a) a na webu ČSSZ. Všechna sedí. Stav každého nálezu je v tabulce „Stav oprav“ na konci revize.
+
+- **Opraveno 13 ze 14:** R-01 až R-13. Ke každé opravě výpočtu nebo rozhodování je test, který by původní chybu zachytil (`test/vystup.test.js`, `test/vypocet.test.js`, `test/e2e/sdilet-nebo-nesdilet.test.js`).
+- **R-01 je opravený variantou s upozorněním,** ne výpočtem obou variant péče. Důvody jsou výše v části „Co hotovo není“. Rozhodnutí, jestli to stačí, je na další revizi a na Davidovi.
+- **Odloženo: R-14** (délka stránky na telefonu). Není to minutová úprava a blok omezení vykresluje společný layout všech nástrojů.
+- **Mimo nálezy se nezměnilo nic.** Změny jsou jen ve složce nástroje, v jeho testech a ve třech dokumentech.
+- **Hlavní číslo výsledku** už není jedno („Kolik sdílení přesune“), ale dvě: změna důchodu každého z manželů zvlášť, nahoře i ve spodní liště.
 
 ## Průběh
 
 - **Hotovo:** zadání v repozitáři; krok A a krok B (zdroje); `rules.json`; výpočet (`vypocet.js`); texty a kontrola zadání (`vystup.js`); stránka, styl a klientský skript; testy výpočtu, textů, srovnání s ČSSZ a s Banky.cz; e2e test; zapojení do webu; všechny kontroly; tato zpráva; větev odeslaná a draft pull request.
-- **Rozpracované:** nic.
+- **Hotovo po revizi (kolo 1):** opravy R-01 až R-13 s testy, doplněné zdroje, tabulka „Stav oprav“ v revizi, větev odeslaná.
+- **Rozpracované:** nic. Čeká se na další kolo revize.
 - **Kde navázat:** otevřené body výše. Srovnání s kalkulačkou ČSSZ se opakuje tak, že se do souboru kalkulačky zadají vstupy z `test/cssz-kalkulacka.test.js` a porovnají buňky uvedené v hlavičce testu.
