@@ -43,16 +43,17 @@
   {
     "slug": "prace-rodina",
     "nazev": "Práce a rodina",
-    "popis": "Konec práce, rodičovská, přijímačky na střední školu a plánování volna.",
+    "popis": "Konec práce, rodičovská, přijímačky na střední školu, plánování volna a důchody manželů.",
     "kratce": "Výpověď, rodičovská, přijímačky, volno",
-    "uvod": "Konec práce, rodičovská, přijímačky na střední školu a plánování volna. Životní události v klidu a s čísly.",
+    "uvod": "Konec práce, rodičovská, přijímačky na střední školu, plánování volna a důchody manželů. Životní události v klidu a s čísly.",
     "ilustrace": "kategorie-prace",
     "pomocnik": [
       { "text": "Pracuji na DPP nebo DPČ", "nastroj": "dohodar-2027" },
       { "text": "Dostávám výpověď", "nastroj": "vypoved-2026" },
       { "text": "Plánujeme rodičovskou", "nastroj": "rodicovska" },
       { "text": "Dítě jde na střední", "nastroj": "prijimacky" },
-      { "text": "Kdy si vzít dovolenou", "nastroj": "volno-2027" }
+      { "text": "Kdy si vzít dovolenou", "nastroj": "volno-2027" },
+      { "text": "Máme si sdílet výdělky na důchod?", "nastroj": "sdilet-nebo-nesdilet" }
     ]
   },
   {

@@ -1,7 +1,7 @@
 {
-  "datum": "2026-11-07T21:22:50.054Z",
-  "prefix": "/ceske-kalkulacky/",
-  "stranek": 29,
+  "datum": "2027-01-01T01:06:45.107Z",
+  "prefix": "/",
+  "stranek": 32,
   "chyb": 0,
   "stranky": [
     {
@@ -34,6 +34,10 @@
     },
     {
       "stranka": "/dane-podnikani/cestovni-prikaz-2027/",
+      "chyby": []
+    },
+    {
+      "stranka": "/dane-podnikani/co-se-mi-meni-2027/",
       "chyby": []
     },
     {
@@ -97,11 +101,19 @@
       "chyby": []
     },
     {
+      "stranka": "/prace-rodina/dohodar-2027/",
+      "chyby": []
+    },
+    {
       "stranka": "/prace-rodina/prijimacky/",
       "chyby": []
     },
     {
       "stranka": "/prace-rodina/rodicovska/",
+      "chyby": []
+    },
+    {
+      "stranka": "/prace-rodina/sdilet-nebo-nesdilet/",
       "chyby": []
     },
     {

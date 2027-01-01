@@ -109,6 +109,7 @@ kde je součástí názvu nástroje (pravidla jiného roku = nová verze nástro
 /prace-rodina/rodicovska/
 /prace-rodina/prijimacky/
 /prace-rodina/volno-2027/
+/prace-rodina/sdilet-nebo-nesdilet/
 
 /dluhy/
 /dluhy/exekuce-nebo-oddluzeni/
