@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { zkontroluj, modelSdileni, vysledekHtml, shrnuti, vysvetleni, popisSdileni, napovedaOdchodu, zmenyLista, popisDopoctu, zdrojVeta } from '../vystup.js';
+import { zkontroluj, modelSdileni, vysledekHtml, shrnuti, vysvetleni, popisSdileni, napovedaOdchodu, zmenyLista, popisDopoctu, zdrojVeta, popisPuvodu, varovaniTabulky } from '../vystup.js';
 
 const pravidla = JSON.parse(fs.readFileSync(new URL('../rules.json', import.meta.url), 'utf8'));
 const zadani = (zmeny = {}) => ({
@@ -252,7 +252,7 @@ test('R-13: hlášky říkají povolený rozsah', () => {
 test('kolo 2, R-08: věta nad tabulkou říká, které roky se dopočítávají, podle kterého roku a kolik to dělá měsíčně', () => {
   // 2022: 480 000 Kč = 480 000 / 40 638 × 51 663 / 12 = 50 852 Kč měsíčně v dnešních cenách. Rodičovská 2023–2025 vzorem není.
   const zadane = [{ rok: 2022, vz: 480000, vyloucene: null }, { rok: 2023, vz: 0, vyloucene: 365 }, { rok: 2024, vz: 0, vyloucene: 366 }, { rok: 2025, vz: 0, vyloucene: 365 }];
-  assert.equal(popisDopoctu(zadane, 2030, pravidla).replace(/\u00a0/g, ' '), 'Roky 2026 až 2029 dopočítáváme podle roku 2022: asi 50 852 Kč měsíčně v dnešních cenách. Dny, které máš v dopočítaných letech jako vyloučené, necháváme bez výdělku. Když to nesedí, vyplň ty roky ručně.');
+  assert.equal(popisDopoctu(zadane, 2030, pravidla).replace(/\u00a0/g, ' '), 'Roky 2026 až 2029 dopočítáváme podle roku 2022: asi 50 852 Kč měsíčně v dnešních cenách. Počítáme tedy, že od roku 2026 zase vyděláváš jako v roce 2022. Jestli ne, napiš do roku 2026 nulu a zkopíruj ji šipkou do dalších let. Dny, které máš v dopočítaných letech jako vyloučené, necháváme bez výdělku. Když to nesedí, vyplň ty roky ručně.');
   assert.match(popisDopoctu(zadane, 2027, pravidla), /^Rok 2026 dopočítáváme podle roku 2022/);
   assert.equal(popisDopoctu(zadane, 2026, pravidla), ''); // všechny roky jsou zadané
   assert.equal(popisDopoctu([{ rok: 2025, vz: 0, vyloucene: null }], 2030, pravidla), ''); // žádný výdělek: hlásí to kontrola zadání
@@ -274,11 +274,11 @@ test('kolo 2, R-16: upozornění i pravidlo říkají, že se pravidla pro péč
 
 test('kolo 2, R-17: průměrná mzda za péči jen u prvních dvou dětí a u nižší závislosti polovina', () => {
   // § 19a odst. 1 věta druhá: „nejvýše u prvních 2 těchto dětí“; odst. 6: koeficient 0,5 u stupně I (dítě do 10 let) a stupně II
-  assert.deepEqual([pravidla.pece.oceneniNejvysDeti, pravidla.pece.oceneniNizsiZavislostProcent], [2, 50]);
+  assert.deepEqual([pravidla.pece.oceneniNejvysDeti, pravidla.pece.oceneniNizsiZavislostProcent, pravidla.pece.oceneniNizsiZavislostDiteDo], [2, 50, 10]);
   const uCisel = cast(htmlVysledku(zadani()), 'id="vysledek"', 'id="sdilet-proc"');
-  assert.match(uCisel, /Průměrnou mzdu připočte nejvýš u prvních 2 dětí, u péče o osobu s lehkou nebo středně těžkou závislostí jen 50 % z ní\./);
+  assert.match(uCisel, /Průměrnou mzdu připočte nejvýš u prvních 2 dětí, u péče o osobu se středně těžkou závislostí nebo o dítě do 10 let s lehkou závislostí jen 50 % z ní\./);
   const pece = pravidla.sdileni.pravidla.find((p) => p.id === 'pece');
-  assert.match(pece.text, /Průměrnou mzdu připočte nejvýš u prvních dvou dětí, u péče o osobu s lehkou nebo středně těžkou závislostí jen polovinu\./);
+  assert.match(pece.text, /Průměrnou mzdu připočte nejvýš u prvních dvou dětí, u péče o osobu se středně těžkou závislostí nebo o dítě do 10 let s lehkou závislostí jen polovinu\./);
   assert.match(pece.zdroj, /§ 19a odst\. 1 až 6/);
 });
 
@@ -301,4 +301,65 @@ test('kolo 2, R-19: řádek Zdroj nemá za zkratkou dvě tečky', () => {
   assert.equal(zdrojVeta('§ 24 odst. 2 zákona č. 155/1995 Sb.'), 'Zdroj: § 24 odst. 2 zákona č. 155/1995 Sb.');
   assert.equal(zdrojVeta('ČSSZ, Důchodová reforma'), 'Zdroj: ČSSZ, Důchodová reforma.');
   for (const z of [zadani(), zadani({ a: { mzda: 250000 }, b: { mzda: 18000 } })]) assert.doesNotMatch(text(htmlVysledku(z)), /\.\.(?!\.)/);
+});
+
+// ---------- Opravy po revizi, kolo 3 ----------
+const bezPevnychMezer = (t) => t.replace(/\u00a0/g, ' ');
+const presne = (zmeny = {}) => {
+  // Přesný výpočet: 2003, důchod 2027, rozhodné období 2022–2026
+  const osoba = (rada, letPojisteni = 8) => ({ jmeno: '', rokNarozeni: 2003, sloupec: 'muz', rokPriznani: 2027, letPojisteni, zadane: rada });
+  const plna = (vz) => [2022, 2023, 2024, 2025, 2026].map((rok) => ({ rok, vz, vyloucene: null }));
+  return { rezim: 'presny', a: osoba(zmeny.a ?? plna(600000), zmeny.letA), b: osoba(zmeny.b ?? plna(400000)), rokSnatku: 2022, rokKonce: zmeny.rokKonce ?? null };
+};
+
+test('kolo 3, R-20: věta nad tabulkou říká, jestli jsou čísla z ukázky, nebo z vlastního rychlého odhadu', () => {
+  const p = { mzda: 34000, rokOd: 1991, zOdhadu: 47, rucnich: 0, dobaZOdhadu: true };
+  assert.equal(bezPevnychMezer(popisPuvodu({ ...p, ukazka: true })), 'Tabulka i doba pojištění jsou vyplněné ukázkou, ne tvými údaji: mzda 34 000 Kč měsíčně, práce od roku 1991. Jakmile zadáš vlastní výdělek, ukázka z tabulky i z doby pojištění zmizí.');
+  assert.match(popisPuvodu({ ...p, ukazka: true, dobaZOdhadu: false }), /^Tabulka je vyplněná ukázkou, ne tvými údaji/);
+  assert.match(popisPuvodu({ ...p, ukazka: true, zOdhadu: 0 }), /^Doba pojištění je vyplněná ukázkou, ne tvými údaji/);
+  assert.match(popisPuvodu({ ...p, ukazka: false }), /^Tabulka i doba pojištění jsou vyplněné tvým rychlým odhadem: .*Přepiš roky, které znáš z výpisu\. Ostatní zůstanou z odhadu\.$/);
+  assert.match(popisPuvodu({ ...p, ukazka: false, rucnich: 3, zOdhadu: 9 }), /^Roky, které zůstaly nepřepsané, jsou dál z rychlého odhadu: mzda/);
+  assert.equal(popisPuvodu({ ...p, ukazka: false, zOdhadu: 0 }), ''); // z odhadu nezbylo nic
+  assert.equal(popisPuvodu({ ...p, ukazka: true, zOdhadu: 0, dobaZOdhadu: false }), '');
+});
+
+test('kolo 3, R-20: doba pojištění delší než od 15 let věku do odchodu dostane upozornění', () => {
+  // 2003 → 2027: od 15 let uplyne nejvýš 2027 − 2003 − 15 = 9 let
+  const spodek = (z) => text(htmlVysledku(z));
+  assert.doesNotMatch(spodek(presne({ letA: 9 })), /je delší, než může být/);
+  const moc = spodek(presne({ letA: 10 }));
+  assert.match(moc, /První z manželů: doba pojištění 10 let je delší, než může být/);
+  assert.match(moc, /Od 15 let věku do odchodu do důchodu v roce 2027 uplyne nejvýš 9 let\. Zkontroluj dobu pojištění podle výpisu\./);
+  assert.doesNotMatch(moc, /Druhý z manželů: doba pojištění \d+ let je delší/);
+  assert.doesNotMatch(spodek(zadani()), /je delší, než může být/); // rychlý odhad hlídá začátek práce sám
+});
+
+test('kolo 3, R-21: po roce bez výdělku stránka řekne, že počítá s návratem k výdělku, a jak zadat nulu', () => {
+  // 2024: 555 336 Kč (12 × průměrná mzda roku 2024). 2025: výdělek 0, žádné vyloučené dny (doma bez příjmu). Roky od 2026 prázdné.
+  const doma = [{ rok: 2024, vz: 555336, vyloucene: null }, { rok: 2025, vz: 0, vyloucene: null }];
+  assert.equal(bezPevnychMezer(popisDopoctu(doma, 2029, pravidla)), 'Roky 2026 až 2028 dopočítáváme podle roku 2024: asi 51 663 Kč měsíčně v dnešních cenách. Počítáme tedy, že od roku 2026 zase vyděláváš jako v roce 2024. Jestli ne, napiš do roku 2026 nulu a zkopíruj ji šipkou do dalších let. Dny, které máš v dopočítaných letech jako vyloučené, necháváme bez výdělku. Když to nesedí, vyplň ty roky ručně.');
+  assert.match(popisDopoctu(doma, 2027, pravidla), /Jestli ne, napiš do roku 2026 nulu\. Dny/); // jediný dopočítaný rok: není kam kopírovat
+  // poslední zadaný rok je běžný rok s výdělkem: věta navíc není
+  assert.doesNotMatch(popisDopoctu([{ rok: 2024, vz: 555336, vyloucene: null }], 2029, pravidla), /zase vyděláváš/);
+  // nuly zadané až do důchodu: nic se nedopočítává
+  assert.equal(popisDopoctu([...doma, { rok: 2026, vz: 0, vyloucene: null }, { rok: 2027, vz: 0, vyloucene: null }, { rok: 2028, vz: 0, vyloucene: null }], 2029, pravidla), '');
+});
+
+test('kolo 3, R-22: celý vyloučený rok s výdělkem má hlášku nad tabulkou i u výsledku', () => {
+  const rada = [{ rok: 2023, vz: 400000, vyloucene: 365 }, { rok: 2024, vz: 400000, vyloucene: 365 }, { rok: 2025, vz: 0, vyloucene: 365 }, { rok: 2026, vz: 400000, vyloucene: 364 }];
+  // 2024 je přestupný (366 dnů), 365 vyloučených tedy není celý rok. 2025 nemá výdělek, 2026 má den s výdělkem.
+  assert.equal(varovaniTabulky(rada), 'Rok 2023 je celý vyloučený, ale má výdělek. Výdělek se pak započítá, dny ne, a průměr výdělků vyjde vyšší. Zkontroluj ho podle výpisu.');
+  assert.match(varovaniTabulky([...rada, { rok: 2022, vz: 1, vyloucene: 365 }]), /^Roky 2023, 2022 jsou celé vyloučené, ale mají výdělek\..*Zkontroluj je podle výpisu\.$/);
+  assert.equal(varovaniTabulky(rada.slice(1)), '');
+  const b = [2022, 2023, 2024, 2025, 2026].map((rok) => ({ rok, vz: 400000, vyloucene: rok === 2023 ? 365 : null }));
+  const html = text(htmlVysledku(presne({ b })));
+  assert.match(html, /Druhý z manželů: celý vyloučený rok s výdělkem Rok 2023 je celý vyloučený, ale má výdělek\./);
+  assert.doesNotMatch(html, /První z manželů: celý vyloučený rok/);
+  assert.doesNotMatch(text(htmlVysledku(presne())), /celý vyloučený rok/);
+});
+
+test('kolo 3, R-25: konec manželství má stejnou horní mez jako rok sňatku', () => {
+  assert.match(zkontroluj({ ...zadani(), rokKonce: 3000 }, pravidla).chyby.konec, /Zadej rok konce manželství nejvýš 2080\./);
+  assert.equal(zkontroluj({ ...zadani(), rokKonce: 2080 }, pravidla).chyby.konec, undefined);
+  assert.equal(zkontroluj({ ...zadani(), rokKonce: 2010 }, pravidla).chyby.konec, undefined);
 });

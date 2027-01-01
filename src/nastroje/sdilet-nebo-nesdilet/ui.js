@@ -4,7 +4,7 @@ import { prectiCislo } from '../../js/cislo-vstup.js';
 import { cislo } from '../../js/format.js';
 import { esc } from '../../js/graf.js';
 import { rokDuchodovehoVeku, rychlaRada, doplnRadu, zacatekObdobi } from './vypocet.js';
-import { modelSdileni, vysledekHtml, oznameni, napovedaOdchodu, ikona, zmenyLista, popisDopoctu } from './vystup.js';
+import { modelSdileni, vysledekHtml, oznameni, napovedaOdchodu, ikona, zmenyLista, popisDopoctu, popisPuvodu, varovaniTabulky } from './vystup.js';
 
 const $ = (sel, kde = document) => kde.querySelector(sel);
 const $$ = (sel, kde = document) => [...kde.querySelectorAll(sel)];
@@ -15,8 +15,17 @@ const form = $('#sdilet-formular');
 const LIDE = ['a', 'b'];
 const OZNACENI = { a: 'první z manželů', b: 'druhý z manželů' };
 
-/** Hodnoty tabulky výdělků po letech: co uživatel napsal, klíč je rok. Žije jen v paměti stránky. */
+/**
+ * Hodnoty tabulky výdělků po letech, klíč je rok: { vz, vyl, odhad }. Žije jen v paměti stránky.
+ * odhad = výdělek do buňky napsalo předvyplnění z rychlého odhadu, ne člověk.
+ */
 const tabulky = { a: new Map(), b: new Map() };
+/** Z čeho je tabulka předvyplněná: { mzda, rokOd, ukazka }. ukazka = mzda a začátek práce jsou výchozí čísla stránky, ne údaje člověka. */
+const puvod = { a: null, b: null };
+/** Doba pojištění je z předvyplnění a člověk ji nepřepsal. */
+const dobaZOdhadu = { a: false, b: false };
+/** Mzdu ani začátek práce v rychlém odhadu nikdo nezměnil: jsou to čísla ukázky. */
+const jeUkazka = (kdo) => ['mzda', 'od'].every((pole) => cisloPole(`${pole}-${kdo}`) === prectiCislo($(`#${pole}-${kdo}`).defaultValue, { zaporne: false }));
 /** Rok odchodu přepisujeme podle roku narození jen do chvíle, než ho uživatel změní sám. */
 const odchodRucne = { a: false, b: false };
 /** Tabulku přepisujeme rychlým odhadem při každém přepnutí, dokud do ní uživatel sám nezasáhne. */
@@ -70,12 +79,54 @@ function predvypln(kdo) {
   const mzda = cisloPole(`mzda-${kdo}`);
   const rokOd = cisloPole(`od-${kdo}`);
   const odchod = cisloPole(`odchod-${kdo}`);
+  const narozeni = cisloPole(`narozeni-${kdo}`);
   tabulky[kdo].clear();
   tabulkaRucne[kdo] = false;
   tabulkaZ[kdo] = klicOdhadu(kdo);
-  if (![mzda, rokOd, odchod].every(Number.isInteger) || mzda < 1) return;
-  for (const r of rychlaRada({ mzda, rokOd, rokPriznani: odchod }, pravidla)) tabulky[kdo].set(r.rok, { vz: String(r.vz), vyl: '' });
-  $(`#let-${kdo}`).value = String(Math.max(0, odchod - rokOd));
+  puvod[kdo] = null;
+  if (dobaZOdhadu[kdo]) $(`#let-${kdo}`).value = ''; // stará předvyplněná doba k novému zadání nepatří
+  dobaZOdhadu[kdo] = false;
+  if (![mzda, rokOd, odchod, narozeni].every(Number.isInteger) || mzda < 1) return;
+  // Začátek práce je v přesném výpočtu schovaný. Když k roku narození nesedí (rychlý odhad by ho odmítl), nepředvyplňujeme nic.
+  if (rokOd < narozeni + pravidla.limity.vekPraceOd || rokOd >= odchod) return;
+  puvod[kdo] = { mzda, rokOd, ukazka: jeUkazka(kdo) };
+  for (const r of rychlaRada({ mzda, rokOd, rokPriznani: odchod }, pravidla)) tabulky[kdo].set(r.rok, { vz: String(r.vz), vyl: '', odhad: true });
+  $(`#let-${kdo}`).value = String(odchod - rokOd);
+  dobaZOdhadu[kdo] = true;
+}
+
+/**
+ * Po prvním ručním zápisu výdělku zmizí z tabulky ukázka ze stránky a s ní i doba pojištění z ukázky.
+ * Jinak by roky, které člověk nepřepsal, zůstaly s cizí mzdou a tvářily se jako jeho zadání. Roky po
+ * posledním zadaném pak nástroj dopočítá z něj, jak slibuje text nad tabulkou.
+ * Vlastní rychlý odhad se nemaže: jsou to údaje člověka a věta nad tabulkou říká, že tam zůstaly.
+ * (Mazat jen pozdější roky odhadu nejde: po zápisu dalšího roku by prázdné roky mezi nimi znamenaly roky bez výdělku.)
+ */
+function uklidOdhad(kdo) {
+  const m = tabulky[kdo];
+  if (!puvod[kdo]?.ukazka || ![...m.values()].some((h) => !h.odhad && h.vz.trim() !== '')) return;
+  for (const [rok, h] of [...m]) if (h.odhad) m.set(rok, { vz: '', vyl: h.vyl, odhad: false });
+  if (dobaZOdhadu[kdo]) { $(`#let-${kdo}`).value = ''; dobaZOdhadu[kdo] = false; }
+  // Tabulka se kvůli psaní nepřekresluje (pole by ztratilo kurzor), přepíšou se jen vyprázdněná pole.
+  for (const input of $$(`[data-tabulka="${kdo}"] input[data-sloupec="vz"]`)) {
+    const hodnota = m.get(Number(input.dataset.rok))?.vz ?? '';
+    if (input !== document.activeElement && input.value !== hodnota) input.value = hodnota;
+  }
+}
+
+/** Věta nad tabulkou: z čeho jsou předvyplněná čísla (ukázka, nebo vlastní rychlý odhad). */
+function obnovPuvod(kdo) {
+  const veta = $(`[data-tabulka="${kdo}"] [data-puvod]`);
+  if (!veta) return;
+  const bunky = [...tabulky[kdo].values()];
+  const popis = puvod[kdo] ? popisPuvodu({
+    ...puvod[kdo],
+    zOdhadu: bunky.filter((h) => h.odhad).length,
+    rucnich: bunky.filter((h) => !h.odhad && h.vz.trim() !== '').length,
+    dobaZOdhadu: dobaZOdhadu[kdo],
+  }) : '';
+  veta.hidden = !popis;
+  $('span', veta).textContent = popis;
 }
 
 function zadaneRoky(kdo) {
@@ -102,7 +153,9 @@ function vykresliTabulku(kdo) {
     ? `<p class="note" data-zastarala>${ikona('ikona-info', sprite)}<span>Tabulka a doba pojištění patří k dřívějšímu zadání. Mzda, začátek práce nebo rok odchodu se od té doby změnily. Zkontroluj je, nebo je tlačítkem Vyplnit znovu odhadem přepiš novým odhadem.</span></p>`
     : '';
   box.innerHTML = `${zastarala}<p class="small muted">Do sloupce jde vložit celý sloupec čísel ze schránky: klikni do prvního roku a vlož. Prázdný rok před posledním vyplněným znamená rok bez výdělku. Roky po posledním vyplněném dopočítáme stejným podílem průměrné mzdy.</p>
+<p class="note" data-puvod hidden>${ikona('ikona-info', sprite)}<span></span></p>
 <p class="note" data-dopocet hidden>${ikona('ikona-info', sprite)}<span></span></p>
+<p class="note" data-vylouceny hidden>${ikona('ikona-vystraha', sprite)}<span></span></p>
 <div class="table-wrap" role="region" aria-label="Výdělky po letech, ${kdoText}" tabindex="0"><table>
 <caption class="sr-only">Výdělky po letech, ${kdoText}</caption>
 <thead><tr><th scope="col">Rok</th><th scope="col">Vyměřovací základ (Kč)</th><th scope="col">Vyloučené dny</th><th scope="col"><span class="sr-only">Zkopírovat dolů</span></th></tr></thead>
@@ -122,11 +175,17 @@ function obnovDopoctene(kdo) {
     const rok = Number(input.dataset.rok);
     input.placeholder = dopoctene.has(rok) ? `≈ ${cislo(dopoctene.get(rok))}` : '';
   }
-  const popis = Number.isInteger(odchod) ? popisDopoctu(zadane, odchod, pravidla) : '';
-  const veta = $(`[data-tabulka="${kdo}"] [data-dopocet]`);
-  if (!veta) return;
-  veta.hidden = !popis;
-  $('span', veta).textContent = popis;
+  const vety = {
+    dopocet: Number.isInteger(odchod) ? popisDopoctu(zadane, odchod, pravidla) : '',
+    vylouceny: varovaniTabulky(zadane),
+  };
+  for (const [klic, popis] of Object.entries(vety)) {
+    const veta = $(`[data-tabulka="${kdo}"] [data-${klic}]`);
+    if (!veta) continue;
+    veta.hidden = !popis;
+    $('span', veta).textContent = popis;
+  }
+  obnovPuvod(kdo);
 }
 
 function prectiZadani() {
@@ -208,10 +267,12 @@ function vlozSloupec(e, kdo) {
     const bunky = radek.split('\t').map((b) => b.trim());
     const h = { vz: '', vyl: '', ...tabulky[kdo].get(rok) };
     h[sloupec] = bunky[0];
+    if (sloupec === 'vz') h.odhad = false;
     if (sloupec === 'vz' && bunky.length > 1) h.vyl = bunky[1]; // dva sloupce vedle sebe: výdělek a vyloučené dny
     tabulky[kdo].set(rok, h);
   });
   tabulkaRucne[kdo] = true;
+  uklidOdhad(kdo);
   vykresliTabulku(kdo);
   prepocitej();
 }
@@ -223,8 +284,10 @@ for (const kdo of LIDE) {
     if (!rok) return;
     const h = { vz: '', vyl: '', ...tabulky[kdo].get(Number(rok)) };
     h[sloupec] = e.target.value;
+    if (sloupec === 'vz') h.odhad = false;
     tabulky[kdo].set(Number(rok), h);
     tabulkaRucne[kdo] = true;
+    if (sloupec === 'vz') uklidOdhad(kdo);
   });
   box.addEventListener('paste', (e) => { if (e.target.dataset.rok) vlozSloupec(e, kdo); });
   box.addEventListener('click', (e) => {
@@ -233,10 +296,15 @@ for (const kdo of LIDE) {
     if (tl.dataset.dolu) {
       const od = Number(tl.dataset.dolu);
       const vz = tabulky[kdo].get(od)?.vz ?? '';
-      for (const rok of rokyTabulky(kdo)) if (rok > od) tabulky[kdo].set(rok, { vz: '', vyl: '', ...tabulky[kdo].get(rok), vz });
+      tabulky[kdo].set(od, { vz: '', vyl: '', ...tabulky[kdo].get(od), odhad: false });
+      for (const rok of rokyTabulky(kdo)) if (rok > od) tabulky[kdo].set(rok, { vz: '', vyl: '', ...tabulky[kdo].get(rok), vz, odhad: false });
       tabulkaRucne[kdo] = true;
+      uklidOdhad(kdo);
     } else if (tl.dataset.odhad) predvypln(kdo);
-    else if (tl.dataset.vymazat) { tabulky[kdo].clear(); tabulkaRucne[kdo] = true; tabulkaZ[kdo] = klicOdhadu(kdo); }
+    else if (tl.dataset.vymazat) {
+      if (puvod[kdo]?.ukazka && dobaZOdhadu[kdo]) { $(`#let-${kdo}`).value = ''; dobaZOdhadu[kdo] = false; } // s ukázkou mizí i její doba pojištění
+      tabulky[kdo].clear(); puvod[kdo] = null; tabulkaRucne[kdo] = true; tabulkaZ[kdo] = klicOdhadu(kdo);
+    }
     else return;
     vykresliTabulku(kdo);
     prepocitej();
@@ -245,7 +313,7 @@ for (const kdo of LIDE) {
   // Během psaní roku tabulku nemažeme: obnoví se, až je rok celý. Posluchače jsou před přepočtem formuláře níž.
   const poZmeneRoku = () => { if (rokyTabulky(kdo).length) obnovTabulku(kdo); };
   $(`#odchod-${kdo}`).addEventListener('input', () => { odchodRucne[kdo] = true; poZmeneRoku(); });
-  $(`#let-${kdo}`).addEventListener('input', () => { tabulkaRucne[kdo] = true; });
+  $(`#let-${kdo}`).addEventListener('input', () => { tabulkaRucne[kdo] = true; dobaZOdhadu[kdo] = false; });
   for (const id of [`narozeni-${kdo}`, `vek-${kdo}`]) $(`#${id}`).addEventListener('input', () => { obnovVek(kdo); poZmeneRoku(); });
   for (const id of [`narozeni-${kdo}`, `vek-${kdo}`, `odchod-${kdo}`]) $(`#${id}`).addEventListener('change', () => obnovTabulku(kdo));
   $(`#jmeno-${kdo}`).addEventListener('change', () => { if (rezim() === 'presny') vykresliTabulku(kdo); });

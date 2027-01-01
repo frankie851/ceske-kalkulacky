@@ -48,7 +48,39 @@ export function popisDopoctu(zadane, rokPriznani, pravidla) {
   const vzor = vzorDopoctu(zadane, pravidla);
   if (!roky.length || !vzor) return '';
   const ktere = roky.length === 1 ? `Rok ${roky[0]} dopočítáváme` : `Roky ${roky[0]} až ${roky[roky.length - 1]} dopočítáváme`;
-  return `${ktere} podle roku ${vzor.rok}: asi ${kc(vzor.mesicne)} měsíčně v dnešních cenách. Dny, které máš v dopočítaných letech jako vyloučené, necháváme bez výdělku. Když to nesedí, vyplň ty roky ručně.`;
+  // Poslední zadaný rok je bez výdělku nebo skoro celý vyloučený a vzorem je dřívější rok: řekneme výslovně, s čím počítáme.
+  const posledni = Math.max(...zadane.filter((r) => r.vz !== null && r.vz !== undefined).map((r) => r.rok));
+  const navrat = vzor.rok < posledni
+    ? ` Počítáme tedy, že od roku ${roky[0]} zase vyděláváš jako v roce ${vzor.rok}. Jestli ne, napiš do roku ${roky[0]} nulu${roky.length > 1 ? ' a zkopíruj ji šipkou do dalších let' : ''}.`
+    : '';
+  return `${ktere} podle roku ${vzor.rok}: asi ${kc(vzor.mesicne)} měsíčně v dnešních cenách.${navrat} Dny, které máš v dopočítaných letech jako vyloučené, necháváme bez výdělku. Když to nesedí, vyplň ty roky ručně.`;
+}
+
+/**
+ * Věta nad tabulkou přesného výpočtu: z čeho jsou předvyplněná čísla. Mzda a začátek práce jsou v přesném
+ * výpočtu schované, takže bez věty by nebylo poznat, že tabulka obsahuje ukázku ze stránky a ne údaje člověka.
+ * @param {{ukazka:boolean, mzda:number, rokOd:number, zOdhadu:number, rucnich:number, dobaZOdhadu:boolean}} p
+ */
+export function popisPuvodu({ ukazka, mzda, rokOd, zOdhadu, rucnich, dobaZOdhadu }) {
+  if (!zOdhadu && !(ukazka && dobaZOdhadu)) return '';
+  const z = `mzda ${kc(mzda)} měsíčně, práce od roku ${rokOd}`;
+  const co = zOdhadu && dobaZOdhadu ? 'Tabulka i doba pojištění jsou vyplněné' : zOdhadu ? 'Tabulka je vyplněná' : 'Doba pojištění je vyplněná';
+  if (ukazka) return `${co} ukázkou, ne tvými údaji: ${z}. Jakmile zadáš vlastní výdělek, ukázka z tabulky i z doby pojištění zmizí.`;
+  if (!rucnich) return `${co} tvým rychlým odhadem: ${z}. Přepiš roky, které znáš z výpisu. Ostatní zůstanou z odhadu.`;
+  return `Roky, které zůstaly nepřepsané, jsou dál z rychlého odhadu: ${z}.`;
+}
+
+/** Roky, které jsou celé vyloučené, a přesto mají výdělek: výdělek by se započítal, dny ne, a průměr by vyšel vyšší. */
+export const celeVyloucenesVydelkem = (rada) => rada.filter((r) => r.vz > 0 && r.vyloucene >= dnuVRoce(r.rok)).map((r) => r.rok);
+
+/** Hláška k takovým rokům (nad tabulkou i u výsledku). Prázdný řetězec, když žádný není. */
+export function varovaniTabulky(rada) {
+  const roky = celeVyloucenesVydelkem(rada);
+  if (!roky.length) return '';
+  const vypis = roky.length > 6 ? `${roky.slice(0, 6).join(', ')} a další` : roky.join(', ');
+  return roky.length === 1
+    ? `Rok ${vypis} je celý vyloučený, ale má výdělek. Výdělek se pak započítá, dny ne, a průměr výdělků vyjde vyšší. Zkontroluj ho podle výpisu.`
+    : `Roky ${vypis} jsou celé vyloučené, ale mají výdělek. Výdělek se pak započítá, dny ne, a průměr výdělků vyjde vyšší. Zkontroluj je podle výpisu.`;
 }
 
 /**
@@ -91,6 +123,7 @@ export function zkontroluj(zadani, pravidla) {
   }
   if (zadani.rokKonce !== null && zadani.rokKonce !== undefined) {
     if (!cele(zadani.rokKonce) || (cele(zadani.rokSnatku) && zadani.rokKonce < zadani.rokSnatku)) chyby.konec = 'Konec manželství nemůže být před sňatkem. Když manželství trvá, nech pole prázdné.';
+    else if (zadani.rokKonce > L.odchodDoRoku) chyby.konec = `Zadej rok konce manželství nejvýš ${L.odchodDoRoku}. Když manželství trvá, nech pole prázdné.`;
   }
   if (Object.keys(chyby).length) return { chyby, vstup: null };
   const vstup = presny ? vstupPresny(zadani, pravidla) : vstupRychly(zadani, pravidla);
@@ -231,6 +264,17 @@ function upozorneni(model, pravidla, sprite) {
         `Důchodový věk vychází na rok ${vek.rokOd === vek.rokDo ? vek.rokOd : `${vek.rokOd} nebo ${vek.rokDo}`}. Důchod počítáme jako řádný, přiznaný v zadaném roce. Krácení za předčasný důchod ani zvýšení za práci po důchodovém věku nepočítáme.`,
       ], sprite));
     }
+    if (zadani.rezim === 'presny') {
+      const celeVyloucene = varovaniTabulky(v.vstup[kdo].rada);
+      if (celeVyloucene) out.push(notice('varovani', `${velke(jmena[kdo])}: celý vyloučený rok s výdělkem`, [celeVyloucene], sprite));
+      // Pojištění začíná nejdřív po povinné školní docházce. Delší dobu rychlý odhad odmítne; tady ji člověk zadává sám, proto jen upozornění.
+      const nejvys = o.rokPriznani - o.rokNarozeni - pravidla.limity.vekPraceOd;
+      if (o.letPojisteni > nejvys) {
+        out.push(notice('varovani', `${velke(jmena[kdo])}: doba pojištění ${let_(o.letPojisteni)} je delší, než může být`, [
+          `Od ${pravidla.limity.vekPraceOd} let věku do odchodu do důchodu v roce ${o.rokPriznani} uplyne nejvýš ${let_(nejvys)}. Zkontroluj dobu pojištění podle výpisu.`,
+        ], sprite));
+      }
+    }
     const leta = v.bez[kdo].letPojisteni;
     const plna = pravidla.vypocet.potrebnaDoba;
     const n = pravidla.vypocet.narok;
@@ -281,7 +325,7 @@ function coKdyz(model, pravidla, sprite) {
 function upozorneniPece(pravidla, sprite) {
   const p = pravidla.pece;
   return notice('varovani', `Pečoval někdo z vás o dítě do ${p.vekDitete} let? Pak počítej s jinými čísly`, [
-    `Úřad u péče o malé dítě nebo o závislou osobu spočítá důchod dvěma způsoby a použije vyšší. Buď dobu péče z průměru výdělků vynechá a přidá výchovné ${kc(p.vychovneZaDite)} za každé dítě. Nebo za dobu péče připočte průměrnou mzdu a výchovné dá až od ${p.vychovneVzdyOdDitete}. dítěte. Průměrnou mzdu připočte nejvýš u prvních ${p.oceneniNejvysDeti} dětí, u péče o osobu s lehkou nebo středně těžkou závislostí jen ${procent(p.oceneniNizsiZavislostProcent)} z ní.`,
+    `Úřad u péče o malé dítě nebo o závislou osobu spočítá důchod dvěma způsoby a použije vyšší. Buď dobu péče z průměru výdělků vynechá a přidá výchovné ${kc(p.vychovneZaDite)} za každé dítě. Nebo za dobu péče připočte průměrnou mzdu a výchovné dá až od ${p.vychovneVzdyOdDitete}. dítěte. Průměrnou mzdu připočte nejvýš u prvních ${p.oceneniNejvysDeti} dětí, u péče o osobu se středně těžkou závislostí nebo o dítě do ${p.oceneniNizsiZavislostDiteDo} let s lehkou závislostí jen ${procent(p.oceneniNizsiZavislostProcent)} z ní.`,
     'Nástroj tohle srovnání ani výchovné nepočítá. Kdo pečoval, má proto důchod bez sdílení nejspíš vyšší, než tu vidíš, a rozdíl mezi sdílením a nesdílením může být výrazně menší. Sdílení může rozhodnout i o tom, která varianta vyjde lépe, a tedy jestli výchovné bude.',
     p.novela.kratce,
     `${zdrojVeta(p.zdroj)} O novele: ${p.novela.zdroj}.`,

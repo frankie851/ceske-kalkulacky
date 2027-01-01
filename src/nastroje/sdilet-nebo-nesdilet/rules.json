@@ -119,6 +119,7 @@
     "vychovneVzdyOdDitete": 3,
     "oceneniNejvysDeti": 2,
     "oceneniNizsiZavislostProcent": 50,
+    "oceneniNizsiZavislostDiteDo": 10,
     "stav": "plati",
     "zdroj": "§ 19a odst. 1 až 6 a § 34a odst. 1 a 2 zákona č. 155/1995 Sb.",
     "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01",
@@ -615,7 +616,7 @@
         "id": "pece",
         "otazka": "Péče o děti a výchovné",
         "stav": "nejasne",
-        "text": "Kdo pečoval o dítě do 3 let nebo o závislou osobu, tomu úřad spočítá starobní důchod dvěma způsoby a použije vyšší. Buď dobu péče z průměru výdělků vynechá a přidá výchovné 500 Kč za každé vychované dítě. Nebo za dobu péče připočte k výdělkům průměrnou mzdu a výchovné dá až od třetího dítěte. Průměrnou mzdu připočte nejvýš u prvních dvou dětí, u péče o osobu s lehkou nebo středně těžkou závislostí jen polovinu. Sdílení mění průměr výdělků, takže může rozhodnout, která varianta vyjde lépe, a tím i to, jestli výchovné bude. Zákon neříká jasně, jestli se připočtená průměrná mzda sdílí. Nástroj tohle srovnání ani výchovné nepočítá. Pravidla se mají změnit: chystaná novela má u nově přiznaných důchodů výchovné i automatické srovnání zrušit a péči o dítě počítat do 4 let věku. Senát ji v prosinci 2026 vrátil Sněmovně, zatím neplatí.",
+        "text": "Kdo pečoval o dítě do 3 let nebo o závislou osobu, tomu úřad spočítá starobní důchod dvěma způsoby a použije vyšší. Buď dobu péče z průměru výdělků vynechá a přidá výchovné 500 Kč za každé vychované dítě. Nebo za dobu péče připočte k výdělkům průměrnou mzdu a výchovné dá až od třetího dítěte. Průměrnou mzdu připočte nejvýš u prvních dvou dětí, u péče o osobu se středně těžkou závislostí nebo o dítě do 10 let s lehkou závislostí jen polovinu. Sdílení mění průměr výdělků, takže může rozhodnout, která varianta vyjde lépe, a tím i to, jestli výchovné bude. Zákon neříká jasně, jestli se připočtená průměrná mzda sdílí. Nástroj tohle srovnání ani výchovné nepočítá. Pravidla se mají změnit: chystaná novela má u nově přiznaných důchodů výchovné i automatické srovnání zrušit a péči o dítě počítat do 4 let věku. Senát ji v prosinci 2026 vrátil Sněmovně, zatím neplatí.",
         "zdroj": "§ 19a odst. 1 až 6, § 34a odst. 1 a 2 a § 16 odst. 2 zákona č. 155/1995 Sb.; ČSSZ, Důchodová reforma („Obě varianty však budeme automaticky srovnávat“; o novele: „Ocenění za péči poté již plně nahradí výchovné“); MPSV, tisková zpráva z 16. 12. 2026",
         "url": "https://www.cssz.gov.cz/web/cz/duchodova-reforma"
       },

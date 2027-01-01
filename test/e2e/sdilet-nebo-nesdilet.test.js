@@ -3,11 +3,21 @@
 // Kontrolní příklady mají ručně rozepsaný postup v src/nastroje/sdilet-nebo-nesdilet/test/vypocet.test.js.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { otevri, zavri, text, vypln } from './pomocnik.mjs';
+import { rychlaRada } from '../../src/nastroje/sdilet-nebo-nesdilet/vypocet.js';
 
 after(zavri);
+const pravidla = JSON.parse(fs.readFileSync(new URL('../../src/nastroje/sdilet-nebo-nesdilet/rules.json', import.meta.url), 'utf8'));
 const CESTA = 'prace-rodina/sdilet-nebo-nesdilet/';
 const RADY = /doporuč|vyplat[íi]|výhodn|sdílejte|nesdílejte|měli byste|radíme|je lepší/i;
+// Vložení textu ze schránky do pole (sloupec čísel pod sebou).
+const vloz = (page, selektor, obsah) => page.$eval(selektor, (el, t) => {
+  const dt = new DataTransfer();
+  dt.setData('text', t);
+  el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+}, obsah);
+const bunka = (kdo, rok, sloupec) => `[data-tabulka="${kdo}"] input[data-rok="${rok}"][data-sloupec="${sloupec}"]`;
 const radky = (page) => page.$$eval('#vysledek tbody tr', (trs) => trs.map((tr) => [...tr.children].map((td) => td.textContent.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim())));
 
 // Přesný režim: oba narození 2003, důchod 2027 (rozhodné období 2022–2026), 40 let pojištění, sňatek 2024.
@@ -66,9 +76,17 @@ test('kontrolní příklad 2 v přesném režimu: jeden nad první hranicí, dru
 
 test('přepnutí na přesný režim výsledek nezmění; vložení sloupce a kopírování dolů fungují', async () => {
   const { page, chyby } = await otevri(CESTA);
+  const ukazka = await radky(page);
+  await page.click('label[for="rezim-presny"]');
+  assert.deepEqual(await radky(page), ukazka);
+  assert.match(await text(page, '[data-tabulka="a"] [data-puvod]'), /^Tabulka i doba pojištění jsou vyplněné ukázkou, ne tvými údaji: mzda 62 000 Kč měsíčně, práce od roku 1989\./);
+  // vlastní rychlý odhad: tabulka se předvyplní jím a ruční úpravy ho nemažou celý
+  await page.click('label[for="rezim-rychly"]');
+  await vypln(page, '#mzda-a', '62 500');
   const pred = await radky(page);
   await page.click('label[for="rezim-presny"]');
   assert.deepEqual(await radky(page), pred);
+  assert.match(await text(page, '[data-tabulka="a"] [data-puvod]'), /^Tabulka i doba pojištění jsou vyplněné tvým rychlým odhadem: mzda 62 500 Kč měsíčně, práce od roku 1989\./);
   assert.equal(await page.$eval('#od-a', (el) => el.checkVisibility()), false);
   assert.equal(await page.$eval('#let-a', (el) => el.checkVisibility()), true);
   // vložení dvou řádků se dvěma sloupci (výdělek a vyloučené dny) od roku 2000
@@ -80,6 +98,11 @@ test('přepnutí na přesný režim výsledek nezmění; vložení sloupce a kop
   const hodnota = (rok, sloupec) => page.$eval(`[data-tabulka="a"] input[data-rok="${rok}"][data-sloupec="${sloupec}"]`, (el) => el.value);
   assert.deepEqual([await hodnota(2000, 'vz'), await hodnota(2000, 'vyl'), await hodnota(2001, 'vz')], ['111 111', '30', '222 222']);
   assert.notDeepEqual(await radky(page), pred);
+  // R-20: vlastní rychlý odhad v nepřepsaných letech zůstává (jsou to údaje člověka) a stránka to říká
+  assert.equal(await hodnota(2002, 'vz') !== '', true);
+  assert.equal(await hodnota(1999, 'vz') !== '', true);
+  assert.equal(await page.$eval('#let-a', (el) => el.value), '46');
+  assert.match(await text(page, '[data-tabulka="a"] [data-puvod]'), /^Roky, které zůstaly nepřepsané, jsou dál z rychlého odhadu: mzda 62 500 Kč měsíčně, práce od roku 1989\./);
   await page.click('[data-tabulka="a"] [data-dolu="2001"]');
   assert.equal(await hodnota(2010, 'vz'), '222 222');
   assert.equal(await hodnota(1999, 'vz') !== '222 222', true);
@@ -236,9 +259,12 @@ test('R-06: opakované přepnutí na přesný výpočet převezme nový rychlý 
 test('R-06: ručně upravená tabulka se nepřepíše, ale řekne, že patří k dřívějšímu odhadu', async () => {
   const { page } = await otevri(CESTA);
   const zmeny = async () => [await text(page, '[data-zmena="a"]'), await text(page, '[data-zmena="b"]')];
+  await vypln(page, '#mzda-b', '36 000'); // vlastní rychlý odhad, ne ukázka
+  const predUpravou = await zmeny();
   await page.click('label[for="rezim-presny"]');
   await vypln(page, '[data-tabulka="b"] input[data-rok="2000"][data-sloupec="vz"]', '123 456');
   const upravene = await zmeny();
+  assert.notDeepEqual(upravene, predUpravou);
   await page.click('label[for="rezim-rychly"]');
   await page.click('label[for="rezim-presny"]');
   assert.equal(await page.$('[data-zastarala]'), null); // odhad se nezměnil, není na co upozorňovat
@@ -271,29 +297,29 @@ test('R-11 a R-13: sňatek před narozením se odmítne a hláška říká rozsa
 
 test('kolo 2, R-08: prázdné roky po rodičovské se dopočítají z posledního roku s výdělkem a stránka to řekne', async () => {
   const { page, chyby } = await otevri(CESTA);
-  const bunka = (rok, sloupec) => `[data-tabulka="b"] input[data-rok="${rok}"][data-sloupec="${sloupec}"]`;
+  await vypln(page, '#mzda-b', '36 000'); // vlastní rychlý odhad: 12 × 36 000 = 432 000 Kč ročně v dnešních cenách
   await page.click('label[for="rezim-presny"]');
   assert.equal(await page.$eval('[data-tabulka="b"] [data-dopocet]', (el) => el.hidden), true); // všechny roky jsou vyplněné odhadem
   for (const [rok, dny] of [[2023, 365], [2024, 366], [2025, 365]]) {
-    await vypln(page, bunka(rok, 'vz'), '0');
-    await vypln(page, bunka(rok, 'vyl'), dny);
+    await vypln(page, bunka('b', rok, 'vz'), '0');
+    await vypln(page, bunka('b', rok, 'vyl'), dny);
   }
-  const vyplnene = await radky(page); // budoucí roky jsou vyplněné odhadem: správný výsledek
+  const dopoctene = await radky(page); // budoucí roky jsou vyplněné odhadem: správný výsledek
   // a) roky od 2026 má dopočítat nástroj. Dřív je doplnil nulou podle roku 2025.
-  for (let rok = 2026; rok <= 2037; rok += 1) await vypln(page, bunka(rok, 'vz'), '');
-  assert.deepEqual(await radky(page), vyplnene);
-  assert.match(await text(page, '[data-tabulka="b"] [data-dopocet]'), /^Roky 2026 až 2037 dopočítáváme podle roku 2022: asi 34 000 Kč měsíčně v dnešních cenách\./);
-  assert.equal((await page.$eval(bunka(2030, 'vz'), (el) => el.placeholder)).replace(/[\u00a0\u202f]/g, ' '), '≈ 408 000'); // 12 × 34 000
+  for (let rok = 2026; rok <= 2037; rok += 1) await vypln(page, bunka('b', rok, 'vz'), '');
+  assert.deepEqual(await radky(page), dopoctene);
+  assert.match(await text(page, '[data-tabulka="b"] [data-dopocet]'), /^Roky 2026 až 2037 dopočítáváme podle roku 2022: asi 36 000 Kč měsíčně v dnešních cenách\. Počítáme tedy, že od roku 2026 zase vyděláváš jako v roce 2022\. Jestli ne, napiš do roku 2026 nulu a zkopíruj ji šipkou do dalších let\./);
+  assert.equal((await page.$eval(bunka('b', 2030, 'vz'), (el) => el.placeholder)).replace(/[\u00a0\u202f]/g, ' '), '≈ 432 000');
   // b) prázdné i roky rodičovské, vyloučené dny zůstaly. Dřív do nich nástroj připsal plný výdělek.
-  for (const rok of [2023, 2024, 2025]) await vypln(page, bunka(rok, 'vz'), '');
-  assert.deepEqual(await radky(page), vyplnene);
-  assert.equal(await page.$eval(bunka(2024, 'vz'), (el) => el.placeholder), '≈ 0');
+  for (const rok of [2023, 2024, 2025]) await vypln(page, bunka('b', rok, 'vz'), '');
+  assert.deepEqual(await radky(page), dopoctene);
+  assert.equal(await page.$eval(bunka('b', 2024, 'vz'), (el) => el.placeholder), '≈ 0');
   assert.match(await text(page, '[data-tabulka="b"] [data-dopocet]'), /^Roky 2023 až 2037 dopočítáváme podle roku 2022/);
   // c) pár dnů s odměnou v roce rodičovské: vzorem zůstává rok 2022, žádná milionová mzda
-  await vypln(page, bunka(2024, 'vz'), '60 000');
-  await vypln(page, bunka(2024, 'vyl'), '350');
-  assert.match(await text(page, '[data-tabulka="b"] [data-dopocet]'), /^Roky 2025 až 2037 dopočítáváme podle roku 2022: asi 34 000 Kč měsíčně/);
-  assert.equal((await page.$eval(bunka(2030, 'vz'), (el) => el.placeholder)).replace(/[\u00a0\u202f]/g, ' '), '≈ 408 000');
+  await vypln(page, bunka('b', 2024, 'vz'), '60 000');
+  await vypln(page, bunka('b', 2024, 'vyl'), '350');
+  assert.match(await text(page, '[data-tabulka="b"] [data-dopocet]'), /^Roky 2025 až 2037 dopočítáváme podle roku 2022: asi 36 000 Kč měsíčně/);
+  assert.equal((await page.$eval(bunka('b', 2030, 'vz'), (el) => el.placeholder)).replace(/[\u00a0\u202f]/g, ' '), '≈ 432 000');
   assert.deepEqual(chyby, []);
   await page.close();
 });
@@ -347,6 +373,83 @@ test('kolo 2, R-14, R-16 a R-19: pravidla jsou sbalená, upozornění zmiňuje c
   assert.match(await text(page, '#sdilet-pravidla-vse'), /Partneři a registrovaní partneři/);
   assert.match(await text(page, '#vysledek'), /Tahle pravidla se mají změnit\. Chystaná novela má u nově přiznaných důchodů výchovné i tohle srovnání zrušit\. Zatím neplatí\./);
   assert.doesNotMatch(await text(page, 'main'), /Sb\.\./);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('kolo 3, R-20: rovnou přesný výpočet s vloženými výdělky dá stejný výsledek jako správně vyplněný rychlý odhad', async () => {
+  // Druhý z manželů: 18 000 Kč měsíčně od roku 1991. Sloupec výdělků 1991–2025 je přesně to, co z toho udělá rychlý odhad.
+  const sloupec = rychlaRada({ mzda: 18000, rokOd: 1991, rokPriznani: 2026 }, pravidla).map((r) => r.vz).join('\n');
+  // Postup 1: nejdřív rychlý odhad.
+  const prvni = await otevri(CESTA);
+  await vypln(prvni.page, '#mzda-b', '18 000');
+  const spravne = await radky(prvni.page);
+  await prvni.page.close();
+  // Postup 2: rovnou přesný výpočet. V tabulce je ukázka (34 000 Kč od roku 1991) a stránka to říká.
+  const { page, chyby } = await otevri(CESTA);
+  await page.click('label[for="rezim-presny"]');
+  assert.match(await text(page, '[data-tabulka="b"] [data-puvod]'), /^Tabulka i doba pojištění jsou vyplněné ukázkou, ne tvými údaji: mzda 34 000 Kč měsíčně, práce od roku 1991\. Jakmile zadáš vlastní výdělek, ukázka z tabulky i z doby pojištění zmizí\./);
+  await vloz(page, bunka('b', 1991, 'vz'), sloupec);
+  // Ukázka zmizela: roky od 2026 jsou prázdné a dopočítají se z roku 2025. Dřív v nich zůstalo 408 000 Kč z ukázky.
+  assert.equal(await page.$eval(bunka('b', 2025, 'vz'), (el) => el.value), String(Math.round(18000 / 51663 * 12 * 48900)));
+  assert.equal(await page.$eval(bunka('b', 2026, 'vz'), (el) => el.value), '');
+  assert.equal((await page.$eval(bunka('b', 2026, 'vz'), (el) => el.placeholder)).replace(/[\u00a0\u202f]/g, ' '), '≈ 216 000'); // 12 × 18 000
+  assert.match(await text(page, '[data-tabulka="b"] [data-dopocet]'), /^Roky 2026 až 2037 dopočítáváme podle roku 2025: asi 18 000 Kč měsíčně/);
+  assert.equal(await page.$eval('[data-tabulka="b"] [data-puvod]', (el) => el.hidden), true);
+  // I doba pojištění z ukázky zmizela a stránka chce skutečnou. Starý výsledek je označený.
+  assert.equal(await page.$eval('#let-b', (el) => el.value), '');
+  assert.match(await text(page, '#let-b-chyba'), /Zadej dobu pojištění v celých letech/);
+  assert.notEqual(await page.$('[data-stary]'), null);
+  await vypln(page, '#let-b', '47');
+  assert.equal(await page.$('[data-stary]'), null);
+  assert.deepEqual(await radky(page), spravne);
+  // První z manželů je dál ukázka a stránka to u něj říká.
+  assert.match(await text(page, '[data-tabulka="a"] [data-puvod]'), /ukázkou, ne tvými údaji/);
+  assert.equal(await page.$eval('#let-a', (el) => el.value), '46');
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('kolo 3, R-20: schovaný začátek práce z ukázky se nepoužije, když k roku narození nesedí', async () => {
+  const { page } = await otevri(CESTA);
+  await page.click('label[for="rezim-presny"]');
+  assert.equal(await page.$eval('#let-b', (el) => el.value), '47');
+  await vypln(page, '#narozeni-b', '1980'); // v roce 1991 bylo druhému 11 let: dřív se doba pojištění předvyplnila na 55 let
+  assert.equal(await page.$eval('#let-b', (el) => el.value), '');
+  assert.equal(await page.$eval(bunka('b', 2010, 'vz'), (el) => el.value), '');
+  assert.match(await text(page, '#let-b-chyba'), /Zadej dobu pojištění v celých letech/);
+  assert.match(await text(page, '#tabulka-b-chyba'), /Vyplň výdělek aspoň v jednom roce/);
+  // ručně zadaná nesmyslně dlouhá doba dostane u výsledku upozornění
+  await vypln(page, bunka('b', 2010, 'vz'), '300 000');
+  await vypln(page, '#let-b', '55');
+  assert.match(await text(page, '#sdilet-vysledek'), /Druhý z manželů: doba pojištění 55 let je delší, než může být/);
+  await page.close();
+});
+
+test('kolo 3, R-21 a R-22: rok bez výdělku na konci a celý vyloučený rok s výdělkem mají hlášku', async () => {
+  const { page, chyby } = await otevri(CESTA);
+  await vypln(page, '#mzda-b', '36 000');
+  await page.click('label[for="rezim-presny"]');
+  assert.equal(await page.$eval('[data-tabulka="b"] [data-vylouceny]', (el) => el.hidden), true);
+  // R-22: k roku 1998 dopsaný celý vyloučený rok, výdělek z odhadu v poli zůstal
+  await vypln(page, bunka('b', 1998, 'vyl'), '365');
+  assert.match(await text(page, '[data-tabulka="b"] [data-vylouceny]'), /^Rok 1998 je celý vyloučený, ale má výdělek\..*Zkontroluj ho podle výpisu\.$/);
+  assert.match(await text(page, '#sdilet-vysledek'), /Druhý z manželů: celý vyloučený rok s výdělkem/);
+  await vypln(page, bunka('b', 1998, 'vz'), '0');
+  assert.equal(await page.$eval('[data-tabulka="b"] [data-vylouceny]', (el) => el.hidden), true);
+  assert.doesNotMatch(await text(page, '#sdilet-vysledek'), /celý vyloučený rok s výdělkem/);
+  // R-21: rok 2025 bez výdělku a bez vyloučených dnů, další roky prázdné
+  await vypln(page, bunka('b', 2025, 'vz'), '0');
+  for (let rok = 2026; rok <= 2037; rok += 1) await vypln(page, bunka('b', rok, 'vz'), '');
+  assert.match(await text(page, '[data-tabulka="b"] [data-dopocet]'), /^Roky 2026 až 2037 dopočítáváme podle roku 2024: asi 36 000 Kč měsíčně v dnešních cenách\. Počítáme tedy, že od roku 2026 zase vyděláváš jako v roce 2024\. Jestli ne, napiš do roku 2026 nulu a zkopíruj ji šipkou do dalších let\./);
+  const sNavratem = await radky(page);
+  await vypln(page, bunka('b', 2026, 'vz'), '0');
+  await page.click('[data-tabulka="b"] [data-dolu="2026"]');
+  assert.equal(await page.$eval('[data-tabulka="b"] [data-dopocet]', (el) => el.hidden), true);
+  assert.notDeepEqual(await radky(page), sNavratem);
+  // R-25: konec manželství v nesmyslném roce
+  await vypln(page, '#konec', '3000');
+  assert.match(await text(page, '#konec-chyba'), /Zadej rok konce manželství nejvýš 2080/);
   assert.deepEqual(chyby, []);
   await page.close();
 });
