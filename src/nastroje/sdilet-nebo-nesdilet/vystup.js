@@ -58,16 +58,22 @@ export function zkontroluj(zadani, pravidla) {
       if (!cele(o.letPojisteni) || o.letPojisteni < 0 || o.letPojisteni > L.letPojisteniDo) chyby[id('let')] = `Zadej dobu pojištění v celých letech, nejvýš ${L.letPojisteniDo}.`;
       const zadane = o.zadane || [];
       const spatny = zadane.find((r) => (r.vz !== null && !(r.vz >= 0 && r.vz <= L.vzDo)) || (r.vyloucene !== null && !(cele(r.vyloucene) && r.vyloucene >= 0 && r.vyloucene <= dnuVRoce(r.rok))));
-      if (spatny) chyby[id('tabulka')] = `Rok ${spatny.rok}: výdělek musí být nezáporné číslo a vyloučených dnů může být nejvýš ${dnuVRoce(spatny.rok)}.`;
+      if (spatny) chyby[id('tabulka')] = `Rok ${spatny.rok}: výdělek musí být číslo od nuly výš, nejvýš ${kc(L.vzDo)}. Vyloučených dnů může být 0 až ${dnuVRoce(spatny.rok)}.`;
       else if (!zadane.some((r) => r.vz > 0)) chyby[id('tabulka')] = 'Vyplň výdělek aspoň v jednom roce.';
     } else {
       if (!cele(o.rokOd) || o.rokOd < o.rokNarozeni + L.vekPraceOd) chyby[id('od')] = `Zadej rok, od kterého trvá práce nebo jiné pojištění. Nejdřív ${o.rokNarozeni + L.vekPraceOd}.`;
       else if (cele(o.rokPriznani) && o.rokOd >= o.rokPriznani) chyby[id('od')] = 'Začátek práce musí být před odchodem do důchodu.';
-      if (!cele(o.mzda) || o.mzda < 1) chyby[id('mzda')] = 'Zadej hrubou měsíční mzdu v celých korunách.';
+      if (!cele(o.mzda) || o.mzda < 1) chyby[id('mzda')] = `Zadej hrubou měsíční mzdu v celých korunách, od ${kc(1)} do ${kc(L.mzdaDo)}.`;
       else if (o.mzda > L.mzdaDo) chyby[id('mzda')] = `Počítáme mzdy do ${kc(L.mzdaDo)} měsíčně.`;
     }
   }
-  if (!cele(zadani.rokSnatku) || zadani.rokSnatku < L.rokNarozeniOd + L.vekPraceOd || zadani.rokSnatku > L.odchodDoRoku) chyby.snatek = 'Zadej rok sňatku, třeba 1996.';
+  const snatekOd = L.rokNarozeniOd + L.vekSnatkuOd;
+  const narozeni = ['a', 'b'].map((k) => zadani[k].rokNarozeni);
+  if (!cele(zadani.rokSnatku) || zadani.rokSnatku < snatekOd || zadani.rokSnatku > L.odchodDoRoku) chyby.snatek = `Zadej rok sňatku mezi ${snatekOd} a ${L.odchodDoRoku}, třeba 1996.`;
+  else if (!chyby['narozeni-a'] && !chyby['narozeni-b'] && zadani.rokSnatku < Math.max(...narozeni) + L.vekSnatkuOd) {
+    // Sňatek dřív, než bylo mladšímu z manželů 16 let, zákon neumožňuje. Bez kontroly by se sdílely i roky před narozením.
+    chyby.snatek = `Sňatek nemůže být dřív než v roce ${Math.max(...narozeni) + L.vekSnatkuOd}, kdy bylo mladšímu z vás ${L.vekSnatkuOd} let.`;
+  }
   if (zadani.rokKonce !== null && zadani.rokKonce !== undefined) {
     if (!cele(zadani.rokKonce) || (cele(zadani.rokSnatku) && zadani.rokKonce < zadani.rokSnatku)) chyby.konec = 'Konec manželství nemůže být před sňatkem. Když manželství trvá, nech pole prázdné.';
   }
@@ -84,7 +90,7 @@ export function modelSdileni(zadani, pravidla) {
 }
 
 /** Jedna věta, která čísla shrne. Bez doporučení. */
-export function shrnuti(model) {
+export function shrnuti(model, pravidla) {
   const { vysledek: v, jmena } = model;
   const { a, b } = v.rozdil;
   if (a === 0 && b === 0) return 'Sdílení v tomhle zadání důchody nemění.';
@@ -99,7 +105,10 @@ export function shrnuti(model) {
     prvni = `Se sdílením dostane ${veta(x, v.rozdil[x])} a ${veta(y, v.rozdil[y])}.`;
   }
   const d = v.domacnost.mesic;
-  const druha = d === 0 ? 'Domácnost dohromady dostane stejně.' : `Domácnost dohromady dostane o ${kc(Math.abs(d))} měsíčně ${d > 0 ? 'více' : 'méně'}.`;
+  // Pár korun rozdílu dělá jen zaokrouhlování každého důchodu na koruny nahoru, ne sdílení.
+  const druha = d === 0 ? 'Domácnost dohromady dostane stejně.'
+    : Math.abs(d) <= pravidla.limity.rozdilZaokrouhleniKc ? 'Domácnost dohromady dostane prakticky stejně.'
+      : `Domácnost dohromady dostane o ${kc(Math.abs(d))} měsíčně ${d > 0 ? 'více' : 'méně'}.`;
   return `${prvni} ${druha}`;
 }
 
@@ -110,7 +119,7 @@ const PASMA = {
 };
 
 /** Lidské vysvětlení, proč to tak vyšlo. */
-export function vysvetleni(model) {
+export function vysvetleni(model, pravidla) {
   const { vysledek: v, jmena } = model;
   const odstavce = [
     'Důchod se počítá z průměru výdělků za celou kariéru přepočtených na dnešní úroveň mezd. Říká se mu osobní vyměřovací základ. Nezapočítá se celý: do první redukční hranice skoro celý, z části nad ní jen zhruba čtvrtina.',
@@ -122,20 +131,29 @@ export function vysvetleni(model) {
     const pasmo = bez.pasmo === se.pasmo
       ? `V obou případech je ${PASMA[se.pasmo](se.parametry)}.`
       : `Bez sdílení je ${PASMA[bez.pasmo](bez.parametry)}. Se sdílením je ${PASMA[se.pasmo](se.parametry)}.`;
-    const minimum = se.minimum || bez.minimum ? ` Procentní výměra důchodu nemůže být nižší než ${kc(se.parametry.nejnizsiProcentni)}, a tohle minimum se tu uplatní.` : '';
+    const minimum = se.minimum || bez.minimum ? ` Procentní výměra důchodu nemůže být nižší než ${kc(se.parametry.nejnizsiProcentni)}, a tohle minimum se tu uplatní${bez.minimum && se.minimum ? ' bez sdílení i se sdílením' : bez.minimum ? ' bez sdílení' : ' se sdílením'}.` : '';
     odstavce.push(`${zacatek} ${pasmo}${minimum}`);
   }
   if (v.rozdil.a !== 0 || v.rozdil.b !== 0) {
-    const obaDruhe = ['a', 'b'].every((k) => v.bez[k].pasmo === 'druhe' && v.se[k].pasmo === 'druhe');
-    const obaPrvni = ['a', 'b'].every((k) => v.bez[k].pasmo === 'prvni' && v.se[k].pasmo === 'prvni');
-    if (obaDruhe || obaPrvni) odstavce.push('Oba jste před rozdělením i po něm ve stejném pásmu. Přesunuté výdělky se proto u obou započítávají stejným procentem a součet důchodů se mění jen málo.');
-    else odstavce.push('Každý jste v jiném pásmu. Přesunuté výdělky se proto u jednoho započítávají jiným procentem než u druhého, a součet důchodů domácnosti se tím mění.');
+    const pasma = new Set(['a', 'b'].flatMap((k) => [v.bez[k].pasmo, v.se[k].pasmo]));
+    const stejnePasmo = pasma.size === 1 && !pasma.has('nad');
+    odstavce.push(stejnePasmo
+      ? 'Oba jste před rozdělením i po něm ve stejném pásmu. Přesunuté výdělky se proto u obou započítávají stejným procentem.'
+      : 'Každý jste v jiném pásmu. Přesunuté výdělky se proto u jednoho započítávají jiným procentem než u druhého.');
+    for (const kdo of ['a', 'b']) {
+      if (v.bez[kdo].minimum || v.se[kdo].minimum) odstavce.push(`${velke(jmena[kdo])}: uplatní se nejnižší procentní výměra. Změna výdělků se proto v důchodu neprojeví celá, nebo vůbec.`);
+    }
     const la = v.bez.a.letPojisteni;
     const lb = v.bez.b.letPojisteni;
     if (la !== lb) odstavce.push(`Roli hraje i doba pojištění: ${jmena.a} ${let_(la)}, ${jmena.b} ${let_(lb)}. Za každý rok pojištění se počítá stejné procento z výpočtového základu, takže stejná částka výdělků přidá víc tomu, kdo má pojištění delší.`);
     const pa = v.bez.a.parametry;
     const pb = v.bez.b.parametry;
     if (pa.zapocet1 !== pb.zapocet1 || pa.sazba !== pb.sazba) odstavce.push(`Každý odcházíte do důchodu v jiném roce a pravidla se do roku 2035 každý rok zpřísňují. Pro rok ${pa.rokPriznani} platí zápočet ${procent(pa.zapocet1)} a ${procent(pa.sazba)} za rok pojištění, pro rok ${pb.rokPriznani} zápočet ${procent(pb.zapocet1)} a ${procent(pb.sazba)}.`);
+    // Závěr se řídí skutečným rozdílem, ne pásmem: i ve stejném pásmu může domácnost přijít o stovky korun.
+    const d = v.domacnost.mesic;
+    odstavce.push(Math.abs(d) <= pravidla.limity.rozdilZaokrouhleniKc
+      ? 'Dohromady se součet důchodů domácnosti prakticky nemění.'
+      : `Dohromady to u domácnosti dělá o ${kc(Math.abs(d))} měsíčně ${d > 0 ? 'více' : 'méně'}.`);
   }
   return odstavce;
 }
@@ -196,9 +214,17 @@ function upozorneni(model, pravidla, sprite) {
       ], sprite));
     }
     const leta = v.bez[kdo].letPojisteni;
-    if (leta < pravidla.vypocet.potrebnaDoba) {
-      out.push(notice('varovani', `${velke(jmena[kdo])}: doba pojištění ${let_(leta)} na řádný důchod nestačí`, [
-        `Na starobní důchod v důchodovém věku je potřeba aspoň ${pravidla.vypocet.potrebnaDoba} let pojištění. S kratší dobou vzniká nárok později, nebo vůbec. Částku přesto ukazujeme, ať vidíš, jak sdílení působí.`,
+    const plna = pravidla.vypocet.potrebnaDoba;
+    const n = pravidla.vypocet.narok;
+    const nahradni = 'Náhradní doby jsou třeba studium, evidence na úřadu práce nebo péče o dítě.';
+    if (leta < n.dobaBezNahradnich) {
+      out.push(notice('varovani', `${velke(jmena[kdo])}: doba pojištění ${let_(leta)} na důchod v důchodovém věku nestačí`, [
+        `Je potřeba aspoň ${plna} let pojištění, nebo ${n.dobaBezNahradnich} let bez náhradních dob. S kratší dobou vzniká nárok až o ${let_(n.pozdejiOLet)} později, než je důchodový věk muže stejného data narození, a jen při aspoň ${n.pozdejiDoba} letech pojištění nebo ${n.pozdejiDobaBezNahradnich} letech bez náhradních dob. ${nahradni}`,
+        'Částku přesto ukazujeme, ať vidíš, jak sdílení působí.',
+      ], sprite));
+    } else if (leta < plna) {
+      out.push(notice('info', `${velke(jmena[kdo])}: doba pojištění ${let_(leta)} stačí jen bez náhradních dob`, [
+        `Na starobní důchod v důchodovém věku je potřeba ${plna} let pojištění. Stačí i ${n.dobaBezNahradnich} let, když v nich nejsou náhradní doby, tedy když jde o práci, podnikání nebo dobrovolné pojištění. ${nahradni}`,
       ], sprite));
     }
   }
@@ -208,6 +234,7 @@ function upozorneni(model, pravidla, sprite) {
 function coKdyz(model, pravidla, sprite) {
   const { vysledek: v, jmena } = model;
   const nejasne = pravidla.sdileni.pravidla.find((p) => p.id === 'umrti-pred');
+  const uprava = pravidla.sdileni.pravidla.find((p) => p.id === 'uprava');
   const radky = ['a', 'b'].map((kdo) => {
     const p = v.pozustali[kdo];
     return [`Když přežije ${jmena[kdo]}`, kc(p.bez.celkem), kc(p.se.celkem), zmena(p.se.celkem - p.bez.celkem)];
@@ -215,9 +242,11 @@ function coKdyz(model, pravidla, sprite) {
   return `<section class="card" aria-labelledby="cokdyz-nadpis" id="sdilet-cokdyz">
   <h2 id="cokdyz-nadpis">Co když</h2>
   <h3>Rozvod</h3>
-  <p>Roky rozdělené do rozvodu zůstávají rozdělené. Každému zůstane jeho přepočtený důchod a na druhém už nezávisí.</p>
+  <p>Roky rozdělené do rozvodu zůstávají rozdělené a každému se z nich počítá jeho vlastní důchod.</p>
   ${tabulka({ caption: 'Důchod každého zvlášť po rozvodu', popisek: 'důchody po rozvodu', sloupce: ['Kdo', 'Bez sdílení', 'Se sdílením', 'Rozdíl'], radky: ['a', 'b'].map((k) => [velke(jmena[k]), kc(v.bez[k].celkem), kc(v.se[k].celkem), zmena(v.rozdil[k])]) })}
   <p class="small muted">Rozvod před odchodem do důchodu sdílení ukončí: poslední sdílený rok je rok před rozvodem. Vyzkoušíš to v poli Konec manželství.</p>
+  <h3>${esc(uprava.otazka)}</h3>
+  <p>${esc(uprava.text)} <span class="small muted">Zdroj: ${esc(uprava.zdroj)}.</span></p>
   <h3>Úmrtí jednoho z manželů</h3>
   <p>Platí pro dobu, kdy už oba starobní důchod pobíráte. Pozůstalý dostává vyšší z obou důchodů celý (svůj, nebo vdovský či vdovecký) a z nižšího polovinu procentní výměry. Vdovský a vdovecký důchod se počítá z důchodu zemřelého, takže ho sdílení mění také.</p>
   ${tabulka({ caption: 'Měsíční příjem pozůstalého z důchodů', popisek: 'příjem pozůstalého', sloupce: ['Situace', 'Bez sdílení', 'Se sdílením', 'Rozdíl'], radky })}
@@ -226,10 +255,25 @@ function coKdyz(model, pravidla, sprite) {
 </section>`;
 }
 
+/**
+ * Upozornění přímo u čísel: u péče o děti úřad srovnává dvě varianty výpočtu (§ 19a) a podle nich je i výchovné (§ 34a).
+ * Nástroj je nepočítá, takže přínos sdílení může u toho, kdo pečoval, nadhodnotit.
+ */
+function upozorneniPece(pravidla, sprite) {
+  const p = pravidla.pece;
+  return notice('varovani', `Pečoval někdo z vás o dítě do ${p.vekDitete} let? Pak počítej s jinými čísly`, [
+    `Úřad u péče o malé dítě nebo o závislou osobu spočítá důchod dvěma způsoby a použije vyšší. Buď dobu péče z průměru výdělků vynechá a přidá výchovné ${kc(p.vychovneZaDite)} za každé dítě. Nebo za dobu péče připočte průměrnou mzdu a výchovné dá až od ${p.vychovneVzdyOdDitete}. dítěte.`,
+    'Nástroj tohle srovnání ani výchovné nepočítá. Kdo pečoval, má proto důchod bez sdílení nejspíš vyšší, než tu vidíš, a rozdíl mezi sdílením a nesdílením může být výrazně menší. Sdílení může rozhodnout i o tom, která varianta vyjde lépe, a tedy jestli výchovné bude.',
+    `Zdroj: ${p.zdroj}.`,
+  ], sprite);
+}
+
+/** Obě změny pro spodní lištu: první / druhý z manželů. */
+export const zmenyLista = (model) => `${zmena(model.vysledek.rozdil.a).replace(/\s*Kč$/, '')} / ${zmena(model.vysledek.rozdil.b)}`;
+
 /** Celý výsledek jako HTML. */
 export function vysledekHtml(model, pravidla, { sprite, ukazka = false }) {
   const { vysledek: v, jmena, zadani } = model;
-  const presun = Math.max(Math.abs(v.rozdil.a), Math.abs(v.rozdil.b));
   const srovnani = [
     ...['a', 'b'].map((k) => [velke(jmena[k]), kc(v.bez[k].celkem), kc(v.se[k].celkem), zmena(v.rozdil[k])]),
     ['Domácnost za měsíc', kc(v.domacnost.bez), kc(v.domacnost.se), zmena(v.domacnost.mesic)],
@@ -240,21 +284,24 @@ export function vysledekHtml(model, pravidla, { sprite, ukazka = false }) {
   <div class="result-top">
     <div>
       <p class="result-kicker">${zadani.rezim === 'presny' ? 'Přesný výpočet' : 'Rychlý odhad'} · orientačně, v dnešních cenách</p>
-      <h2 id="vysledek-nadpis">Kolik sdílení přesune</h2>
-      <p class="big-num" data-vysledek-cislo>${esc(kc(presun))}</p>
-      <p class="big-num-label">měsíčně mezi vašimi důchody</p>
+      <h2 id="vysledek-nadpis">O kolik sdílení změní důchody</h2>
+      <dl class="sdilet-zmeny">
+        ${['a', 'b'].map((k) => `<div><dt>${esc(velke(jmena[k]))}</dt><dd class="big-num" data-zmena="${k}">${esc(zmena(v.rozdil[k]))}</dd></div>`).join('')}
+      </dl>
+      <p class="big-num-label">měsíčně</p>
     </div>
     <svg class="result-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><use href="${esc(sprite)}#nastroj-obecny"/></svg>
   </div>
-  <p class="result-expl" data-shrnuti>${esc(shrnuti(model))}</p>
+  <p class="result-expl" data-shrnuti>${esc(shrnuti(model, pravidla))}</p>
   ${tabulka({ caption: 'Odhad měsíčního důchodu bez sdílení a se sdílením', popisek: 'srovnání důchodů', sloupce: ['Kdo', 'Bez sdílení', 'Se sdílením', 'Rozdíl'], radky: srovnani, soucty: [2, 3] })}
+  ${upozorneniPece(pravidla, sprite)}
   <p class="note">${ikona('ikona-info', sprite)}<span>Nástroj neradí, jestli sdílet. Ukazuje odhad čísel a důsledky. Rozhodnutí je na vás dvou.</span></p>
   <p class="form-actions sdilet-tisk"><button type="button" class="btn btn-ghost" data-tisk hidden>Vytisknout nebo uložit jako PDF</button></p>
 </section>
 ${upozorneni(model, pravidla, sprite)}
 <section class="card" aria-labelledby="proc-nadpis" id="sdilet-proc">
   <h2 id="proc-nadpis">Proč to tak vyšlo</h2>
-  ${vysvetleni(model).map((t) => `<p>${esc(t)}</p>`).join('')}
+  ${vysvetleni(model, pravidla).map((t) => `<p>${esc(t)}</p>`).join('')}
   <h3>Které roky se sdílejí</h3>
   ${popisSdileni(model).map((t) => `<p>${esc(t)}</p>`).join('')}
   <details class="sdilet-postup">
@@ -270,4 +317,4 @@ ${notice('varovani', 'Rozdělené roky už nejdou vzít zpět', [
 }
 
 /** Krátká věta pro čtečky po přepočtu. */
-export const oznameni = (model) => shrnuti(model);
+export const oznameni = (model, pravidla) => shrnuti(model, pravidla);

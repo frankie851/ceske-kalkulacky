@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { zkontroluj, modelSdileni, vysledekHtml, shrnuti, vysvetleni, popisSdileni, napovedaOdchodu } from '../vystup.js';
+import { zkontroluj, modelSdileni, vysledekHtml, shrnuti, vysvetleni, popisSdileni, napovedaOdchodu, zmenyLista } from '../vystup.js';
 
 const pravidla = JSON.parse(fs.readFileSync(new URL('../rules.json', import.meta.url), 'utf8'));
 const zadani = (zmeny = {}) => ({
@@ -19,7 +19,9 @@ const RADY = /doporuč|vyplat[íi]|výhodn|nevýhodn|sdílejte|nesdílejte|měli
 test('výchozí zadání: shrnutí říká, kdo kolik dostane, a nic neradí', () => {
   const m = modelSdileni(zadani(), pravidla);
   assert.deepEqual(m.chyby, {});
-  assert.equal(shrnuti(m), 'Se sdílením dostane první z manželů o 2\u00a0005\u00a0Kč měsíčně méně a druhý z manželů o 2\u00a0004\u00a0Kč měsíčně více. Domácnost dohromady dostane o 1\u00a0Kč měsíčně méně.');
+  // rozdíl domácnosti 1 Kč je jen zaokrouhlení důchodů na koruny nahoru (revize R-12)
+  assert.equal(m.vysledek.domacnost.mesic, -1);
+  assert.equal(shrnuti(m, pravidla), 'Se sdílením dostane první z manželů o 2\u00a0005\u00a0Kč měsíčně méně a druhý z manželů o 2\u00a0004\u00a0Kč měsíčně více. Domácnost dohromady dostane prakticky stejně.');
   const html = vysledekHtml(m, pravidla, { sprite: '/img/sprite.svg', ukazka: true });
   assert.match(html, /data-ukazka/);
   assert.match(text(html), /Nástroj neradí, jestli sdílet/);
@@ -47,18 +49,18 @@ test('žádné zadání nevede k doporučení, zda sdílet', () => {
     assert.ok(m.vysledek, JSON.stringify(m.chyby));
     const t = text(vysledekHtml(m, pravidla, { sprite: 's' }));
     assert.doesNotMatch(t, RADY);
-    for (const veta of [shrnuti(m), ...vysvetleni(m), ...popisSdileni(m)]) assert.doesNotMatch(veta, RADY);
+    for (const veta of [shrnuti(m, pravidla), ...vysvetleni(m, pravidla), ...popisSdileni(m)]) assert.doesNotMatch(veta, RADY);
   }
   for (const p of pravidla.sdileni.pravidla) assert.doesNotMatch(p.text, RADY, p.id);
 });
 
 test('shrnutí: jména, stejné výdělky a žádný sdílený rok', () => {
   const pj = modelSdileni(zadani({ a: { jmeno: 'Petr' }, b: { jmeno: ' Jana ' } }), pravidla);
-  assert.match(shrnuti(pj), /^Se sdílením dostane Petr o 2\u00a0005\u00a0Kč měsíčně méně a Jana o 2\u00a0004\u00a0Kč měsíčně více\./);
+  assert.match(shrnuti(pj, pravidla), /^Se sdílením dostane Petr o 2\u00a0005\u00a0Kč měsíčně méně a Jana o 2\u00a0004\u00a0Kč měsíčně více\./);
   const stejne = modelSdileni(zadani({ a: { rokNarozeni: 1972, sloupec: 'muz', rokPriznani: 2038, rokOd: 1991, mzda: 34000 } }), pravidla);
-  assert.equal(shrnuti(stejne), 'Sdílení v tomhle zadání důchody nemění.');
+  assert.equal(shrnuti(stejne, pravidla), 'Sdílení v tomhle zadání důchody nemění.');
   const pozde = modelSdileni(zadani({ rokSnatku: 2036 }), pravidla);
-  assert.equal(shrnuti(pozde), 'Sdílení v tomhle zadání důchody nemění.');
+  assert.equal(shrnuti(pozde, pravidla), 'Sdílení v tomhle zadání důchody nemění.');
   assert.match(popisSdileni(pozde)[0], /nesdílí žádný rok/);
   assert.match(popisSdileni(modelSdileni(zadani({ rokKonce: 2010 }), pravidla)).join(' '), /Sdílejí se roky 1997 až 2009.*koncem manželství v roce 2010/);
 });
@@ -71,14 +73,14 @@ test('důsledky ve výsledku odpovídají ověřeným pravidlům', () => {
   assert.match(t, /vyšší z obou důchodů celý .* a z nižšího polovinu procentní výměry/); // § 59 odst. 1
   assert.match(t, /Vdovský a vdovecký důchod patří rok po úmrtí/); // § 50 odst. 1
   const nejasna = pravidla.sdileni.pravidla.filter((p) => p.stav === 'nejasne').map((p) => p.id);
-  assert.deepEqual(nejasna, ['pece', 'umrti-pred', 'partneri']);
+  assert.deepEqual(nejasna, ['pece', 'umrti-pred', 'cizina']);
 });
 
 test('upozornění: hrubý odhad, málo let pojištění a rok odchodu mimo důchodový věk', () => {
   const t = text(vysledekHtml(modelSdileni(zadani({ a: { rokPriznani: 2031 }, b: { rokOd: 2010 } }), pravidla), pravidla, { sprite: 's' }));
   assert.match(t, /Tohle je hrubý odhad/);
   assert.match(t, /První z manželů: zadaný rok odchodu 2031 nesedí s důchodovým věkem/);
-  assert.match(t, /Druhý z manželů: doba pojištění 28 let na řádný důchod nestačí/);
+  assert.match(t, /Druhý z manželů: doba pojištění 28 let na důchod v důchodovém věku nestačí/);
 });
 
 test('kontrola zadání: chyby u polí', () => {
@@ -115,4 +117,134 @@ test('pravidla: každé má zdroj a stav ze společného slovníku, meta je úpl
   assert.equal(pravidla.meta.overeno, '2027-01-01');
   assert.ok(pravidla.meta.neovereno.length >= 5);
   assert.equal(pravidla.parametryRoku[2027].stav, 'plati');
+});
+
+// ---------- Opravy po revizi, kolo 1 (docs/revize/32-revize.md) ----------
+const htmlVysledku = (z) => vysledekHtml(modelSdileni(z, pravidla), pravidla, { sprite: 's' });
+const cast = (html, od, po) => text(html.slice(html.indexOf(od), html.indexOf(po)));
+
+test('R-01: upozornění na péči o děti a výchovné je přímo u čísel, pravidla netvrdí, že se výchovné nemění', () => {
+  for (const z of [zadani(), zadani({ a: { mzda: 250000 }, b: { mzda: 18000 } }), { ...zadani(), rokSnatku: 2036 }]) {
+    const html = htmlVysledku(z);
+    const uCisel = cast(html, 'id="vysledek"', 'id="sdilet-proc"'); // oddíl s hlavními čísly, před vysvětlením
+    assert.match(uCisel, /Pečoval někdo z vás o dítě do 3 let\? Pak počítej s jinými čísly/);
+    assert.match(uCisel, /spočítá důchod dvěma způsoby a použije vyšší/);
+    assert.match(uCisel, /výchovné 500 Kč za každé dítě/);
+    assert.match(uCisel, /výchovné dá až od 3\. dítěte/);
+    assert.match(uCisel, /má proto důchod bez sdílení nejspíš vyšší, než tu vidíš, a rozdíl mezi sdílením a nesdílením může být výrazně menší/);
+    assert.match(uCisel, /§ 19a odst\. 1 až 5 a § 34a/);
+    assert.ok(html.indexOf('Pečoval někdo z vás') < html.indexOf('</section>'), 'upozornění je uvnitř oddílu výsledku');
+  }
+  const vsechnyTexty = [...pravidla.sdileni.pravidla.map((p) => p.text), ...pravidla.meta.neovereno].join(' ');
+  assert.doesNotMatch(vsechnyTexty, /sdílením se nemění/);
+  const jine = pravidla.sdileni.pravidla.find((p) => p.id === 'jine');
+  assert.match(jine.text, /Výchovné sdílení změnit může/);
+  const pece = pravidla.sdileni.pravidla.find((p) => p.id === 'pece');
+  assert.match(pece.text, /dvěma způsoby a použije vyšší.*výchovné 500 Kč za každé vychované dítě.*až od třetího dítěte/);
+  assert.match(pece.zdroj, /§ 19a.*§ 34a/);
+  assert.deepEqual([pravidla.pece.vychovneZaDite, pravidla.pece.vekDitete, pravidla.pece.vychovneVzdyOdDitete], [500, 3, 3]); // § 34a odst. 1 a 2, § 19a odst. 1
+});
+
+test('R-02: 30 až 34 let pojištění na důchod stačí bez náhradních dob, pod 30 let ne', () => {
+  assert.deepEqual([pravidla.vypocet.potrebnaDoba, pravidla.vypocet.narok.dobaBezNahradnich, pravidla.vypocet.narok.pozdejiOLet, pravidla.vypocet.narok.pozdejiDoba, pravidla.vypocet.narok.pozdejiDobaBezNahradnich], [35, 30, 2, 20, 15]); // § 29
+  const sDobou = (rokOd) => text(htmlVysledku(zadani({ b: { rokOd } }))); // druhý z manželů odchází 2038
+  for (const [rokOd, leta] of [[2004, 34], [2005, 33], [2008, 30]]) {
+    const t = sDobou(rokOd);
+    assert.match(t, new RegExp(`Druhý z manželů: doba pojištění ${leta} let stačí jen bez náhradních dob`));
+    assert.match(t, /je potřeba 35 let pojištění\. Stačí i 30 let, když v nich nejsou náhradní doby/);
+    assert.doesNotMatch(t, /nestačí|nebo vůbec/);
+  }
+  const t29 = sDobou(2009);
+  assert.match(t29, /Druhý z manželů: doba pojištění 29 let na důchod v důchodovém věku nestačí/);
+  assert.match(t29, /aspoň 35 let pojištění, nebo 30 let bez náhradních dob/);
+  assert.match(t29, /až o 2 roky později, než je důchodový věk muže stejného data narození, a jen při aspoň 20 letech pojištění nebo 15 letech bez náhradních dob/);
+  assert.doesNotMatch(sDobou(2003), /doba pojištění 35 let/); // 35 let: žádné upozornění
+});
+
+test('R-03: přiznaný důchod se může změnit, věta o nezávislosti po rozvodu zmizela', () => {
+  const html = htmlVysledku(zadani());
+  const t = text(html);
+  assert.doesNotMatch(t, /na druhém už nezávisí/);
+  const coKdyz = cast(html, 'id="sdilet-cokdyz"', 'Úmrtí jednoho z manželů');
+  assert.match(coKdyz, /Může se už přiznaný důchod změnit/);
+  assert.match(coKdyz, /Úřad může už přiznaný starobní důchod snížit/);
+  assert.match(coKdyz, /Přeplatek za tu dobu může chtít zpět/);
+  assert.match(coKdyz, /musí úřadu na výzvu dodat údaje o svých dobách pojištění a výdělcích\. Platí to i po rozvodu/);
+  assert.match(coKdyz, /§ 118a odst\. 3 a § 85a odst\. 5 zákona č\. 582\/1991 Sb\./);
+  const uprava = pravidla.sdileni.pravidla.find((p) => p.id === 'uprava');
+  assert.deepEqual([uprava.stav, uprava.url], ['plati', 'https://e-sbirka.gov.cz/sb/1991/582/2027-01-01']);
+  assert.ok(pravidla.meta.zdroje.some((z) => z.url === uprava.url));
+});
+
+test('R-04: nahoře jsou obě změny zvlášť, ne jedno číslo „přesune“', () => {
+  // A) mzda druhého 18 000 Kč: první −3 150 Kč, druhý +5 218 Kč
+  const a = modelSdileni(zadani({ b: { mzda: 18000 } }), pravidla);
+  assert.deepEqual([a.vysledek.rozdil.a, a.vysledek.rozdil.b], [-3150, 5218]);
+  const ha = vysledekHtml(a, pravidla, { sprite: 's' });
+  assert.match(ha, /<dd class="big-num" data-zmena="a">−3\u00a0150\u00a0Kč<\/dd>/);
+  assert.match(ha, /<dd class="big-num" data-zmena="b">\+5\u00a0218\u00a0Kč<\/dd>/);
+  assert.equal(zmenyLista(a), '−3\u00a0150 / +5\u00a0218\u00a0Kč');
+  // B) mzdy 22 000 a 14 000 Kč, druhý pracuje od 2007, sňatek 2007: první −1 409 Kč, druhý beze změny
+  const b = modelSdileni(zadani({ a: { mzda: 22000 }, b: { mzda: 14000, rokOd: 2007 }, rokSnatku: 2007 }), pravidla);
+  assert.deepEqual([b.vysledek.rozdil.a, b.vysledek.rozdil.b], [-1409, 0]);
+  const hb = vysledekHtml(b, pravidla, { sprite: 's' });
+  assert.match(hb, /data-zmena="a">−1\u00a0409\u00a0Kč</);
+  assert.match(hb, /data-zmena="b">0\u00a0Kč</);
+  assert.equal(zmenyLista(b), '−1\u00a0409 / 0\u00a0Kč');
+  for (const h of [ha, hb, htmlVysledku(zadani())]) {
+    assert.doesNotMatch(text(h), /přesune|mezi vašimi důchody/);
+    assert.match(text(h), /O kolik sdílení změní důchody První z manželů .* Kč Druhý z manželů .* Kč měsíčně/);
+  }
+});
+
+test('R-05: věta o součtu se řídí skutečným rozdílem domácnosti', () => {
+  // B z R-04: stejné pásmo, ale domácnost −1 409 Kč (druhý zůstává na nejnižší procentní výměře, 46 a 31 let pojištění)
+  const b = modelSdileni(zadani({ a: { mzda: 22000 }, b: { mzda: 14000, rokOd: 2007 }, rokSnatku: 2007 }), pravidla);
+  assert.equal(b.vysledek.domacnost.mesic, -1409);
+  const vb = vysvetleni(b, pravidla).join(' ');
+  assert.doesNotMatch(vb, /jen málo|prakticky nemění/);
+  assert.match(vb, /Druhý z manželů: uplatní se nejnižší procentní výměra\. Změna výdělků se proto v důchodu neprojeví celá, nebo vůbec\./);
+  assert.match(vb, /Roli hraje i doba pojištění: první z manželů 46 let, druhý z manželů 31 let/);
+  assert.match(vb, /Dohromady to u domácnosti dělá o 1\u00a0409\u00a0Kč měsíčně méně\.$/);
+  // 80 000 Kč od 1988 a 45 000 Kč od 2012, sňatek 2012: stejné pásmo, domácnost −693 Kč kvůli době pojištění 47 a 25 let
+  const c = modelSdileni(zadani({ a: { rokOd: 1988, mzda: 80000 }, b: { rokOd: 2012, mzda: 45000, rokPriznani: 2037 }, rokSnatku: 2012 }), pravidla);
+  assert.equal(c.vysledek.domacnost.mesic, -693);
+  const vc = vysvetleni(c, pravidla).join(' ');
+  assert.doesNotMatch(vc, /jen málo|prakticky nemění/);
+  assert.match(vc, /doba pojištění: první z manželů 47 let, druhý z manželů 25 let/);
+  assert.match(vc, /Dohromady to u domácnosti dělá o 693\u00a0Kč měsíčně méně\.$/);
+  // výchozí zadání: rozdíl 1 Kč je zaokrouhlení
+  assert.match(vysvetleni(modelSdileni(zadani(), pravidla), pravidla).join(' '), /Dohromady se součet důchodů domácnosti prakticky nemění\.$/);
+  // zisk domácnosti: jiná pásma
+  assert.match(vysvetleni(modelSdileni(zadani({ b: { mzda: 18000 } }), pravidla), pravidla).join(' '), /Každý jste v jiném pásmu.*Dohromady to u domácnosti dělá o 2\u00a0068\u00a0Kč měsíčně více\.$/);
+});
+
+test('R-07 a R-09: partneři platí, nové prohlášení po zrušení a práce v cizině jsou mezi pravidly', () => {
+  const p = Object.fromEntries(pravidla.sdileni.pravidla.map((x) => [x.id, x]));
+  assert.equal(p.partneri.stav, 'plati');
+  assert.match(p.partneri.zdroj, /§ 24 odst\. 2/);
+  assert.doesNotMatch(p.partneri.text, /[Oo]věř si/);
+  assert.match(p.zruseni.text, /může s manželem nebo manželkou podat nové společné prohlášení/);
+  assert.equal(p.cizina.stav, 'nejasne');
+  assert.match(p.cizina.text, /Podle ČSSZ se sdílení přerušuje.*jde o výklad ČSSZ/);
+});
+
+test('R-11: sňatek před 16. rokem mladšího z manželů se odmítne', () => {
+  const mladi = zadani({ a: { rokNarozeni: 1990, rokPriznani: 2057, rokOd: 2010 }, b: { rokNarozeni: 1992, sloupec: 'muz', rokPriznani: 2059, rokOd: 2012 } });
+  const chyba = (rokSnatku) => zkontroluj({ ...mladi, rokSnatku }, pravidla).chyby.snatek;
+  assert.equal(chyba(1970), 'Sňatek nemůže být dřív než v roce 2008, kdy bylo mladšímu z vás 16 let.');
+  assert.equal(chyba(2007), 'Sňatek nemůže být dřív než v roce 2008, kdy bylo mladšímu z vás 16 let.');
+  assert.equal(chyba(2008), undefined);
+  assert.equal(pravidla.limity.vekSnatkuOd, 16);
+});
+
+test('R-13: hlášky říkají povolený rozsah', () => {
+  const chyby = (z) => zkontroluj(z, pravidla).chyby;
+  assert.equal(chyby({ ...zadani(), rokSnatku: 1950 }).snatek, 'Zadej rok sňatku mezi 1966 a 2080, třeba 1996.');
+  assert.equal(chyby({ ...zadani(), rokSnatku: 3000 }).snatek, 'Zadej rok sňatku mezi 1966 a 2080, třeba 1996.');
+  assert.equal(chyby(zadani({ a: { mzda: 45000.5 } }))['mzda-a'], 'Zadej hrubou měsíční mzdu v celých korunách, od 1\u00a0Kč do 500\u00a0000\u00a0Kč.');
+  const presne = { ...zadani(), rezim: 'presny' };
+  presne.a = { ...presne.a, letPojisteni: 44, zadane: [{ rok: 2020, vz: NaN, vyloucene: null }] };
+  presne.b = { ...presne.b, letPojisteni: 40, zadane: [{ rok: 2020, vz: 500000, vyloucene: null }] };
+  assert.equal(chyby(presne)['tabulka-a'], 'Rok 2020: výdělek musí být číslo od nuly výš, nejvýš 20\u00a0000\u00a0000\u00a0Kč. Vyloučených dnů může být 0 až 366.');
 });

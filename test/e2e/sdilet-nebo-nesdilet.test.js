@@ -25,8 +25,9 @@ async function presnyPriklad(page, vzA, vzB) {
 
 test('výchozí rychlý odhad: částky, věta bez rady a žádné chyby', async () => {
   const { page, chyby } = await otevri(CESTA);
-  assert.equal(await text(page, '[data-vysledek-cislo]'), '2 005 Kč');
-  assert.equal(await text(page, '[data-shrnuti]'), 'Se sdílením dostane první z manželů o 2 005 Kč měsíčně méně a druhý z manželů o 2 004 Kč měsíčně více. Domácnost dohromady dostane o 1 Kč měsíčně méně.');
+  assert.deepEqual([await text(page, '[data-zmena="a"]'), await text(page, '[data-zmena="b"]')], ['−2 005 Kč', '+2 004 Kč']);
+  assert.equal(await text(page, '[data-lista-cislo]'), '−2 005 / +2 004 Kč');
+  assert.equal(await text(page, '[data-shrnuti]'), 'Se sdílením dostane první z manželů o 2 005 Kč měsíčně méně a druhý z manželů o 2 004 Kč měsíčně více. Domácnost dohromady dostane prakticky stejně.');
   const r = await radky(page);
   assert.deepEqual(r[0].slice(1), ['25 620 Kč', '23 615 Kč', '−2 005 Kč']);
   assert.deepEqual(r[1].slice(1), ['21 106 Kč', '23 110 Kč', '+2 004 Kč']);
@@ -46,7 +47,7 @@ test('kontrolní příklad 1 v přesném režimu: oba pod první redukční hran
   const r = await radky(page);
   assert.deepEqual(r[0].slice(1), ['17 176 Kč', '15 176 Kč', '−2 000 Kč']);
   assert.deepEqual(r[1].slice(1), ['13 174 Kč', '15 176 Kč', '+2 002 Kč']);
-  assert.match(await text(page, '[data-shrnuti]'), /Domácnost dohromady dostane o 2 Kč měsíčně více\./);
+  assert.match(await text(page, '[data-shrnuti]'), /Domácnost dohromady dostane prakticky stejně\./); // +2 Kč je zaokrouhlení
   assert.match(await text(page, '#sdilet-vysledek'), /Sdílejí se roky 2025 až 2026/);
   assert.deepEqual(chyby, []);
   await page.close();
@@ -117,7 +118,7 @@ test('klávesnice: psaní do pole přepočítá, Enter skočí na výsledek', as
   await page.focus('#mzda-b');
   await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control');
   await page.keyboard.type('62000');
-  assert.equal(await text(page, '[data-vysledek-cislo]') !== '2 005 Kč', true);
+  assert.equal(await text(page, '[data-zmena="a"]') !== '−2 005 Kč', true);
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(() => window.scrollY > 0), true);
   await page.close();
@@ -145,7 +146,8 @@ test('stránka nic neposílá jinam a nic neukládá do adresy ani do úložišt
 test('bez JavaScriptu: formulář a ukázkový výsledek', async () => {
   const { page } = await otevri(CESTA, { js: false });
   assert.equal(await page.$eval('#vysledek', (el) => el.hasAttribute('data-ukazka')), true);
-  assert.equal(await text(page, '[data-vysledek-cislo]'), '2 005 Kč');
+  assert.equal(await text(page, '[data-zmena="a"]'), '−2 005 Kč');
+  assert.equal(await text(page, '[data-lista-cislo]'), '−2 005 / +2 004 Kč');
   assert.equal(await page.$eval('#mzda-a', (el) => el.checkVisibility()), true);
   assert.match(await text(page, '#sdilet-formular'), /Přepočet potřebuje JavaScript/);
   assert.equal(await page.$eval('[data-tisk]', (el) => el.checkVisibility()), false);
@@ -172,4 +174,97 @@ test('nástroj je v kategorii, na stránce změn 2027 a ve vyhledávání', asyn
     await h.page.waitForSelector('main a[href$="/prace-rodina/sdilet-nebo-nesdilet/"]', { visible: true, timeout: 5000 });
     await h.page.close();
   }
+});
+
+// ---------- Opravy po revizi, kolo 1 (docs/revize/32-revize.md) ----------
+
+test('R-04 a R-05: různé změny se ukážou zvlášť nahoře i v liště, věta o součtu sedí s číslem', async () => {
+  const { page, chyby } = await otevri(CESTA, { sirka: 360, vyska: 740 });
+  await vypln(page, '#mzda-a', '22 000');
+  await vypln(page, '#mzda-b', '14 000');
+  await vypln(page, '#od-b', '2007');
+  await vypln(page, '#snatek', '2007');
+  assert.deepEqual([await text(page, '[data-zmena="a"]'), await text(page, '[data-zmena="b"]')], ['−1 409 Kč', '0 Kč']);
+  assert.equal(await text(page, '[data-lista-cislo]'), '−1 409 / 0 Kč');
+  assert.match(await text(page, '[data-lista-popis]'), /první \/ druhý/);
+  const vse = await text(page, '#sdilet-vysledek');
+  assert.doesNotMatch(vse, /přesune|mění jen málo/);
+  assert.match(vse, /Dohromady to u domácnosti dělá o 1 409 Kč měsíčně méně\./);
+  // lišta se dvěma čísly se na 360 px vejde vedle tlačítka
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+  assert.equal(await page.$eval('[data-lista-cislo]', (el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= document.querySelector('.lepiva-lista .btn').getBoundingClientRect().left), true);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-01 až R-03: upozornění na péči je hned u čísel, doba pojištění 33 let a úprava přiznaného důchodu', async () => {
+  const { page } = await otevri(CESTA);
+  assert.match(await text(page, '#vysledek'), /Pečoval někdo z vás o dítě do 3 let\? Pak počítej s jinými čísly/);
+  assert.equal(await page.$eval('#vysledek .notice', (el) => el.checkVisibility()), true);
+  await vypln(page, '#od-b', '2005'); // odchod 2038 → 33 let
+  const vse = await text(page, '#sdilet-vysledek');
+  assert.match(vse, /Druhý z manželů: doba pojištění 33 let stačí jen bez náhradních dob/);
+  assert.doesNotMatch(vse, /na řádný důchod nestačí|na druhém už nezávisí/);
+  assert.match(await text(page, '#sdilet-cokdyz'), /Úřad může už přiznaný starobní důchod snížit/);
+  const pravidla = await text(page, '#sdilet-pravidla');
+  assert.match(pravidla, /Může se už přiznaný důchod změnit/);
+  assert.match(pravidla, /Partneři a registrovaní partneři Sdílet můžou i partneři/);
+  assert.match(pravidla, /Práce v cizině/);
+  assert.doesNotMatch(pravidla, /sdílením se nemění/);
+  await page.close();
+});
+
+test('R-06: opakované přepnutí na přesný výpočet převezme nový rychlý odhad', async () => {
+  const { page, chyby } = await otevri(CESTA);
+  const zmeny = async () => [await text(page, '[data-zmena="a"]'), await text(page, '[data-zmena="b"]')];
+  await vypln(page, '#mzda-b', '18 000');
+  await page.click('label[for="rezim-presny"]');
+  assert.deepEqual(await zmeny(), ['−3 150 Kč', '+5 218 Kč']);
+  await page.click('label[for="rezim-rychly"]');
+  await vypln(page, '#mzda-b', '40 000');
+  await vypln(page, '#od-b', '1995');
+  const rychle = await zmeny();
+  assert.notDeepEqual(rychle, ['−3 150 Kč', '+5 218 Kč']);
+  await page.click('label[for="rezim-presny"]');
+  assert.deepEqual(await zmeny(), rychle); // dřív se ukázal výsledek ze staré mzdy 18 000 Kč
+  assert.equal(await page.$eval('#let-b', (el) => el.value), '43'); // 2038 − 1995, i doba pojištění je nová
+  assert.equal(await page.$('[data-zastarala]'), null);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-06: ručně upravená tabulka se nepřepíše, ale řekne, že patří k dřívějšímu odhadu', async () => {
+  const { page } = await otevri(CESTA);
+  const zmeny = async () => [await text(page, '[data-zmena="a"]'), await text(page, '[data-zmena="b"]')];
+  await page.click('label[for="rezim-presny"]');
+  await vypln(page, '[data-tabulka="b"] input[data-rok="2000"][data-sloupec="vz"]', '123 456');
+  const upravene = await zmeny();
+  await page.click('label[for="rezim-rychly"]');
+  await page.click('label[for="rezim-presny"]');
+  assert.equal(await page.$('[data-zastarala]'), null); // odhad se nezměnil, není na co upozorňovat
+  await page.click('label[for="rezim-rychly"]');
+  await vypln(page, '#mzda-b', '50 000');
+  const rychle = await zmeny();
+  await page.click('label[for="rezim-presny"]');
+  assert.equal(await page.$eval('[data-tabulka="b"] input[data-rok="2000"][data-sloupec="vz"]', (el) => el.value), '123 456');
+  assert.deepEqual(await zmeny(), upravene);
+  assert.match(await text(page, '[data-tabulka="b"] [data-zastarala]'), /patří k dřívějšímu zadání.*Vyplnit znovu odhadem/);
+  assert.equal(await page.$('[data-tabulka="a"] [data-zastarala]'), null); // první z manželů tabulku neupravoval
+  await page.click('[data-odhad="b"]');
+  assert.equal(await page.$('[data-zastarala]'), null);
+  assert.deepEqual(await zmeny(), rychle);
+  await page.close();
+});
+
+test('R-11 a R-13: sňatek před narozením se odmítne a hláška říká rozsah', async () => {
+  const { page } = await otevri(CESTA);
+  await vypln(page, '#snatek', '1970');
+  assert.equal(await text(page, '#snatek-chyba .error-text'), 'Sňatek nemůže být dřív než v roce 1988, kdy bylo mladšímu z vás 16 let.');
+  assert.match(await text(page, '#vysledek [data-stary]'), /patří k předchozímu zadání/);
+  await vypln(page, '#snatek', '3000');
+  assert.equal(await text(page, '#snatek-chyba .error-text'), 'Zadej rok sňatku mezi 1966 a 2080, třeba 1996.');
+  await vypln(page, '#snatek', '1996');
+  await vypln(page, '#mzda-a', '45 000,50');
+  assert.equal(await text(page, '#mzda-a-chyba .error-text'), 'Zadej hrubou měsíční mzdu v celých korunách, od 1 Kč do 500 000 Kč.');
+  await page.close();
 });

@@ -10,6 +10,13 @@
   .sdilet .table-wrap + .table-wrap { margin-top: var(--sp-5); }
   .sdilet .result .table-wrap { margin-top: var(--sp-4); }
   .sdilet [data-stary] { margin: 0 0 var(--sp-4); }
+  /* Hlavní čísla: změna důchodu každého z manželů zvlášť. */
+  .sdilet-zmeny { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); margin: var(--sp-2) 0 0; }
+  .sdilet-zmeny dt { font-weight: 700; overflow-wrap: anywhere; }
+  .sdilet-zmeny dd { margin: var(--sp-1) 0 var(--sp-2); }
+  .sdilet .result .notice { margin-top: var(--sp-4); }
+  .sdilet-tabulka [data-zastarala] { margin-bottom: var(--sp-3); }
+  body:has(.sdilet) .lepiva-lista-cislo { font-size: 1.15rem; }
   .sdilet-rezim { margin-bottom: var(--sp-3); }
   .sdilet-rezim .note { margin-top: var(--sp-3); }
   .sdilet-tisk { margin-top: var(--sp-4); }

@@ -5,7 +5,12 @@
       {
         "nazev": "Zákon č. 155/1995 Sb., o důchodovém pojištění, znění od 1. 1. 2027",
         "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01",
-        "poznamka": "§ 15 až 18 výpočet z výdělků, § 18a a 18b sdílení, § 29 a 32 nárok a důchodový věk, § 33 a 34 výše důchodu, § 49 až 51 a 59 vdovský a vdovecký důchod."
+        "poznamka": "§ 15 až 18 výpočet z výdělků, § 18a a 18b sdílení, § 19a a 34a péče a výchovné, § 24 partneři, § 29 a 32 nárok a důchodový věk, § 33 a 34 výše důchodu, § 49 až 51 a 59 vdovský a vdovecký důchod."
+      },
+      {
+        "nazev": "Zákon č. 582/1991 Sb., o organizaci a provádění sociálního zabezpečení, znění od 1. 1. 2027",
+        "url": "https://e-sbirka.gov.cz/sb/1991/582/2027-01-01",
+        "poznamka": "§ 85a odst. 5 povinná součinnost druhého z manželů, § 118a odst. 3 vrácení přeplatku po snížení už přiznaného důchodu."
       },
       {
         "nazev": "Zákon č. 417/2024 Sb. (důchodová reforma)",
@@ -42,7 +47,7 @@
     "neovereno": [
       "Budoucí růst mezd, cen a důchodů. Všechno je v dnešních cenách a s parametry vyhlášenými pro rok 2027.",
       "Předčasný důchod a práci po dosažení důchodového věku. Důchod počítáme jako řádný, přiznaný v zadaném roce.",
-      "Výchovné a ocenění doby péče o dítě nebo o závislou osobu (§ 19a a § 34a zákona). Zákon neříká jasně, jestli se ocenění za péči sdílí.",
+      "Péči o dítě do 3 let nebo o závislou osobu a výchovné (§ 19a a § 34a zákona). Úřad u péče srovnává dvě varianty výpočtu a sdílení může rozhodnout, která vyjde lépe. Mění to tedy i rozdíl mezi sdílením a nesdílením, viz upozornění u výsledku.",
       "Náhradní doby pojištění započítávané jen z 80 %, dny a měsíce pojištění nad celé roky. Dobu pojištění bereme v celých letech tak, jak je zadaná.",
       "Roky, kdy výdělek netrval celý rok z jiného důvodu než kvůli vyloučeným dobám (třeba nástup do práce v červenci). Počítáme, že výdělek patří ke všem dnům roku kromě vyloučených.",
       "Invalidní důchod. V letech, kdy ho jeden z manželů pobírá, se nesdílí.",
@@ -57,6 +62,15 @@
     "vekZacatkuObdobi": 18,
     "dnuCelehoRoku": 365,
     "potrebnaDoba": 35,
+    "narok": {
+      "dobaBezNahradnich": 30,
+      "pozdejiOLet": 2,
+      "pozdejiDoba": 20,
+      "pozdejiDobaBezNahradnich": 15,
+      "stav": "plati",
+      "zdroj": "§ 29 odst. 1 písm. k), odst. 2 písm. g) a odst. 3 zákona č. 155/1995 Sb.",
+      "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+    },
     "zapocetDruhePasmo": 26,
     "zapocetPrvniPasmo": {
       "roky": {
@@ -93,6 +107,14 @@
       "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
     },
     "zdroj": "§ 16 odst. 1 a 8, § 17 odst. 1 a 3, § 18 odst. 1 a 4, § 34 odst. 8 zákona č. 155/1995 Sb."
+  },
+  "pece": {
+    "vekDitete": 3,
+    "vychovneZaDite": 500,
+    "vychovneVzdyOdDitete": 3,
+    "stav": "plati",
+    "zdroj": "§ 19a odst. 1 až 5 a § 34a odst. 1 a 2 zákona č. 155/1995 Sb.",
+    "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
   },
   "parametryRoku": {
     "2027": {
@@ -577,18 +599,18 @@
       },
       {
         "id": "pece",
-        "otazka": "Ocenění doby péče",
+        "otazka": "Péče o děti a výchovné",
         "stav": "nejasne",
-        "text": "Od roku 2027 se za péči o dítě do 3 let nebo o závislou osobu může přičíst k výdělkům ocenění za péči. Zákon neříká jasně, jestli se přičítá před rozdělením, nebo až po něm. Nástroj ocenění za péči nepočítá.",
-        "zdroj": "§ 19a odst. 4 a § 16 odst. 2 zákona č. 155/1995 Sb.",
-        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+        "text": "Kdo pečoval o dítě do 3 let nebo o závislou osobu, tomu úřad spočítá starobní důchod dvěma způsoby a použije vyšší. Buď dobu péče z průměru výdělků vynechá a přidá výchovné 500 Kč za každé vychované dítě. Nebo za dobu péče připočte k výdělkům průměrnou mzdu a výchovné dá až od třetího dítěte. Sdílení mění průměr výdělků, takže může rozhodnout, která varianta vyjde lépe, a tím i to, jestli výchovné bude. Zákon neříká jasně, jestli se připočtená průměrná mzda sdílí. Nástroj tohle srovnání ani výchovné nepočítá.",
+        "zdroj": "§ 19a odst. 1 až 5, § 34a odst. 1 a 2 a § 16 odst. 2 zákona č. 155/1995 Sb.; ČSSZ, Důchodová reforma („Obě varianty však budeme automaticky srovnávat“)",
+        "url": "https://www.cssz.gov.cz/web/cz/duchodova-reforma"
       },
       {
         "id": "zruseni",
         "otazka": "Jde sdílení ukončit",
         "stav": "plati",
-        "text": "Ano, společně i jednostranně, opět na tiskopise s ověřeným podpisem a nejpozději v den, kdy první z manželů požádá o starobní důchod. Zrušení platí jen do budoucna. Roky do roku před zrušením zůstávají rozdělené. Po přiznání prvního důchodu už sdílení zrušit nejde.",
-        "zdroj": "§ 18b odst. 2 a § 18a odst. 4 písm. c) zákona č. 155/1995 Sb.; ČSSZ, Důchodová reforma („do minulosti je nevratné“)",
+        "text": "Ano, společně i jednostranně, opět na tiskopise s ověřeným podpisem a nejpozději v den, kdy první z manželů požádá o starobní důchod. Zrušení platí jen do budoucna. Roky do roku před zrušením zůstávají rozdělené. Po přiznání prvního důchodu už sdílení zrušit nejde. Kdo sdílení zrušil, může s manželem nebo manželkou podat nové společné prohlášení.",
+        "zdroj": "§ 18b odst. 2 (včetně poslední věty o novém prohlášení) a § 18a odst. 4 písm. c) zákona č. 155/1995 Sb.; ČSSZ, Důchodová reforma („do minulosti je nevratné“)",
         "url": "https://www.cssz.gov.cz/web/cz/duchodova-reforma"
       },
       {
@@ -598,6 +620,14 @@
         "text": "Rozvodem sdílení končí. Roky do roku před rozvodem zůstávají rozdělené a každému se z nich spočítá jeho vlastní důchod. Po rozvodu už prohlášení podat ani zrušit nejde.",
         "zdroj": "§ 18a odst. 4 písm. b) a § 18b odst. 1 a 2 zákona č. 155/1995 Sb.",
         "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      },
+      {
+        "id": "uprava",
+        "otazka": "Může se už přiznaný důchod změnit",
+        "stav": "plati",
+        "text": "Ano. Úřad může už přiznaný starobní důchod snížit, když při vyřizování důchodu druhého z vás nově stanoví sdílené výdělky, nebo když zjistí, že se sdílení použít nemá. Přeplatek za tu dobu může chtít zpět. Ten z vás, kdo o důchod zrovna nežádá, musí úřadu na výzvu dodat údaje o svých dobách pojištění a výdělcích. Platí to i po rozvodu.",
+        "zdroj": "§ 118a odst. 3 a § 85a odst. 5 zákona č. 582/1991 Sb.; § 18a odst. 5 zákona č. 155/1995 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/1991/582/2027-01-01"
       },
       {
         "id": "umrti-duchodce",
@@ -624,20 +654,28 @@
         "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
       },
       {
+        "id": "cizina",
+        "otazka": "Práce v cizině",
+        "stav": "nejasne",
+        "text": "Podle ČSSZ se sdílení přerušuje v době, kdy jeden z manželů pracuje v cizině a nemá po celý kalendářní rok zároveň příjmy v Česku. V zákoně tohle pravidlo výslovně není, jde o výklad ČSSZ. Nástroj práci v cizině nepočítá.",
+        "zdroj": "ČSSZ, Důchodová reforma („Sdílení se rovněž přerušuje v době, kdy je alespoň jedna ze sdílejících osob výdělečně činná v cizině a nemá po celý kalendářní rok současně příjmy v ČR.“)",
+        "url": "https://www.cssz.gov.cz/web/cz/duchodova-reforma"
+      },
+      {
         "id": "jine",
         "otazka": "Jiné nároky",
         "stav": "plati",
-        "text": "Sdílené základy se použijí jen pro starobní důchod, i předčasný. Invalidní důchod se počítá z vlastních výdělků a v letech, kdy ho jeden z manželů pobírá, se nesdílí. Nejnižší výměra důchodu zůstává stejná. Výchovné je pevná částka za dítě a sdílením se nemění.",
-        "zdroj": "§ 16 odst. 2, § 18a odst. 4, § 33 odst. 2 a § 34a zákona č. 155/1995 Sb.",
+        "text": "Sdílené základy se použijí jen pro starobní důchod, i předčasný. Invalidní důchod se počítá z vlastních výdělků a v letech, kdy ho jeden z manželů pobírá, se nesdílí. Nejnižší výměra důchodu zůstává stejná. Výchovné sdílení změnit může, viz Péče o děti a výchovné.",
+        "zdroj": "§ 16 odst. 2, § 18a odst. 4, § 19a odst. 3, § 33 odst. 2 a § 34a odst. 1 zákona č. 155/1995 Sb.",
         "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
       },
       {
         "id": "partneri",
-        "otazka": "Registrovaní partneři",
-        "stav": "nejasne",
-        "text": "Zákon mluví o manželích. ČSSZ na svém webu uvádí, že sdílet mohou i registrovaní partneři a partnerky. Ověř si to na správě sociálního zabezpečení.",
-        "zdroj": "§ 18b odst. 1 zákona č. 155/1995 Sb.; ČSSZ, Důchodová reforma",
-        "url": "https://www.cssz.gov.cz/web/cz/duchodova-reforma"
+        "otazka": "Partneři a registrovaní partneři",
+        "stav": "plati",
+        "text": "Sdílet můžou i partneři a registrovaní partneři. Zákon je pro své účely považuje za manžele a partnerství i registrované partnerství za manželství. Partnerství jde uzavřít od roku 2025, dřív existovalo registrované partnerství.",
+        "zdroj": "§ 24 odst. 2 zákona č. 155/1995 Sb.; ČSSZ, Důchodová reforma",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
       }
     ]
   },
@@ -655,7 +693,9 @@
     "vekPraceOd": 15,
     "odchodDoRoku": 2080,
     "letPojisteniDo": 60,
-    "vzDo": 20000000
+    "vzDo": 20000000,
+    "vekSnatkuOd": 16,
+    "rozdilZaokrouhleniKc": 5
   },
   "vychozi": {
     "rezim": "rychly",
