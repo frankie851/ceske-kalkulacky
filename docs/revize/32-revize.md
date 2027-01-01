@@ -140,3 +140,111 @@ Opravy jsou ve větvi `claude/project-thread-9fwm8g` (draft PR 54), do které je
 | R-14 | Odloženo | Nízká závažnost a není to minutová úprava: sbalení pravidel mění chování stránky bez JavaScriptu a při tisku a blok „Co výpočet nezohledňuje“ vykresluje společný layout všech nástrojů, takže by šlo o zásah mimo nástroj. Nejdůležitější omezení (péče o děti) je po opravě R-01 přímo u výsledku. | — |
 
 Kontroly po opravách (1. 1. 2027): `npm test` 976 z 976, `npm run build` bez chyb, `npm run kontrola` 32 stránek bez nálezu, `npm run test:e2e` 234 z 234, Lighthouse nové stránky 100 ve všech čtyřech kategoriích (medián ze 3 běhů). Při novém průchodu bodů „Ověření a definice hotovo“ jsem nenašel žádný nesplněný bod, který by v revizi nebyl, proto tabulka nemá řádek „navíc“.
+
+## Kolo 2 – 2027-01-01
+Kontroloval: Opus 5.6, effort High · Větev: `claude/project-thread-9fwm8g` (draft PR 54) · Commit: `6a97d42`
+
+Kontrola po opravách z kola 1. Tahle sekce je uložená ve větvi `claude/project-thread-2g3n9t`, která vychází z kontrolované větve a navíc obsahuje jen ji.
+
+### Verdikt
+**Pustit po opravách**
+
+Všechny tři kritické nálezy z kola 1 jsou opravené správně a výpočet důchodu i sdílení sedí s mým přepočtem na korunu. Zbývají dva vysoké nálezy, oba jen v přesném výpočtu. Nejvážnější je dopočet budoucích let u člověka, který měl v posledních zadaných letech rodičovskou nebo dlouhou nemoc: nástroj mu může ukázat důchod o tisíce korun vedle a u sdílení i opačný směr. Oprava R-08 tenhle problém vyřešila jen pro jeden případ. Rychlý odhad oběma chybami netrpí.
+
+Nálezy, které zbývají: 0 kritických, 2 vysoké, 3 střední, 2 nízké.
+
+### Jak dopadly nálezy z kola 1
+| ID | Výsledek | Jak ověřeno |
+|---|---|---|
+| R-01 | **Vyřešeno** | Nepravdivá věta o výchovném zmizela z pravidel, zdrojů i zprávy. Upozornění je na telefonu hned pod tabulkou s čísly (vlastní měření a snímek, 360 px). Obě varianty jsou popsané podle § 19a a § 34a. Příklad z kola 1 jsem přepočítal znovu: nástroj ukazuje ženě +5 110 Kč, podle zákona je to +3 476 Kč, takže text „může být výrazně menší“ odpovídá. Upozornění místo výpočtu považuji za dostatečné pro zveřejnění, kolo 1 ho jako řešení připouštělo. Nepřesnosti v textu viz R-16 a R-17. |
+| R-02 | **Vyřešeno** | Texty pro 35, 30 až 34 a méně než 30 let sedí s § 29 odst. 1 písm. k), odst. 2 písm. g) a odst. 3. Vyzkoušeno s 33 lety. |
+| R-03 | **Vyřešeno** | Nový text odpovídá § 118a odst. 3 a § 85a odst. 5 zákona č. 582/1991 Sb. Je u rozvodu i v pravidlech. |
+| R-04 | **Vyřešeno** | Obě změny jsou zvlášť nahoře i ve spodní liště, na 360 px se vejdou. |
+| R-05 | **Vyřešeno** | Závěrečná věta se řídí skutečným rozdílem. Jiná věta ve stejném odstavci je ale nepřesná, viz R-18. |
+| R-06 | **Vyřešeno** | Postup z kola 1 už dává správný výsledek (−1 575 / +1 575 Kč), ručně upravená tabulka i doba pojištění zůstanou a ukáže se upozornění. Podobná chyba zůstala jinde, viz R-15. |
+| R-07 | **Vyřešeno** | Sedí s § 24 odst. 2. |
+| R-08 | **Trvá, závažnost zvýšena na vysokou** | Původní příklad je opravený, jiné běžné případy ne. Viz níže. |
+| R-09 | **Vyřešeno** | Sedí s § 18b odst. 2 a s webem ČSSZ. |
+| R-10 | **Vyřešeno** | Vrátil jsem v kopii mimo repozitář šest původních chyb (R-01, R-02, R-05, R-08, R-11, R-12) a testy pokaždé selhaly, jak mají. Test 17 už kontroluje skutečný výsledek nástroje. |
+| R-11 | **Vyřešeno** | Sňatek 1987 odmítnut, 1988 přijat (mladší 1972). |
+| R-12 | **Vyřešeno** | Výchozí ukázka píše „prakticky stejně“. |
+| R-13 | **Vyřešeno** | Prázdné pole, záporné číslo, 999 999 999 i rok mimo rozsah mají srozumitelnou hlášku. |
+| R-14 | **Trvá** (odloženo) | Viz níže. |
+
+### Nálezy
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-08 | Vysoká | `vypocet.js`, `doplnRadu()`; tabulka v přesném výpočtu | Budoucí roky se dopočítají z posledního zadaného roku. Když je to rok rodičovské nebo dlouhé nemoci, výsledek je špatně, a to třemi způsoby: **a)** výdělek 0 a celý rok vyloučený → nástroj doplní nulu až do důchodu a ty roky ani nesdílí; **b)** výdělek prázdný a celý rok vyloučený → nástroj do vyloučeného roku přidá výdělek, který člověk neměl; **c)** malý výdělek (třeba odměna) a skoro celý rok vyloučený → přepočet na celý rok vyletí na milionový příjem. Případ c) vznikl až opravou R-08. Nástroj na nic z toho neupozorní, dopočtená čísla jsou jen šedě v polích tabulky. Týká se hlavně rodičů malých dětí. | **Zopakování:** první 1983, pracuje od 2003, 70 000 Kč; druhý 1985, od 2007, 40 000 Kč; sňatek 2015; přepnout na přesný výpočet. U druhého dát v letech 2023–2025 celý rok vyloučený a výdělek 0. Když budoucí roky zůstanou vyplněné: druhý 20 993 → 22 745 Kč, první −1 715 Kč. **a)** Roky od 2026 smazat (má je dopočítat nástroj): druhý 13 517 → 14 887 Kč, první jen −387 Kč. **b)** Smazat i roky 2023–2025 a nechat vyloučené dny: 21 445 → 23 197 Kč. **c)** 2023: 480 000 Kč bez vyloučených dnů, 2024: 60 000 Kč a 350 vyloučených dnů, dál prázdné: nástroj dopočítá 1 532 207 Kč ročně, druhý 29 585 → 27 401 Kč a **první získá** +2 236 Kč. Směr sdílení se otočil. | Podíl průměrné mzdy brát z posledního roku, který má výdělek a většinu roku bez vyloučených dnů. V prázdném roce s vyloučenými dny dopočítat výdělek jen za zbylé dny (celý rok vyloučený = 0). Nad tabulkou napsat, ze kterého roku se dopočítává a kolik to dělá měsíčně. Přidat testy na a), b) i c). |
+| R-15 | Vysoká | `ui.js`, přesný výpočet, pole „Doba pojištění“ | Když uživatel v přesném výpočtu změní rok odchodu do důchodu (nebo rok narození, který ho přepíše), tabulka se prodlouží, ale doba pojištění, kterou předvyplnil sám nástroj, zůstane stará. Upozornění se neukáže. Stejné zadání pak dává v obou režimech jiný důchod. Je to stejný druh chyby jako R-06, jen jinou cestou. | Otevřít stránku, přepnout na přesný výpočet, u druhého změnit odchod z 2038 na 2042. Doba pojištění zůstane 47 let (má být 51). Přesný výpočet: 21 106 → 22 953 Kč. Rychlý odhad se stejnými údaji: 22 462 → 24 466 Kč. Rozdíl přes 1 300 Kč měsíčně. | Dokud uživatel do tabulky ani do doby pojištění nesáhl, při změně roku odchodu nebo narození předvyplnit obojí znovu. Když sáhl, upozornit na dobu pojištění. Přidat e2e test. |
+| R-16 | Střední | Upozornění na péči u výsledku (`vystup.js`); pravidlo `pece`; `docs/zdroje/32-zdroje.md` | Nástroj popisuje srovnání dvou variant a výchovné jako platný stav a neříká, že se chystá změna. Dnes to platí, ale většina uživatelů půjde do důchodu za několik let. Podle připravované novely má výchovné u nově přiznaných důchodů skončit, automatické srovnání také a péče se má počítat do 4 let věku dítěte. Jiný nástroj na stejném webu (Co se mi mění 2027) na rozpracovanou novelu už upozorňuje. | ČSSZ, Důchodová reforma, část „Od nabytí účinnosti novely zákona o důchodovém pojištění v roce 2027“: „Ocenění za péči poté již plně nahradí výchovné… žádný srovnávací výpočet již automaticky dělat nebudeme.“ Ve Sbírce změna k 1. 1. 2027 není: znění zákona od 1. 7. 2027 má § 19a a § 34a beze změny. MPSV zveřejnilo zprávu „Senát vrátil důchodovou novelu do Sněmovny“. | Přidat do upozornění i do pravidla jednu větu: pravidla pro péči a výchovné se mají změnit, návrh zatím neplatí. Stav návrhu a odkaz zapsat do zdrojů. Po vyhlášení novely text přepsat. |
+| R-17 | Střední | Stejné upozornění a pravidlo `pece` | „Nebo za dobu péče připočte průměrnou mzdu“ neplatí vždy. U péče o osobu ve stupni II (a o dítě do 10 let ve stupni I) je to jen polovina. U dětí se průměrná mzda připočte nejvýš za první dvě. Na výpočet to vliv nemá, nástroj péči nepočítá. | § 19a odst. 1 věta druhá a odst. 6 zákona č. 155/1995 Sb.; ČSSZ: „ve výši 100 % nebo 50 %“. | Doplnit „nejvýš u prvních dvou dětí“ a „u lehčí závislosti polovinu průměrné mzdy“. |
+| R-18 | Střední | `vystup.js`, `vysvetleni()` | Věta „Přesunuté výdělky se proto u obou započítávají stejným procentem“ neplatí, když jsou oba pod první hranicí a odcházejí v různých letech. Hned další odstavec říká opak. | První 1963, 20 000 Kč, od 1983, odchod 2027; druhý 1970, 14 000 Kč, od 1991, odchod 2035; sňatek 1996. Nástroj napíše „stejným procentem“ a pod tím „pro rok 2027 platí zápočet 98 %… pro rok 2035 zápočet 90 %“. | Větu o stejném procentu použít jen při stejném procentu u obou. Jinak napsat jen, že jsou oba ve stejném pásmu. |
+| R-14 | Nízká | Celá stránka na telefonu | Na šířce 360 px stránka po opravách narostla z asi 19 000 na 22 000 bodů. Výsledek začíná na 4 000. | Měřeno v prohlížeči. | Sbalit pravidla „Jak sdílení funguje“. Nebrání zveřejnění. |
+| R-19 | Nízká | Řádky „Zdroj“ | Za zkratkou jsou dvě tečky: „zákona č. 155/1995 Sb..“ | Ve stránce je to dvanáctkrát. | Tečku přidat jen tehdy, když jí zdroj nekončí. |
+
+### Ověřená fakta
+V rozsahu změn. Zákony jsem znovu stáhl z e-Sbírky ve znění k 1. 1. 2027 a porovnal i s vyhlášeným zněním od 1. 7. 2027.
+
+| Pravidlo nebo údaj | Hodnota v nástroji | Hodnota ve zdroji | Zdroj | Sedí |
+|---|---|---|---|---|
+| Sdílení od 1. 7. 2027 | Nezmiňuje změnu | § 18a a 18b beze změny | Zákon č. 155/1995 Sb., znění od 1. 7. 2027 | Ano |
+| Dvě varianty péče a výchovné | Vyšší z obou; 500 Kč za každé dítě, nebo až od třetího | Stejně | § 19a odst. 2 a 3, § 34a odst. 1 a 2 | Ano |
+| Ocenění za péči | Průměrná mzda | Průměrná mzda nebo polovina, nejvýš 2 děti | § 19a odst. 1, 5 a 6 | Neúplné (R-17) |
+| Budoucnost výchovného | Nezmiňuje | Chystá se zrušení u nových důchodů | ČSSZ, Důchodová reforma | Neúplné (R-16) |
+| Potřebná doba pojištění | 35 let; 30 bez náhradních dob; o 2 roky později 20, nebo 15 bez náhradních dob | Stejně | § 29 odst. 1 písm. k), odst. 2 písm. g), odst. 3 | Ano |
+| Snížení už přiznaného důchodu a přeplatek | Může se stát, přeplatek se vrací | Stejně | § 118a odst. 3 zák. 582/1991 | Ano |
+| Součinnost druhého z dvojice | Povinná na výzvu, i po rozvodu | Povinná; trvání manželství zákon nepodmiňuje | § 85a odst. 5 zák. 582/1991 | Ano |
+| Partneři a registrovaní partneři | Můžou sdílet | Stejně | § 24 odst. 2 | Ano |
+| Nové prohlášení po zrušení | Jde podat | Stejně | § 18b odst. 2 poslední věta | Ano |
+| Práce v cizině | Výklad ČSSZ, stav nejasné | ČSSZ to uvádí, zákon ne | ČSSZ; § 18a odst. 4 | Ano |
+| Zápočet a sazba podle roku | 98 až 90 %, 1,490 až 1,450 % | Stejně | § 15 odst. 3, § 34 odst. 1 | Ano |
+
+### Kontrolní příklady
+Nový vlastní skript podle zákona, nezávislý na kódu nástroje. Důchody prvního / druhého bez sdílení → se sdílením. Mzdy jsou násobky průměrné mzdy.
+
+| Vstup | Můj výsledek | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| Oba pod 1. hranicí: 0,40 a 0,25, 46 a 45 let, 2029 a 2031, sňatek 1990 | 18 667 / 13 197 → 16 432 / 15 230 | Stejně | Ano |
+| Vysoko nad ní a pod ní: 2,6 a 0,33, 45 a 45 let, 2033 a 2035, sňatek 1994 | 37 458 / 14 959 → 29 190 / 25 704 | Stejně | Ano |
+| Jeden nad 2. hranicí: 4,9 a 0,7, 43 a 43 let, 2031 a 2033, sňatek 1995 | 48 904 / 20 104 → 38 732 / 31 549 | Stejně | Ano |
+| Různá doba pojištění 45 a 29 let: 1,2 a 0,5, 2035 a 2040, sňatek 2011 | 24 946 / 11 199 → 23 413 / 13 997 | Stejně | Ano |
+| Manželství 2000 až 2011: 1,5 a 0,5, 46 a 45 let, 2034 a 2036 | 28 536 / 18 948 → 27 560 / 19 900 | Stejně | Ano |
+| Vyloučené dny 2000–2003: 1,1 a 0,6, 46 a 46 let, 2036 a 2040, sňatek 1998 | 24 724 / 20 125 → 23 067 / 21 855 | Stejně | Ano |
+| Základ na 1. hranici a ±1 Kč (22 731 / 22 732 / 22 733) | důchod 18 448 ve všech třech | Stejně | Ano |
+| 3 000 náhodných dvojic | — | Stejně jako můj výpočet i jako nástroj před opravami | Ano |
+| Rodičovská 2023–2025 v posledních zadaných letech (R-08 a), druhý z manželů | 20 993 → 22 745 (budoucí roky vyplněné) | 13 517 → 14 887 | **Ne** |
+| Odchod změněný na 2042 v přesném výpočtu (R-15), druhý z manželů | 22 462 → 24 466 (rychlý odhad, 51 let) | 21 106 → 22 953 (47 let) | **Ne** |
+
+V posledních dvou řádcích je „můj výsledek“ číslo, které dá nástroj při správně vyplněném zadání.
+
+Srovnání s kalkulačkou ČSSZ jsem neopakoval. Výpočet důchodu se od kola 1 nezměnil a automatické srovnání v testech prochází.
+
+### Definice hotovo
+| Bod ze zadání | Stav | Jak ověřeno |
+|---|---|---|
+| Zdroje odpovídají na šest otázek s ustanovením | Splněno | Chyby z kola 1 jsou opravené, citace sedí. Chybí jen zmínka o novele (R-16) |
+| Důchod bez sdílení souhlasí s úředním výpočtem | Splněno | Kolo 1 a automatický test; výpočet beze změny |
+| 15 a více příkladů s ručním postupem | Splněno | Test 17 je opravený a postup jsem přečetl |
+| Test rychlý = přesný a test součtu základů | Splněno s výhradou | Testy procházejí. Po změně roku odchodu v přesném výpočtu ale shoda neplatí (R-15) |
+| Křížová kontrola s modelovými příklady | Splněno | Beze změny od kola 1, test prochází |
+| Texty bez rady, důsledky podle kroku A | Splněno | Rada nikde není, rozvod a úprava důchodu odpovídají zákonu |
+| Příkazy procházejí, e2e, Lighthouse | Splněno | `npm test` 976 z 976, sestavení bez chyb (i se skrytými nástroji), `npm run kontrola` 32 stránek bez nálezu, testy v prohlížeči 234 z 234 (ve třech souběžných částech), Lighthouse stránky 4× 100 |
+| 360 px, klávesnice, bez JavaScriptu | Splněno | Nic nepřetéká, snímek výsledku, e2e testy |
+| Žádný požadavek mimo vlastní web | Splněno | e2e test za běhu; adresa, cookies i úložiště prázdné |
+| Navigace, kategorie, vyhledávání, ostatní nástroje | Splněno | e2e testy všech nástrojů procházejí |
+| Zadání, zdroje a zpráva existují a jsou úplné | Splněno | Zadání je beze změny |
+
+**Zásahy mimo úkol:** žádné. Opravy změnily jen složku nástroje, jeho testy a tři dokumenty. Nové závislosti, hesla ani osobní údaje nepřibyly.
+
+### Co se nepodařilo zkontrolovat
+- **Přesný stav novely o péči a výchovném (R-16).** Text zpráv MPSV jsem neotevřel, načítání webů mělo vyčerpaný limit. Znám jen jejich nadpisy, web ČSSZ a to, že ve Sbírce změna není. Kdy bude Sněmovna znovu hlasovat a od kdy má novela platit, nevím.
+- **Kalkulačku MPSV** a **úřední příklad se sdílením v korunách**: stav stejný jako v kole 1.
+- **Jak úřad v praxi upraví už přiznaný důchod** a **jestli se ocenění za péči sdílí**. Zákon to jasně neříká, nástroj to přiznává.
+- **Skutečný telefon, čtečku obrazovky a uložení do PDF** jsem nezkoušel.
+
+### Co má David vyzkoušet sám
+- Po opravách projít příklad z R-08: nechat prázdné budoucí roky po rodičovské a zkontrolovat, že důchod nespadne ani nevyletí.
+- V přesném výpočtu změnit rok odchodu a podívat se, že se změnila i doba pojištění.
+- Zkusit na telefonu tlačítko „Vytisknout nebo uložit jako PDF“.
+- Před zveřejněním ověřit, jestli mezitím neprošla novela o péči o děti a výchovném.
+- Rozhodnout, jestli chceš samostatné zadání na výpočet obou variant péče. Než bude jasno kolem novely, doporučuji počkat.
