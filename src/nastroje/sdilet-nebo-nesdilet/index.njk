@@ -30,7 +30,7 @@ styly: ['/nastroje/sdilet-nebo-nesdilet/sdilet-nebo-nesdilet.css']
 
       {%- for c in lide %}
       {%- set o = s.zadani[c.id] %}
-      {%- call krok({ cislo: c.cislo, titulek: c.titulek, otevreny: true, id: 'krok-' + c.id, hotovo: false }) %}
+      {%- call krok({ cislo: c.cislo, titulek: c.titulek, otevreny: true, id: 'krok-' + c.id }) %}
         {{ pole({ id: 'jmeno-' + c.id, label: 'Jméno (nepovinné)', hodnota: o.jmeno, inputmode: 'text', napoveda: 'Jen pro popisky ve výsledku.' }) }}
         {{ pole({ id: 'narozeni-' + c.id, label: 'Rok narození', hodnota: o.rokNarozeni, chybaMisto: true }) }}
         <div data-vek="{{ c.id }}">
@@ -49,7 +49,7 @@ styly: ['/nastroje/sdilet-nebo-nesdilet/sdilet-nebo-nesdilet.css']
       {%- endcall %}
       {%- endfor %}
 
-      {%- call krok({ cislo: 3, titulek: 'Manželství', otevreny: true, id: 'krok-manzelstvi', hotovo: false }) %}
+      {%- call krok({ cislo: 3, titulek: 'Manželství', otevreny: true, id: 'krok-manzelstvi' }) %}
         {{ pole({ id: 'snatek', label: 'Rok sňatku', hodnota: s.zadani.rokSnatku, napoveda: 'Stačí rok. Sdílí se až od roku po sňatku, na dni ani měsíci nezáleží.', chybaMisto: true }) }}
         {{ pole({ id: 'konec', label: 'Konec manželství (nepovinné)', hodnota: '', napoveda: 'Rok rozvodu nebo zrušení sdílení. Když pole necháš prázdné, počítáme, že manželství i sdílení vydrží do odchodu do důchodu.', chybaMisto: true }) }}
         <div class="form-actions sdilet-akce" hidden>
