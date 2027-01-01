@@ -119,6 +119,8 @@ export function rychlaRada({ mzda, rokOd, rokPriznani }, pravidla) {
 
 /**
  * Přesný výpočet: doplní roky po posledním zadaném roce stejným podílem průměrné mzdy.
+ * Podíl se bere z výdělku za den bez vyloučených dob: rok s dlouhou nemocí nebo rodičovskou
+ * by jinak stáhl dopočtené výdělky až do důchodu.
  * Prázdný rok před posledním zadaným rokem znamená rok bez výdělku.
  * @param {{rok:number, vz:number|null, vyloucene:number|null}[]} zadane
  */
@@ -129,7 +131,10 @@ export function doplnRadu(zadane, rokPriznani, pravidla) {
   const prvni = Math.min(...zadane.map((r) => r.rok));
   const posledni = Math.max(...sVydelkem);
   const vzor = podle.get(posledni);
-  const podil = vzor.vz / urovenMezd(posledni, pravidla);
+  const dny = dnuVRoce(posledni);
+  const dnySVydelkem = dny - (vzor.vyloucene ?? 0);
+  const celorocne = dnySVydelkem > 0 ? (vzor.vz * dny) / dnySVydelkem : vzor.vz;
+  const podil = celorocne / urovenMezd(posledni, pravidla);
   const rada = [];
   for (let rok = prvni; rok < rokPriznani; rok += 1) {
     const r = podle.get(rok);

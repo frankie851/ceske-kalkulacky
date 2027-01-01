@@ -219,19 +219,22 @@ test('16. strop výdělku za rok (maximální vyměřovací základ)', () => {
 });
 
 test('17. důchod přiznaný po roce 2034: zápočet 90 % a 1,45 % za rok, částky z roku 2027', () => {
-  // Výdělky jako A v příkladu 2 (OVZ 41 108): základ = 22 732 × 0,9 + 18 376 × 0,26 = 20 458,8 + 4 777,76 = 25 236,56 → 25 237
-  // procentní = 25 237 × 40 × 1,45 % = 14 637,5 → 14 638; důchod 19 808
-  const d = duchod({ ...osoba({ 2025: 1200000, 2026: 1200000 }), rokNarozeni: 2003, rokPriznani: 2035 }, pravidla);
-  assert.equal(d.obdobi.do, 2034);
-  const d27 = duchod({ rada: rada({ 2025: 1200000, 2026: 1200000 }), rokNarozeni: 2003, rokPriznani: 2027, letPojisteni: 40 }, pravidla);
-  const jen = duchod({ rada: rada({ 2025: 1200000, 2026: 1200000 }), rokNarozeni: 2011, rokPriznani: 2035, letPojisteni: 40 }, pravidla);
-  assert.equal(d27.ovz, 41108);
-  // stejné roky 2025–2026 v pětiletém období 2030–2034 neleží → kontrolujeme redukci přímo na OVZ 41 108
-  assert.equal(jen.ovz, 0);
-  const p = parametryPriznani(2035, pravidla);
-  assert.equal(nahoru((p.hranice1 * p.zapocet1 + (41108 - p.hranice1) * p.zapocet2) / 100), 25237);
-  assert.equal(nahoru((25237 * 40 * p.sazba) / 100), 14638);
-  assert.ok(d.celkem < d27.celkem);
+  // Narození 2011, důchod 2035 → rozhodné období 2030–2034 = 365+365+366+365+365 = 1 826 dnů, koeficienty 1 (roky po roce 2025).
+  // Výdělky 1 200 000 Kč v letech 2033 a 2034: úhrn 2 400 000; OVZ = 2 400 000 × 30,4167 / 1 826 = 39 978,1 → 39 979
+  // základ = 22 732 × 0,90 + (39 979 − 22 732) × 0,26 = 20 458,8 + 4 484,22 = 24 943,02 → 24 944
+  // procentní = 24 944 × 40 × 1,45 % = 14 467,52 → 14 468; důchod = 14 468 + 5 170 = 19 638
+  const d = duchod({ rada: rada({ 2033: 1200000, 2034: 1200000 }), rokNarozeni: 2011, rokPriznani: 2035, letPojisteni: 40 }, pravidla);
+  assert.deepEqual([d.obdobi.od, d.obdobi.do, d.obdobi.dny], [2030, 2034, 1826]);
+  assert.deepEqual([d.uhrn, d.ovz, d.vypoctovyZaklad, d.procentni, d.zakladni, d.celkem], [2400000, 39979, 24944, 14468, 5170, 19638]);
+  // Mezirok 2031 (zápočet 94 %, 1,47 %): narození 2007 → období 2026–2030 = 1 826 dnů, výdělky 2029 a 2030, OVZ 39 979
+  // základ = 22 732 × 0,94 + 17 247 × 0,26 = 21 368,08 + 4 484,22 = 25 852,3 → 25 853
+  // procentní = 25 853 × 40 × 1,47 % = 15 201,56 → 15 202; důchod 20 372
+  const d31 = duchod({ rada: rada({ 2029: 1200000, 2030: 1200000 }), rokNarozeni: 2007, rokPriznani: 2031, letPojisteni: 40 }, pravidla);
+  assert.deepEqual([d31.obdobi.dny, d31.ovz, d31.vypoctovyZaklad, d31.procentni, d31.celkem], [1826, 39979, 25853, 15202, 20372]);
+  // Stejné výdělky při přiznání v roce 2027 (příklad 2): důchod 21 296. Pozdější rok přiznání dává méně.
+  const d27 = duchod(osoba({ 2025: 1200000, 2026: 1200000 }), pravidla);
+  assert.equal(d27.celkem, 21296);
+  assert.ok(d.celkem < d31.celkem && d31.celkem < d27.celkem);
 });
 
 test('18. příjem pozůstalého: vyšší důchod celý a z nižšího polovina procentní výměry', () => {
@@ -294,10 +297,21 @@ test('rychlý odhad: stejný podíl průměrné mzdy v každém roce', () => {
 
 test('přesný výpočet: roky po posledním zadaném se doplní stejným podílem průměrné mzdy', () => {
   // poslední zadaný rok 2024: 555 336 Kč = 12 × VVZ 2024 (46 278) → podíl 1 → 2025: 12 × 48 900, od 2026: 12 × 51 663
-  const r = doplnRadu([{ rok: 2022, vz: 300000, vyloucene: null }, { rok: 2023, vz: null, vyloucene: 365 }, { rok: 2024, vz: 555336, vyloucene: 10 }, { rok: 2025, vz: null, vyloucene: null }], 2028, pravidla);
-  assert.deepEqual(r.map((x) => [x.rok, x.vz, x.vyloucene]), [[2022, 300000, 0], [2023, 0, 365], [2024, 555336, 10], [2025, 586800, 0], [2026, 619956, 0], [2027, 619956, 0]]);
+  const r = doplnRadu([{ rok: 2022, vz: 300000, vyloucene: null }, { rok: 2023, vz: null, vyloucene: 365 }, { rok: 2024, vz: 555336, vyloucene: null }, { rok: 2025, vz: null, vyloucene: null }], 2028, pravidla);
+  assert.deepEqual(r.map((x) => [x.rok, x.vz, x.vyloucene]), [[2022, 300000, 0], [2023, 0, 365], [2024, 555336, 0], [2025, 586800, 0], [2026, 619956, 0], [2027, 619956, 0]]);
   assert.deepEqual(r.map((x) => Boolean(x.dopocteno)), [false, false, false, true, true, true]);
   assert.deepEqual(doplnRadu([{ rok: 2022, vz: null, vyloucene: null }], 2028, pravidla), []);
+});
+
+test('přesný výpočet: poslední zadaný rok s vyloučenými dny nestáhne dopočtené výdělky (revize R-08)', () => {
+  // 2022–2024: 480 000 Kč ročně. 2025: 120 000 Kč a 274 vyloučených dnů (nemoc, rodičovská), výdělek tedy patří k 91 dnům.
+  // Na celý rok: 120 000 × 365 / 91 = 481 318,68 Kč → podíl 481 318,68 / 48 900 = 9,842918 ročních násobků
+  // 2026 a 2027: 9,842918 × 51 663 = 508 514,7 → 508 515 Kč. (Před opravou: 120 000 / 48 900 × 51 663 = 126 780 Kč.)
+  const zadane = [2022, 2023, 2024].map((rok) => ({ rok, vz: 480000, vyloucene: null }));
+  const r = doplnRadu([...zadane, { rok: 2025, vz: 120000, vyloucene: 274 }], 2028, pravidla);
+  assert.deepEqual(r.slice(3).map((x) => [x.rok, x.vz, x.vyloucene, Boolean(x.dopocteno)]), [[2025, 120000, 274, false], [2026, 508515, 0, true], [2027, 508515, 0, true]]);
+  // celý rok vyloučený a bez výdělku: podíl 0, nic se nedělí nulou
+  assert.deepEqual(doplnRadu([{ rok: 2025, vz: 0, vyloucene: 365 }], 2027, pravidla).map((x) => x.vz), [0, 0]);
 });
 
 test('důchodový věk podle § 32 a přílohy č. 1', () => {
