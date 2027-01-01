@@ -14,6 +14,8 @@
       { "nazev": "MF – Přehled platných smluv o zamezení dvojího zdanění", "url": "https://mf.gov.cz/cs/zahranici-a-eu/smlouvy-o-zamezeni-dvojiho-zdaneni/prehled-platnych-smluv", "poznamka": "smluvní sazby pro portfoliové dividendy (čl. 10 odst. 2)" },
       { "nazev": "Texty smluv o zamezení dvojího zdanění (Zákony pro lidi, znění Sbírky)", "url": "https://www.zakonyprolidi.cz/cs/1994-32", "poznamka": "čl. 10 odst. 2 všech 8 smluv ověřen 7. 11. 2026, doslovně v docs/zdroje/smlouvy-cl10.md" },
       { "nazev": "Finanční zpravodaj 2/2026 – Pokyn GFŘ-D-75", "url": "https://www.mfcr.cz/assets/attachments/2026-01-14_Financni-zpravodaj-cislo-2-2026.pdf", "poznamka": "jednotný kurz za rok 2025; za rok 2026 zatím nevydán" },
+      { "nazev": "Nařízení vlády č. 365/2025 Sb. a č. 177/2026 Sb. (průměrná mzda pro roky 2026 a 2027)", "url": "https://www.zakonyprolidi.cz/cs/2025-365", "poznamka": "hranice sazby 23 %: 1 762 812 Kč za rok 2026, 1 859 868 Kč za rok 2027 (dopočteno); ověřeno 25. 12. 2026" },
+      { "nazev": "Pokyn GFŘ D-59 k jednotnému postupu při uplatňování zákona o daních z příjmů", "url": "https://financnisprava.gov.cz/assets/cs/prilohy/d-sprava-dani-a-poplatku/Pokyn_GFR-D-59.pdf", "poznamka": "den nabytí a prodeje cenného papíru (připsání na účet); metodu přiřazení nákupů k prodejům neurčuje; ověřeno 25. 12. 2026" },
       { "nazev": "Zákon č. 180/2026 Sb. (limity pro podání přiznání)", "url": "https://www.epravo.cz/_dataPublic/sbirky/2026/Sb_2026_180_PZZ.pdf", "poznamka": "limity 100 000 Kč a 40 000 Kč od zdaňovacího období 2027" }
     ],
     "neoverenoNadpis": "Co zákon ani finanční správa jasně neřeší",
@@ -36,7 +38,30 @@
       "hodnota": 0.15,
       "stav": "plati",
       "zdroj": { "pravniZaklad": "§ 16 odst. 1 písm. a) ZDP", "url": "https://e-sbirka.gov.cz/sb/1992/586", "citace": "15 % pro část základu daně do 36násobku průměrné mzdy" },
-      "vyssiSazba": { "text": "23 % pro část základu daně přesahující 36násobek průměrné mzdy", "pravniZaklad": "§ 16 odst. 1 písm. b) ZDP", "pocita": false }
+      "vyssiSazba": {
+        "text": "23 % pro část základu daně přesahující 36násobek průměrné mzdy",
+        "pravniZaklad": "§ 16 odst. 1 písm. b) ZDP",
+        "pocita": false,
+        "hodnota": 0.23,
+        "nasobek": 36,
+        "overeno": "2026-12-25",
+        "hranice": {
+          "2026": {
+            "castka": 1762812,
+            "prumernaMzda": 48967,
+            "stav": "plati",
+            "poznamka": "36 × 48 967 Kč. Průměrná mzda pro rok 2026 = 46 278 × 1,0581, zaokrouhleno na koruny nahoru (§ 23b odst. 4 zákona č. 589/1992 Sb.).",
+            "zdroj": { "pravniZaklad": "§ 16 odst. 1 a § 21g odst. 2 ZDP; nařízení vlády č. 365/2025 Sb., § 1", "url": "https://www.zakonyprolidi.cz/cs/2025-365", "citace": "Výše všeobecného vyměřovacího základu za rok 2024 činí 46278 Kč. Výše přepočítacího koeficientu pro úpravu všeobecného vyměřovacího základu za rok 2024 činí 1,0581." }
+          },
+          "2027": {
+            "castka": 1859868,
+            "prumernaMzda": 51663,
+            "stav": "odvozeno",
+            "poznamka": "36 × 51 663 Kč. Průměrná mzda pro rok 2027 = 48 900 × 1,0565, zaokrouhleno na koruny nahoru. Částku jsme dopočítali z nařízení vlády, úřední sdělení s výslednou částkou jsme neotevřeli.",
+            "zdroj": { "pravniZaklad": "§ 16 odst. 1 a § 21g odst. 2 ZDP; nařízení vlády č. 177/2026 Sb., § 1", "url": "https://www.zakonyprolidi.cz/cs/2026-177", "citace": "Výše všeobecného vyměřovacího základu za rok 2025 činí 48900 Kč. Výše přepočítacího koeficientu pro úpravu všeobecného vyměřovacího základu za rok 2025 činí 1,0565." }
+          }
+        }
+      }
     }
   },
   "prodeje": {
@@ -52,7 +77,35 @@
     "casovyTest": {
       "let": 3,
       "stav": "plati",
-      "zdroj": { "pravniZaklad": "§ 4 odst. 1 písm. u) a zk) ZDP", "url": "https://e-sbirka.gov.cz/sb/1992/586", "citace": "přesáhne-li doba mezi nabytím a úplatným převodem tohoto kryptoaktiva při jeho úplatném převodu dobu 3 let" }
+      "zdroj": { "pravniZaklad": "§ 4 odst. 1 písm. u) a zk) ZDP", "url": "https://e-sbirka.gov.cz/sb/1992/586", "citace": "přesáhne-li doba mezi nabytím a úplatným převodem tohoto kryptoaktiva při jeho úplatném převodu dobu 3 let" },
+      "pocitani": {
+        "stav": "odvozeno",
+        "text": "Doba 3 let končí v den, který se číslem shoduje se dnem nákupu. Prodej musí tuto dobu přesáhnout, proto je osvobozený nejdřív den po třetím výročí nákupu. Prodej přesně ve výroční den osvobozený není.",
+        "poznamka": "Úřední příklad počítání dnů jsme nenašli. Odvozeno ze slova „přesáhne“ v zákoně a z obecného pravidla občanského zákoníku o počítání času.",
+        "overeno": "2026-12-25",
+        "zdroj": { "pravniZaklad": "§ 4 odst. 1 písm. u) a zk) ZDP; § 605 odst. 2 občanského zákoníku", "url": "https://www.zakonyprolidi.cz/cs/2012-89#p605", "citace": "Konec lhůty nebo doby určené podle týdnů, měsíců nebo let připadá na den, který se pojmenováním nebo číslem shoduje se dnem, na který připadá skutečnost, od níž se lhůta nebo doba počítá." }
+      },
+      "denNabyti": {
+        "stav": "plati",
+        "text": "U zaknihovaných cenných papírů (akcie a ETF u brokera) rozhoduje den připsání na účet, tedy vypořádání obchodu, ne den pokynu. Stejně se posuzuje den prodeje. Výpisy obvykle uvádějí den obchodu, vypořádání bývá o jeden až dva pracovní dny později.",
+        "rezervaDni": 5,
+        "rezervaPoznamka": "Pět dní je naše opatrná rezerva pro upozornění, ne údaj ze zákona.",
+        "nejasne": { "stav": "nejasne", "text": "Jak se den nabytí určí u zahraničního brokera se sběrným účtem, u zlomků akcií a u kryptoaktiv, úřední zdroj neřeší." },
+        "overeno": "2026-12-25",
+        "zdroj": { "pravniZaklad": "Pokyn GFŘ D-59, k § 4 odst. 1 body 4 a 5; § 1104 občanského zákoníku", "url": "https://financnisprava.gov.cz/assets/cs/prilohy/d-sprava-dani-a-poplatku/Pokyn_GFR-D-59.pdf", "citace": "u zaknihovaných cenných papírů den zápisu tohoto cenného papíru na majetkový účet v příslušné evidenci podle zvláštních právních předpisů, tj. připsáním na účet majitele" }
+      }
+    },
+    "prirazeni": {
+      "vychozi": "fifo",
+      "metody": {
+        "fifo": { "nazev": "Od nejstaršího nákupu", "zkratka": "FIFO", "popis": "Prodávají se nejdřív kusy koupené nejdřív. Každý kus má cenu svého nákupu." },
+        "prumer": { "nazev": "Průměrná cena", "zkratka": "vážený průměr", "popis": "Kusy se odepisují také od nejstaršího nákupu (kvůli časovému testu), ale cena za kus je průměr cen všech držených kusů." }
+      },
+      "stav": "nejasne",
+      "text": "Zákon ani pokyn finanční správy neříkají, který nákup se při prodeji části kusů prodal. V praxi se nejčastěji bere nejstarší nákup. Průměrnou cenu zákon o účetnictví dovoluje účetním jednotkám, pro běžného investora ji žádný úřední zdroj nepotvrzuje.",
+      "lifo": "Postup od nejnovějšího nákupu (LIFO) žádný úřední zdroj nezmiňuje, nástroj ho nenabízí.",
+      "overeno": "2026-12-25",
+      "zdroj": { "pravniZaklad": "§ 10 odst. 5 ZDP; § 25 odst. 4 zákona č. 563/1991 Sb.; Pokyn GFŘ D-59 (metodu neurčuje)", "url": "https://www.zakonyprolidi.cz/cs/1991-563#p25", "citace": "U stejného druhu zásob a cenných papírů se za způsob ocenění podle odstavce 1 považuje i ocenění cenou, která vyplyne z ocenění jejich úbytků cenou zjištěnou váženým aritmetickým průměrem nebo způsobem, kdy první cena pro ocenění přírůstku majetku se použije jako první cena pro ocenění úbytku majetku." }
     },
     "cennePapiry": {
       "terminovy": "osvobození se nevztahuje na příjem, který plyne poplatníkovi z budoucího úplatného převodu cenného papíru, uskutečněného v době do 3 let od nabytí",
@@ -93,6 +146,13 @@
       "emt": "elektronický peněžní token je vyňatý jen z hodnotového testu (písm. zj); časový test (písm. zk) a limit podle § 4 odst. 3 výjimku nemají",
       "stav": "plati",
       "zdroj": { "pravniZaklad": "§ 4 odst. 1 písm. zj), zk) ZDP (zák. č. 32/2025 Sb.)", "url": "https://mfcr.cz/assets/attachments/2025-01-22_Info-106-99-MF-903-2024-74.pdf" },
+      "rozsahOsvobozeni": {
+        "stav": "nejasne",
+        "text": "Roční limit ani časový test podle finanční správy neplatí pro úplně každé kryptoaktivum. Platí jen pro ta, která odpovídají evropskému nařízení MiCA, tedy dají se v Evropské unii legálně nabízet. Které tokeny to jsou, dokument neříká. Nástroj to nepozná a s osvobozením počítá u všech.",
+        "kratce": "Osvobození podle finanční správy neplatí pro každé kryptoaktivum, jen pro ta, která odpovídají evropskému nařízení MiCA. Nástroj to nepozná. U méně známých tokenů si to ověř.",
+        "overeno": "2026-12-25",
+        "zdroj": { "pravniZaklad": "Příspěvek KV KDP 625 z 29. 4. 2026, část 2.1.1 (stanovisko GFŘ: souhlas)", "url": "https://financnisprava.gov.cz/assets/cs/prilohy/d-placeni-dani/Krypto-29_4_2026.pdf", "citace": "proto nelze vztahovat na veškerá kryptoaktiva v jejich nejširším technickém či pojmovém pojetí, ale pouze na taková kryptoaktiva, která odpovídají tomuto regulatornímu a účelovému rámci" }
+      },
       "smena": {
         "zdanitelna": true,
         "oceneni": "podle předpisu o oceňování majetku",
@@ -221,6 +281,18 @@
     "jednotny": {
       "2025": { "USD": 21.84, "EUR": 24.66, "GBP": 28.8, "CHF": 26.33, "CAD": 15.61 },
       "2026": null
+    },
+    "jednotnyVypocet": {
+      "stav": "odvozeno",
+      "text": "Kde úřední jednotný kurz v pravidlech není, dopočítáme ho podle zákona: průměr kurzů ČNB k poslednímu dni každého měsíce roku, zaokrouhlený na dvě desetinná místa.",
+      "poznamka": "Za rok 2025 dává tento výpočet stejná čísla jako pokyn GFŘ-D-75 (USD 21,84; EUR 24,66; GBP 28,80; CHF 26,33; CAD 15,61). Úřední pokyn má přednost. Za běžící rok jde kurz spočítat až po 31. 12.",
+      "desetinnaMista": 2,
+      "overeno": "2026-12-25",
+      "zdroj": { "pravniZaklad": "§ 38 odst. 7 ZDP", "url": "https://www.zakonyprolidi.cz/cs/1992-586#p38", "citace": "Jednotným kurzem se pro účely daní z příjmů rozumí kurz určený průměrem kurzů devizového trhu vyhlášených Českou národní bankou pro poslední den každého započatého kalendářního měsíce zdaňovacího období" }
+    },
+    "nakladyZDrivejsichLet": {
+      "stav": "nejasne",
+      "text": "Zákon neříká, jakým jednotným kurzem přepočítat nákup z dřívějšího roku. Počítáme kurzem roku, ve kterém nákup proběhl."
     },
     "jednotnyPoznamka": {
       "2026": "nevydán; podle § 38 odst. 7 jde o průměr kurzů ke konci každého měsíce, tedy nelze před 31. 12. 2026; obvykle leden následujícího roku"

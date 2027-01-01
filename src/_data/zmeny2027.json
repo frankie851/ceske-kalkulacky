@@ -40,6 +40,37 @@
     "zdroj": { "nazev": "Práce a mzda – Podtrženo, sečteno", "kratce": "Práce a mzda", "url": "https://www.praceamzda.cz/tydenik/253/podtrzeno-secteno-c-26-30-2026" }
   },
   {
+    "id": "dac8",
+    "titulek": "Kryptoburzy začnou hlásit obchody úřadům (DAC8)",
+    "datum": "první hlášení do 30. 4. 2027, pokud zákon projde",
+    "text": "Burzy a směnárny mají finanční správě posílat roční souhrny nákupů, prodejů, směn a převodů kryptoaktiv svých zákazníků, poprvé za rok 2026. Český zákon schválila Sněmovna, Senát o něm ještě nejednal.",
+    "nastroj": "dac8-zrcadlo",
+    "akce": "Otevřít DAC8 zrcadlo",
+    "stav": "navrh",
+    "overeno": "2026-12-25",
+    "kratce": "Sněmovna návrh schválila 18. 12. 2026. Čeká ho ještě Senát, podpis prezidenta a vyhlášení ve Sbírce zákonů. Do té doby zákon neplatí.",
+    "prubeh": [
+      { "datum": "2026-02-05", "text": "Vláda předložila návrh Sněmovně (sněmovní tisk 98)." },
+      { "datum": "2026-07-14", "text": "První čtení." },
+      { "datum": "2026-12-03", "text": "Druhé čtení." },
+      { "datum": "2026-12-18", "text": "Sněmovna návrh schválila ve třetím čtení (104 hlasů ze 126 přítomných, usnesení č. 418)." }
+    ],
+    "zbyva": ["projednání v Senátu", "podpis prezidenta", "vyhlášení ve Sbírce zákonů"],
+    "ucinnost": "dnem následujícím po vyhlášení ve Sbírce zákonů",
+    "prvniObdobi": 2026,
+    "lhutaOznameni": "2027-04-30",
+    "lhutaVymenyMeziStaty": "2027-09-30",
+    "smernice": { "nazev": "Směrnice Rady (EU) 2023/2226 (DAC8)", "transpozice": "2025-12-31", "pouzitiOd": "2026-01-01", "stav": "plati" },
+    "financniSprava": "Finanční správa na svém webu uvádí, že poskytovatelé by měli sbírat údaje od 1. 1. 2026 a poprvé je oznámit do 30. 4. 2027 (stránka z 17. 12. 2025).",
+    "zdroj": { "nazev": "Poslanecká sněmovna – sněmovní tisk 98, novela zákona o mezinárodní spolupráci při správě daní", "kratce": "Sněmovní tisk 98", "url": "https://www.psp.cz/sqw/historie.sqw?o=10&t=98" },
+    "zdroje": [
+      { "nazev": "Sněmovní tisk 98 – průběh projednávání", "url": "https://www.psp.cz/sqw/historie.sqw?o=10&t=98" },
+      { "nazev": "Usnesení Sněmovny č. 418 z 18. 12. 2026 (třetí čtení)", "url": "https://www.psp.cz/sqw/text/orig2.sqw?idd=293341" },
+      { "nazev": "Vládní návrh zákona s důvodovou zprávou (tisk 98/0)", "url": "https://www.psp.cz/sqw/text/orig2.sqw?idd=267359" },
+      { "nazev": "Finanční správa – Aktuální informace k implementaci DAC8", "url": "https://financnisprava.gov.cz/cs/mezinarodni-spoluprace/mezinarodni-zdanovani-prime-dane/dac8-carf/aktualni-informace-k-implementaci-dac8" }
+    ]
+  },
+  {
     "id": "svatky-2027",
     "titulek": "Svátky 2027 a prodloužené víkendy",
     "datum": "celý rok",

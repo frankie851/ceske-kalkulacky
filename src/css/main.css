@@ -745,7 +745,7 @@
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); }
   caption { text-align: left; font-weight: 800; font-size: var(--fs-md); padding: var(--sp-4) var(--sp-4) var(--sp-2); caption-side: top; }
   th, td { padding: 12px var(--sp-4); text-align: left; vertical-align: top; border-top: 2px solid var(--c-border); }
-  thead th { background: var(--c-surface-2); font-weight: 800; border-top: 0; }
+  thead th, thead td { background: var(--c-surface-2); font-weight: 800; border-top: 0; }
   tbody th { font-weight: 700; }
   td.r, th.r { text-align: right; white-space: nowrap; }
   tr.hl th, tr.hl td { background: var(--c-accent-soft); }

@@ -1,0 +1,26 @@
+Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,Interactive Brokers Ireland Limited
+Statement,Data,Title,Activity Statement
+Statement,Data,Period,"January 1, 2025 - December 31, 2025"
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Base Currency,CZK
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,USD,AAPL,"2025-01-15, 10:30:00",10,185.50,186.00,-1855.00,-1.00,1856.00,0,5.00,O
+Trades,Data,Order,Stocks,USD,AAPL,"2025-06-10, 15:45:12",-4,200.00,199.50,800.00,-1.00,-742.40,56.60,2.00,C;P
+Trades,SubTotal,,Stocks,USD,AAPL,,6,,,-1055.00,-2.00,1113.60,56.60,7.00,
+Trades,Data,Order,Stocks,EUR,VWCE,"2025-02-03, 09:05:00",3,110.00,110.20,-330.00,-1.25,331.25,0,0.60,O
+Trades,SubTotal,,Stocks,EUR,VWCE,,3,,,-330.00,-1.25,331.25,0,0.60,
+Trades,Total,,Stocks,CZK,,,,,,-35000.00,-80.00,,1300.00,190.00,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,,Proceeds,Comm in CZK,,,MTM in CZK,Code
+Trades,Data,Order,Forex,CZK,EUR.CZK,"2025-02-03, 09:00:00",400,25.10,,-10040.00,-45.00,,,3.00,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Equity and Index Options,USD,AAPL 20DEC25 200 C,"2025-03-03, 10:00:00",1,5.00,5.10,-500.00,-1.10,501.10,0,10.00,O
+Corporate Actions,Header,Asset Category,Currency,Report Date,Date/Time,Description,Quantity,Proceeds,Value,Realized P/L,Code
+Corporate Actions,Data,Stocks,USD,2025-08-01,"2025-07-31, 20:25:00","AAPL(US0378331005) Split 2 for 1 (AAPL, APPLE INC, US0378331005)",6,0,0,0,
+Deposits & Withdrawals,Header,Currency,Settle Date,Description,Amount
+Deposits & Withdrawals,Data,CZK,2025-01-10,Electronic Fund Transfer,60000
+Dividends,Header,Currency,Date,Description,Amount
+Dividends,Data,USD,2025-05-15,AAPL(US0378331005) Cash Dividend USD 0.25 per Share (Ordinary Dividend),2.50
+Dividends,Data,Total,,,2.50
+Withholding Tax,Header,Currency,Date,Description,Amount,Code
+Withholding Tax,Data,USD,2025-05-15,AAPL(US0378331005) Cash Dividend USD 0.25 per Share - US Tax,-0.38,

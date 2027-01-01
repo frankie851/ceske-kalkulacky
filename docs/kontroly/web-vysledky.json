@@ -1,7 +1,7 @@
 {
-  "datum": "2027-01-01T01:06:45.107Z",
+  "datum": "2026-12-28T11:44:34.314Z",
   "prefix": "/",
-  "stranek": 32,
+  "stranek": 33,
   "chyb": 0,
   "stranky": [
     {
@@ -77,6 +77,14 @@
       "chyby": []
     },
     {
+      "stranka": "/penize/dac8-zrcadlo/",
+      "chyby": []
+    },
+    {
+      "stranka": "/penize/hlidac-casoveho-testu/",
+      "chyby": []
+    },
+    {
       "stranka": "/penize/inflacni-kalkulacka/",
       "chyby": []
     },
@@ -110,10 +118,6 @@
     },
     {
       "stranka": "/prace-rodina/rodicovska/",
-      "chyby": []
-    },
-    {
-      "stranka": "/prace-rodina/sdilet-nebo-nesdilet/",
       "chyby": []
     },
     {

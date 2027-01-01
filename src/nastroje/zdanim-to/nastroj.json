@@ -12,7 +12,7 @@
   "novinka2027": false,
   "ilustrace": "nastroj-zdanim-to",
   "cta": "Projít prodeje",
-  "souvisi": ["plan48", "penzijko-kompas", "inflacni-kalkulacka"],
+  "souvisi": ["hlidac-casoveho-testu", "dac8-zrcadlo", "plan48"],
   "zalozky": [
     {
       "id": "zdanim-to-dividendy",

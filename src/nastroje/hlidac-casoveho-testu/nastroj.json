@@ -1,0 +1,16 @@
+{
+  "id": "hlidac-casoveho-testu",
+  "nazev": "Hlídač časového testu",
+  "typ": "kalkulačka",
+  "kategorie": "penize",
+  "url": "/penize/hlidac-casoveho-testu/",
+  "poradi": 5,
+  "perex": "Nahraj výpis od brokera nebo z burzy. U každého nákupu uvidíš, od kdy ho prodáš bez daně, a vyzkoušíš si, kolik by stál prodej dnes.",
+  "otazka": "Kdy můžu prodat akcie, ETF nebo krypto bez daně?",
+  "stitky": ["akcie", "ETF", "krypto", "časový test"],
+  "termin": null,
+  "novinka2027": false,
+  "ilustrace": "nastroj-hlidac",
+  "cta": "Zkontrolovat nákupy",
+  "souvisi": ["zdanim-to", "dac8-zrcadlo", "plan48"]
+}

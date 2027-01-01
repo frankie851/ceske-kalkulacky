@@ -1,0 +1,9 @@
+datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;poplatek;mena_poplatku;hodnota;mena_hodnoty;platforma;poznamka
+2023-03-10 14:05;nakup;krypto;BTC;0,05;25000;CZK;125;CZK;;;Moje burza;nákup za koruny
+2024-06-20;nakup;krypto;ETH;1,5;3600;EUR;9;EUR;;;Moje burza;nákup za eura, přepočte se kurzem ČNB
+2025-09-15 09:30;vyber;krypto;BTC;0,0302;;;;;;;Moje burza;odeslání na druhou burzu
+2025-09-15 10:10;vklad;krypto;BTC;0,03;;;;;;;Druhá burza;přijetí z první burzy
+2026-02-10;prodej;krypto;BTC;0,02;44000;CZK;110;CZK;;;Druhá burza;prodej za koruny
+2026-05-05;smena;krypto;ETH;0,5;0,02;BTC;;;45000;CZK;Moje burza;směna 0,5 ETH za 0,02 BTC, hodnota směny v korunách
+2022-11-01;nakup;cenný papír;VWCE;20;1800;EUR;2;EUR;;;Můj broker;ETF
+2026-08-20;prodej;cenný papír;VWCE;5;650;EUR;2;EUR;;;Můj broker;

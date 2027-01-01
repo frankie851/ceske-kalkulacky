@@ -25,7 +25,7 @@ description: Odkud bereme pravidla pro všechny kalkulačky a průvodce a kdy js
       {%- if n.meta.zdroje and n.meta.zdroje.length %}
       <ul class="sources">
         {%- for z in n.meta.zdroje %}
-        <li>{{ ikona('ikona-odkaz') }}<span>{% if z.url %}<a href="{{ z.url }}">{{ z.nazev }}</a>{% else %}{{ z.nazev }}{% endif %}{% if z.poznamka %}<span class="src-meta">{{ z.poznamka }}</span>{% endif %}</span></li>
+        <li>{{ ikona('ikona-odkaz') }}<span>{% if z.url %}<a href="{{ z.url | url }}">{{ z.nazev }}</a>{% else %}{{ z.nazev }}{% endif %}{% if z.poznamka %}<span class="src-meta">{{ z.poznamka }}</span>{% endif %}</span></li>
         {%- endfor %}
       </ul>
       {%- else %}

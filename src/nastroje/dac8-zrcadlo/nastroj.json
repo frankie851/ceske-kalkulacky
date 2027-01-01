@@ -1,0 +1,16 @@
+{
+  "id": "dac8-zrcadlo",
+  "nazev": "DAC8 zrcadlo",
+  "typ": "průvodce",
+  "kategorie": "penize",
+  "url": "/penize/dac8-zrcadlo/",
+  "poradi": 6,
+  "perex": "Nahraj výpis z kryptoburzy a uvidíš roční součty, jaké o tobě burza pošle finančnímu úřadu, a co z nich plyne pro daně.",
+  "otazka": "Co o mých obchodech s kryptem uvidí finanční úřad?",
+  "stitky": ["krypto", "DAC8", "burzy", "finanční úřad"],
+  "termin": "První hlášení burz do 30. 4. 2027, pokud zákon projde",
+  "novinka2027": true,
+  "ilustrace": "nastroj-dac8-zrcadlo",
+  "cta": "Podívat se do zrcadla",
+  "souvisi": ["zdanim-to", "hlidac-casoveho-testu", "plan48"]
+}

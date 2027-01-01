@@ -84,7 +84,7 @@
 {%- set id = p.id or 'ukol' -%}
 <ul class="checklist">
   {%- for u in p.polozky %}
-  <li><input type="checkbox" id="{{ id }}-{{ loop.index }}"><label for="{{ id }}-{{ loop.index }}"><span class="box">{{ ikona('ikona-zaskrtnuti') }}</span><span><span class="task">{{ u.ukol }}</span>{% if u.termin %}<span class="when{% if u.typ == 'hard' %} firm{% endif %}">{{ ikona('ikona-kalendar') }}<span class="sr-only">{{ 'Pevný termín: ' if u.typ == 'hard' else 'Doporučený termín: ' }}</span>{{ u.termin }}</span>{% endif %}</span></label>{% if u.zdroj %}<span class="src">Zdroj: {% if u.zdroj.url %}<a href="{{ u.zdroj.url }}">{{ u.zdroj.nazev }}</a>{% else %}{{ u.zdroj.nazev }}{% endif %}</span>{% endif %}</li>
+  <li><input type="checkbox" id="{{ id }}-{{ loop.index }}"><label for="{{ id }}-{{ loop.index }}"><span class="box">{{ ikona('ikona-zaskrtnuti') }}</span><span><span class="task">{{ u.ukol }}</span>{% if u.termin %}<span class="when{% if u.typ == 'hard' %} firm{% endif %}">{{ ikona('ikona-kalendar') }}<span class="sr-only">{{ 'Pevný termín: ' if u.typ == 'hard' else 'Doporučený termín: ' }}</span>{{ u.termin }}</span>{% endif %}</span></label>{% if u.zdroj %}<span class="src">Zdroj: {% if u.zdroj.url %}<a href="{{ u.zdroj.url | url }}">{{ u.zdroj.nazev }}</a>{% else %}{{ u.zdroj.nazev }}{% endif %}</span>{% endif %}</li>
   {%- endfor %}
 </ul>
 {% endmacro %}

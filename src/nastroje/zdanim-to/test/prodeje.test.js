@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { osvobozeniProdeje, lhutaCasovehoTestu, zkontrolujProdej } from '../prodeje.js';
+import { upozorneniProdejuHtml } from '../vystup.js';
 
 const rules = JSON.parse(fs.readFileSync(new URL('../rules.json', import.meta.url), 'utf8'));
 const cp = (nakup, prodej, prijem, naklady = 0) => ({ typ: 'cenny-papir', nakup, prodej, prijem, naklady });
@@ -215,4 +216,13 @@ test('pravidla odpovídají ověřovacímu souboru (6. 11. 2026)', () => {
   assert.equal(rules.prodeje.oznameni.zdroj.pravniZaklad, '§ 38v odst. 1 ZDP');
   assert.equal(rules.prodeje.zapocteni.zapornyVysledekDruhu, 0);
   assert.equal(rules.prodeje.zapocteni.prevodZtraty, false);
+});
+
+test('osvobozené krypto má u výsledku výhradu o nařízení MiCA, akcie a zdaněné krypto ne (revize kroku 02, R-06)', () => {
+  const upozorneni = (p) => upozorneniProdejuHtml(osvobozeniProdeje([p], 2026, rules), rules);
+  for (const p of [krypto('2025-06-01', '2026-06-01', 80000, 50000), krypto('2022-06-01', '2026-06-01', 500000, 50000)]) {
+    assert.match(upozorneni(p), /Nejasné[\s\S]*odpovídají evropskému nařízení MiCA[\s\S]*Krypto-29_4_2026\.pdf/);
+  }
+  assert.doesNotMatch(upozorneni(cp('2022-06-01', '2026-06-01', 500000, 50000)), /MiCA/);
+  assert.doesNotMatch(upozorneni(krypto('2025-06-01', '2026-06-01', 500000, 50000)), /MiCA/);
 });
