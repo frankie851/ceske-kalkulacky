@@ -8,6 +8,9 @@
 
 const DOMACI = 'CZK';
 
+/** Za kolik jednotek měny uvádí kurz ČNB i finanční správa. Ostatní měny po jedné. V přiložených datech je kurz vždy za jednu. */
+export const JEDNOTEK_KURZU = { JPY: 100, HUF: 100 };
+
 const rokDne = (datum) => Number(datum.slice(0, 4));
 const denRoku = (datum) => datum.slice(5, 7) + datum.slice(8, 10);
 
@@ -120,7 +123,8 @@ export function jednotnyZeVzorce(kurzy, mena, rok) {
 /**
  * Tabulka jednotných kurzů pro všechny roky a měny v přiložených datech.
  * Úřední hodnoty (pokyny GFŘ ve společných pravidlech) mají přednost; kde chybí, dopočítá se kurz
- * ze zákonného vzorce a zaokrouhlí se. Rok, pro který data nesahají do 31. 12., se nedopočítává.
+ * ze zákonného vzorce a zaokrouhlí se (jen a forint za 100 jednotek, jinak by se u nich ztratila přesnost).
+ * Rok, pro který data nesahají do 31. 12., se nedopočítává. Hodnoty v tabulce jsou vždy za jednu jednotku měny.
  * @param {object} data – kurzy-data.js
  * @param {object} uredni – rules.kurzy.jednotny ({ RRRR: { USD: … } | null })
  * @param {{ desetinnaMista?: number }} [volby]
@@ -137,12 +141,12 @@ export function tabulkaJednotnych(data, uredni = {}, { desetinnaMista = 2 } = {}
   }
   if (data) {
     const denni = vytvorKurzy(data, {}, { maxStariDni: 0 });
-    const rad = 10 ** desetinnaMista;
     for (const rok of Object.keys(data.roky)) {
       if (`${rok}-12-31` > data.do || `${rok}-01-31` < data.od) continue;
       for (const mena of data.meny) {
         if (kurzy[rok]?.[mena] != null) continue;
         const k = jednotnyZeVzorce(denni, mena, Number(rok));
+        const rad = 10 ** desetinnaMista * (JEDNOTEK_KURZU[mena] ?? 1);
         if (k != null) zapis(rok, mena, Math.round(k * rad) / rad, 'odvozeno');
       }
     }

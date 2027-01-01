@@ -88,7 +88,7 @@ test('R-98: částka v pencích a poplatek v librách: průvodce se zeptá a pop
   const p = pruvodce(t, ANO);
   // 7 005 − 5 = 7 000 a 29 995 + 5 = 30 000 liber
   assert.deepEqual([p.chyby, p.vysledek.transakce.map((x) => x.protihodnota)], ['', [7000, 30000]]);
-  // (30 000 × 28,28 − 7 000 × 29,982 − 5 × 29,982 − 5 × 28,28) × 15 % = 95 735,46
+  // (30 000 × 28,28 − 7 000 × 29,982 − 5 × 29,982 − 5 × 28,28) × 15 % = 95 735,20
   assert.equal(p.dan, 95735);
 });
 
@@ -117,7 +117,7 @@ test('dopočtený jednotný kurz: věta vyjmenuje jen roky a měny z dat, které
   const t = (datum, mena, dalsi = {}) => ({ datum, mena, ...dalsi });
   const roky = dopocteneJednotne([t('2026-03-16', 'USD'), t('2025-01-13', 'USD'), t('2024-05-02', 'CZK', { poplatek: 1, menaPoplatku: 'EUR' }), t('2026-05-02', 'CZK'), t('2027-01-05', 'USD')], k);
   // průměr kurzů ČNB z posledních dnů měsíců: USD 2026 = 21,3344, EUR 2024 = 25,16
-  assert.deepEqual(roky, [{ rok: 2024, meny: [{ mena: 'EUR', kurz: 25.16 }] }, { rok: 2026, meny: [{ mena: 'USD', kurz: 21.33 }] }]);
+  assert.deepEqual(roky, [{ rok: 2024, meny: [{ mena: 'EUR', jednotek: 1, kurz: 25.16 }] }, { rok: 2026, meny: [{ mena: 'USD', jednotek: 1, kurz: 21.33 }] }]);
   assert.match(poznamkaJednotnych(roky), /pro roky 2024 \(1 EUR = 25,16 Kč\) a 2026 \(1 USD = 21,33 Kč\) jsme dopočítali podle zákona .* Úřední kurz z pokynu finanční správy tu nemáme/);
   assert.match(poznamkaJednotnych(roky.slice(1)), /pro rok 2026 \(1 USD = 21,33 Kč\) jsme/);
   assert.equal(poznamkaJednotnych(dopocteneJednotne([t('2025-01-13', 'USD'), t('2026-01-13', 'CZK')], k)), '');

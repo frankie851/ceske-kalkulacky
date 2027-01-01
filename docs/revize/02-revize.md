@@ -2655,3 +2655,45 @@ Date,Type,Asset,Amount,Total,Currency,Fee,Fee currency
 4. Kurzy ČNB teď sahají do 31. 12. 2026. Od ledna přijímej každotýdenní návrhy s novými kurzy.
 
 O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
+
+## Stav oprav po kole 11 (2027-01-01)
+
+Na Davidův pokyn „Opravit R-105 až R-108“ opravila nálezy session, která dělala i většinu předchozích oprav. Všechno je v návrhu 56. **Tuhle opravu zatím nikdo nezávisle nezkontroloval.** Oddíly výše jsem neměnil. Skutečné výpisy nemám, všechna data jsou vymyšlená.
+
+### Nálezy
+
+| ID | Stav | Co se změnilo | Ověření |
+|---|---|---|---|
+| R-105 | Opraveno, čeká na kontrolu | Jednotný kurz jenu a forintu se zaokrouhluje za 100 jednotek, jak ho uvádí ČNB i finanční správa. Věta pod volbou kurzu ho tak i píše (100 JPY = 13,44 Kč). | Vstup D: **14 985 Kč**, vstup E: **6 165 Kč**. Všech 12 měn za rok 2024 sedí s pokynem GFŘ-D-66. |
+| R-106 | Opraveno, čeká na kontrolu | Kurzy ČNB se načtou i tehdy, když je ve výpisu jen stablecoin a člověk zapne ocenění 1 : 1. Ukáže se i volba denního a jednotného kurzu. | Vstup F: **241 067 Kč**, v prohlížeči v obou nástrojích. |
+| R-107 | Opraveno, čeká na kontrolu | U prodeje s poplatkem bez kurzu stránka napíše, jaký poplatek je z částky odečtený a že se doplňuje částka před odečtením. Rozdíl proti výpisu započítá jako poplatek do výdajů. Opsanou částku po poplatku nevezme a řekne proč. Zrcadlo už netvrdí, že částka ve výpisu není. | Vstup G: po opsání 99 600 obchod dál čeká. Po doplnění 100 400 Kč (před poplatkem) vyjde 7 440 Kč. |
+| R-108 | Opraveno, čeká na kontrolu | Nákup s poplatkem v částce se počítá i bez kurzu poplatku: nákupní cena je celá zaplacená částka. Opravený je i text, který tvrdil, že kusy přišly jako odměna nebo směnou. | Vstup H: **15 000 Kč**, nic se nedoplňuje. |
+| R-109 | Vyřešeno spolu s R-106 | Věta o dopočteném kurzu zmíní i dolar, kterým se oceňují stablecoiny. | Test. |
+| R-110, R-111 a dřívější nízké nálezy | Neopraveno | V zadání nebyly. | |
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1321 z 1321, nových 11 (`revize-02-kolo14`). Na stavu před opravou jich všech 11 spadne |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 287 z 287, nové 3. U jednoho staršího testu jsem upravil očekávaný text: zrcadlo teď píše „bez hodnoty v korunách“ místo „bez hodnoty ve výpisu“ |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, obsah bez JavaScriptu | 33 stránek bez chyby |
+| Náhodná zkouška poplatků bez kurzu, doplnění podle návodu: 3 832 souborů | Žádná chyba. Před opravou 698 z 1 909, na dnešním webu 165 z 1 909 |
+| Totéž, když člověk místo návodu opíše částku po poplatku: 3 832 souborů | 1 176 souborů viditelně čeká na opravu čísla, 77 projde s chybou v řádu desetikorun. Jsou to jen obchody, kde chybí kurz i k měně samotné částky, a nástroj proto nemá doplněné číslo s čím porovnat |
+| Náhodná zkouška poplatků v jiné měně z kola 10: 2 000 souborů | Žádná tichá chyba |
+| Běžná rozložení (Revolut, Trading 212, Coinbase, Degiro, Fio, Bitstamp) | Stejný výsledek jako před opravou |
+
+Náhodné zkoušky mají stejného autora jako oprava, takže neukážou rozložení, která autora nenapadla.
+
+### Co zůstává otevřené
+
+- **Poplatek zaplacený zvlášť v měně, ke které web nemá kurz, se do výdajů nezapočítá a stránka to neřekne.** Daň pak vyjde vyšší o 15 % z poplatku (u 300 HKD asi o 120 Kč). Našel jsem to při téhle zkoušce, na webu je to od začátku. Číslo nálezu to nemá a opravené to není.
+- U nákupu s poplatkem bez kurzu ukáže zrcadlo celou zaplacenou částku i s poplatkem, protože ho nejde oddělit. Daň to nemění.
+- Úřední hodnoty jenu a forintu za rok 2025 (pokyn GFŘ-D-75) jsem sám nedohledal, beru je z kola 11. Nástroj dává stejná čísla.
+- Až finanční správa vyhlásí jednotný kurz za rok 2026, je potřeba ho doplnit do pravidel.
+
+### Na co se zaměřit při příští kontrole
+
+- Ruční doplnění obchodu s poplatkem v částce: prodej i nákup, jeden i dva poplatky, denní i jednotný kurz, přepnutí kurzu po doplnění.
+- Ocenění stablecoinů 1 : 1 u výpisu bez cizí měny, zapnutí a vypnutí volby, uložená rozdělaná práce.

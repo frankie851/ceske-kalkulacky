@@ -26,7 +26,7 @@ export function rokyZrcadla(ctx) {
 
 function bunkaCastky(kategorie, b) {
   if (kategorie === 'prevodDovnitr' || kategorie === 'prevodVen') return '<span class="dz-pozn">tržní hodnotu určí burza</span>';
-  const bez = b.bezHodnoty ? `<span class="dz-pozn vy-pozor">${pocet(b.bezHodnoty, 'transakce', 'transakce', 'transakcí')} bez hodnoty ve výpisu, v součtu ${tvar(b.bezHodnoty, 'není', 'nejsou', 'není')}</span>` : '';
+  const bez = b.bezHodnoty ? `<span class="dz-pozn vy-pozor">${pocet(b.bezHodnoty, 'transakce', 'transakce', 'transakcí')} bez hodnoty v korunách, v součtu ${tvar(b.bezHodnoty, 'není', 'nejsou', 'není')}</span>` : '';
   if (kategorie === 'nakupSmena' || kategorie === 'prodejSmena') {
     return `${b.pocet > b.bezHodnoty ? `${kc(b.hodnotaKc)}<span class="dz-pozn">hodnota z tvého výpisu</span>` : '–'}${bez}`;
   }
@@ -176,7 +176,7 @@ export function vystupB(ctx, rok) {
   }
   if (prodano) {
     const bez = d.prodejuBezHodnoty + d.smenBezHodnoty;
-    const zaKolik = bez === prodano ? ' (za kolik, ve výpisu není)' : ` za ${kc(d.prodejeKc + d.smenyKc)}${bez ? ` a k tomu ${pocet(bez, 'obchod, u kterého', 'obchody, u kterých', 'obchodů, u kterých')} hodnotu neznáme` : ''}`;
+    const zaKolik = bez === prodano ? ' (za kolik, zatím nevíme)' : ` za ${kc(d.prodejeKc + d.smenyKc)}${bez ? ` a k tomu ${pocet(bez, 'obchod, u kterého', 'obchody, u kterých', 'obchodů, u kterých')} hodnotu neznáme` : ''}`;
     pridej('pozor', 'Úřad uvidí příjem, ne tvoje náklady',
       `V hlášení bude, že jsi prodal(a) nebo směnil(a) krypto${zaKolik}. Nebude tam, za kolik jsi nakoupil(a) ani jak dlouho jsi držel(a). Že je prodej osvobozený nebo jaký byl zisk, dokládáš ty: výpisy s nákupy a vlastní evidencí.`,
       `${stitek(pravidla.coUradNevidi.stav)} Výčet hlášených údajů v ${ctx.stavZakona.stav === 'navrh' ? 'návrhu zákona' : 'zákoně'}.${zdroj(pravidla.coUradNevidi.zdroj)}`);

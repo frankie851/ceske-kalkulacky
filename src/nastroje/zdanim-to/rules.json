@@ -284,7 +284,7 @@
     },
     "jednotnyVypocet": {
       "stav": "odvozeno",
-      "text": "Kde úřední jednotný kurz v pravidlech není, dopočítáme ho podle zákona: průměr kurzů ČNB k poslednímu dni každého měsíce roku, zaokrouhlený na dvě desetinná místa.",
+      "text": "Kde úřední jednotný kurz v pravidlech není, dopočítáme ho podle zákona: průměr kurzů ČNB k poslednímu dni každého měsíce roku, zaokrouhlený na dvě desetinná místa (u jenu a forintu za 100 jednotek).",
       "poznamka": "Za rok 2025 dává tento výpočet stejná čísla jako pokyn GFŘ-D-75 (USD 21,84; EUR 24,66; GBP 28,80; CHF 26,33; CAD 15,61). Úřední pokyn má přednost. Za běžící rok jde kurz spočítat až po 31. 12.",
       "desetinnaMista": 2,
       "overeno": "2026-12-25",

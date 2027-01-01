@@ -40,6 +40,8 @@ Kolo 9 (1. 1. 2027) skončilo verdiktem **Pustit po opravách**: 0 kritických, 
 
 Kolo 10 (1. 1. 2027) skončilo verdiktem **Pustit**: 0 kritických, 0 vysokých, 2 střední a 6 nových nízkých nálezů. Krok 02 se ten den zveřejnil. Oba střední nálezy jsou opravené v samostatném návrhu: poplatek se nepřičítá k částce dopočítané z ceny (R-97) a průvodce se ptá i na poplatek, který je jen v jiné měně než částka (R-98). S nimi je opravený i nízký R-100 a stránka nově říká, kdy je jednotný kurz jen dopočtený. Viz „Stav oprav po kole 10“. Tuhle opravu zatím nikdo nezávisle nezkontroloval.
 
+Kolo 11 (1. 1. 2027, kontrola návrhu 56) skončilo verdiktem **Pustit po opravách**: 0 kritických, 2 vysoké, 2 střední a 3 nízké nálezy. Opravy R-97 a R-98 drží. Oba vysoké nálezy byly na webu už předtím. Ve stejném návrhu je teď opravené zaokrouhlení jednotného kurzu jenu a forintu (R-105), ocenění stablecoinů 1 : 1 u výpisu bez cizí měny (R-106), návod k doplnění prodeje s poplatkem bez kurzu (R-107) a nákup s takovým poplatkem (R-108). Viz „Stav oprav po kole 11“. Tyhle opravy zatím nikdo nezávisle nezkontroloval.
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.
