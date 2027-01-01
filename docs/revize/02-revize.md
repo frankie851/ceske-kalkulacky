@@ -2213,3 +2213,125 @@ Náhodná zkouška má stejného autora jako oprava, takže neukáže rozložen�
 - Jestli důkaz součtem nemůže vyjít náhodou a předvyplnit špatnou měnu nebo sečíst, co se sčítat nemá.
 - Víc poplatků, z nichž jeden je v minci a druhý v běžné měně, u nákupu, prodeje i směny.
 - Jestli nové otázky nezdržují u běžných výpisů.
+
+## Kolo 9 (krátká kontrola poplatků a oprav po kole 8) – 2027-01-01
+Kontroloval: Claude v nové session, která na nástroji ani opravách nepracovala, effort high (přesný název modelu je v chatu) · Větev: `claude/wonderful-faraday-a3ye68` · Commit: `31f277a`
+
+### Verdikt
+**Pustit po opravách**
+
+Opravy z kola 8 na svých vstupech drží, kritický nález s Degirem je pryč a tichou špatnou daň jsem u běžně vypadajících souborů s poplatky nenašel. Sčítání poplatků ale jednu věc rozbilo: když je jeden poplatek už započítaný v částce a druhý je v jiné měně, po poctivých odpovědích nástroj **odmítne celé prodeje**, i když před opravou stejný soubor načetl správně (R-89). Není to potichu (náhled ukáže „0 prodejů“ a výsledek „neúplné“) a nastane to jen u části výpisů, ale rada u odmítnutých řádků k nápravě nevede.
+
+### Ověření oprav
+Vstupy z kola 8 jsem nahrál do sestaveného webu na šířce 375 px (hodiny nastavené na 25. 12. 2026, ať je vidět daň za rok 2026). Obměny jsem zkoušel hlavně přímo ve výpočtech. Očekávané daně jsem spočítal ručně. Nic nepřetékalo, v konzoli nebyla chyba a stránka neposlala žádný cizí požadavek.
+
+| ID | Drží oprava? | Jak ověřeno |
+|---|---|---|
+| R-79 | Ano | Oba vstupy: 21 129 a 2 015 Kč. Obměny: anglické hlavičky s korunovým obchodem navíc, přeházené sloupce s akcií v eurech, starší Degiro se sloupci měny bez názvu. Všude správně. |
+| R-87 | **Zčásti** | Fio se dvěma i třemi měnami a poplatek v minci spolu s korunami u nákupu, prodeje i směny: sedí na haléř. Výjimky jsou R-89, R-90 a R-91. |
+| R-80 | Ano | „Order ID“, „Position ID“, číslo účtu, 10 až 15 číslic: bez otázky. Ptá se jen u vymyšlených názvů jako „Time ID“. |
+| R-75 | Ano, okrajové názvy zbývají | 18 názvů částky, 16 z nich vyvolá otázku a po výběru sloupce vyjde 20 906 Kč. „Obrat“ a „Vyúčtování“ ne. |
+| R-81 | Ano | „Hodnota“, „Hodnota v Kč“, „Value CZK“ jsou v náhledu mezi nepoužitými. |
+| R-82 | Ano | „Total CZK“, „Total [CZK]“, „Celkem Kč“, „Total (EUR)“: otázka zmíní název. Podle rady vyjde 20 906 Kč. |
+| „Datum obchodu“ | Ano | „Datum obchodu“ i „Transaction date“ se poznají. |
+| R-83 | Ano | „Fee (TAF)“, „(FX)“, „(ALL)“, „(FINRA)“, „(DPH)“: bez otázky, v měně obchodu. |
+| R-86 | Zčásti, jak popis říká | „USD/CZK“ a „CZK/EUR“ se zeptají, „C$“ je pořád americký dolar. |
+
+**Náhled a potvrzení:** součty a poplatky v náhledu seděly s tím, co se po potvrzení načetlo. DAC8 zrcadlo se souborem s poplatky v minci i v korunách ukázalo 82 305 Kč stejně jako můj výpočet. Export dat nástroj nemá. Vzorová šablona, ukázka, Kraken a Interactive Brokers dávají na `9c74be9` a `31f277a` **úplně stejný výsledek**.
+
+**Testy:** `npm ci`, `npm test` 1285 z 1285, `npm run build` v pořádku, testy v prohlížeči 278 z 278, kontrola webu s vypsanými stránkami 32 stránek bez chyby. Testy v `revize-02-kolo11` a tři nové v prohlížeči zkoušejí to, co říká jejich název, a přepočítané očekávané částky sedí. Dva upravené starší testy nejsou oslabené, nově ověřují otázku místo poznámky. Chybí testy na R-89, R-90 a R-91.
+
+**Zbytečné otázky a zamykání:** 21 vymyšlených výpisů po vzoru XTB, Trading 212, Revolutu, Degira, Fio, Interactive Brokers, Binance, Coinbase, Krakenu, Bitstampu, Anycoinu, Coinmate a českých tabulek. Žádný se nově nezamkl. Fio se nově načte (správně 8 869 Kč), u Bitstampu jedna zbytečná otázka zmizela, u výpisů s víc sloupci poplatků přibyla otázka na sečtení, která dává smysl.
+
+**Vlastní náhodná zkouška:** asi 25 000 souborů se známou pravdou ve 14 rozloženích zaměřených na poplatky, na otázky se odpovídalo pravdivě. Ve 12 rozloženích nebyla žádná špatná částka, až na vymyšlené krajní soubory, kde byl poplatek vyšší než celý prodej. Chyby zůstaly u dvou: samostatný sloupec s vráceným poplatkem (nástroj vratku neodečte, stejně jako dřív, viz R-95) a sloupec „Fee Coin“ vedle druhého poplatku bez měny (R-91).
+
+### Nálezy
+Počty: **0 kritických, 1 vysoký, 3 střední, 14 nízkých.**
+
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-89 (nový, z oprav) | **Vysoká** | sčítání poplatků + „poplatek je už v částce“ | **Po odpovědích „Ano, sečíst“ a „Ano, je započítaný“ nástroj odmítne řádky**, když je některý z poplatků v jiné měně než částka (dolarový poplatek FINRA vedle korunového, poplatek v BNB vedle korunového). Na `9c74be9` se stejný soubor načetl. Náhled ukáže „0 prodejů“ a důvod, ale neporadí „Ne, nesčítat“; kdo místo toho odpoví „není započítaný“, dostane poplatek odečtený dvakrát. Popis oprav tvrdí, že se řádky odmítnou „jako dřív“, to neplatí. Pravděpodobnost: **malá až střední**; nevím, v jaké měně Trading 212 poplatek FINRA skutečně píše. Rozdíl: v dani chybí celé odmítnuté prodeje. **Opravit před zveřejněním**, je to úzká oprava. | Vstup 1: daň **0 Kč (neúplné)** místo **21 240 Kč**. Vstup 2: **0 Kč** místo **149 325 Kč**. | Z částky odečítat jen poplatky ve stejné měně, ostatní brát jako placené zvlášť. Řádek odmítnout, jen když v měně částky není žádný. Přidat test. |
+| R-90 (nový, z oprav) | Střední | pence a dva poplatky | **Slepá ulička.** U ceny v pencích a druhého poplatku bez měny po „Ano, sečíst“ zůstane „Vyber, v jaké měně je poplatek“, ale žádné pole to nevyřeší. Pomůže jen „Ne“, což hláška neříká. Dřív se soubor načetl. Pravděpodobnost: **velmi malá**. Daň se neplete (nic se nenačte). Může počkat, ale hodí se opravit s R-89. | Vstup 3: tlačítko zamčené; s „Ne“ nebo na `9c74be9` daň 95 735 Kč. | U druhého poplatku bez měny v pencovém souboru ukázat otázku na jeho měnu; možnost „stejně jako obchod“ musí fungovat. |
+| R-91 (nový, z oprav) | Střední | mince poplatku u dvou sloupců | **Druhý poplatek bez měny dostane minci z cizího sloupce** („Fee Coin“, „Fee Asset“, „Mince poplatku“), a to i když má vlastní („Mince síťového poplatku“). 50 Kč se přečte jako 50 BNB. Kdo tolik BNB drží, neuvidí žádné varování, jen v náhledu „Poplatky: 50,03 BNB“; v tabulce pak chybí polovina BNB. Jinak „chybí nákup“. Pravděpodobnost: **velmi malá** (takové rozložení u žádné burzy neznám). Daň se v příkladu liší o 8 Kč, ale držené množství je špatně. Může počkat. | Vstup 4: drženo **49,97 BNB** místo **99,97**. | Sloupec „X Coin / Asset“ přiřadit jen poplatku X; druhému bez vlastní měny se zeptat. |
+| R-92 (nový číslem, není z oprav) | Střední | Hlídač po Novém roce | **Od 1. 1. 2027 Hlídač nikde neukáže daň za rok 2026.** Krok 3 i roční limit počítají rok 2027, takže po nahrání prodejů z roku 2026 stojí „daň z prodejů za rok 2027: 0 Kč“. Odpovídá to zadání („aktuální rok“) a text rok uvádí, ale lidé teď budou počítat přiznání za 2026. U akcií ho jinde v těchto dvou nástrojích nenajdou. Testy mají hodiny zastavené na 25. 12. 2026, proto to nikdo neviděl. Pravděpodobnost: **vysoká** od ledna. Zveřejnění podle mě zdržet nemusí, rozhodne David. | Prodej z 16. 3. 2026 se ziskem 140 000 Kč: s datem 25. 12. 2026 ukáže 21 000 Kč, s datem 1. 1. 2027 o roce 2026 nic. | Doplnit větu „Prodeje za rok 2026 spočítej v Zdaním to?“, nebo výběr roku. |
+| R-93 (nový, z oprav) | Nízká | změna sloupce po odpovědi | Odpověď „V CZK“ na otázku o měně poplatku zůstane i po výběru jiného sloupce s poplatkem, přestože ten má v názvu USD. V náhledu je to vidět. Pravděpodobnost: **velmi malá**. Desítky až stovky korun. Může počkat. | `…,Currency,Fee,Commission USD,Hodnota CZK`: odpovědět „V CZK“, pak u Poplatku vybrat „Commission USD“: 10 USD se čte jako 10 Kč. | Při změně sloupce odpověď zahodit. |
+| R-94 (nový) | Nízká | dva poplatky bez měny | Když jsou dva sloupce bez měny každý v jiné měně, otázka je jedna pro oba a správně odpovědět nejde. Pravděpodobnost: **velmi malá**. Desítky korun. Může počkat. | `Commission` (USD) a `AutoFX Fee` (EUR) vedle `Value EUR`: 21 076 nebo 21 116 Kč, správně 21 081 Kč. | Ptát se na každý sloupec zvlášť. |
+| R-95 (nový) | Nízká | text otázky na sečtení | Neříká nic o vratkách a slevách: „Fee rebate“ se po „Ano“ přičte (a nikdy se neodečítá, ani dřív). U součtového sloupce s neznámým názvem („Celkové poplatky“) radí „vyber Ne“, jenže „Ne“ zahodí i ostatní poplatky. Pravděpodobnost: **velmi malá**. Desítky korun. Může počkat. | `Commission,Exchange fee,Celkové poplatky`. | Doplnit větu o vratkách; poznat i „celkové“. |
+| R-96 (nový číslem, není z oprav) | Nízká | „Network fee“ | Sloupec „Network fee“ se nebere jako poplatek (kvůli slovu „net“), takže se nesečte. Náhled ho uvede mezi nepoužitými. Pravděpodobnost: **malá**. Daň vyjde o něco vyšší. Může počkat. | `…,Trading fee,Network fee`: započítá se jen první, stejně jako dřív. | Neplést „network“ s „net“. |
+| R-20 (trvá) | Nízká | obě stránky na mobilu | Stránky jsou velmi dlouhé. Může počkat. | Hlídač se souborem v průvodci: 20 915 bodů při šířce 360. | Rozdělit do kroků. |
+| R-46 (trvá) | Nízká | spodní lišta, 360 px | Popisek „Bez 1 souboru…“ se uřízne. Může počkat. | 161 bodů do 154. | Zkrátit. |
+| R-64 (trvá) | Nízká | pence | Neověřováno. Může počkat. | Viz kolo 6. | Viz dřívější návrh. |
+| R-65 (zbytek) | Nízká | nezvyklé názvy, držení do 14 dnů | „Od / Do“ a dvě ceny: načtou se jen nákupy, náhled hlásí „žádný prodej“. Může počkat. | Ověřeno spuštěním. | – |
+| R-66 (zbytek) | Nízká | „Fee symbol“ | SHIB se vezme jako euro. Může počkat. | 1 BTC za 20 000 a 25 000 EUR, poplatek 20 000 SHIB: daň 0 Kč. | Doplnit názvy. |
+| R-75 (zbytek) | Nízká | „Obrat“, „Vyúčtování“ | U těchto názvů se průvodce na částku nezeptá; nastane jen, když cena nemá nikde měnu. Může počkat. | Vstup z kola 8 s tímto názvem: 0 Kč bez otázky. | Doplnit názvy. |
+| R-84 (trvá) | Nízká | falešné zamčení | „Start price / End price“ soubor zamkne. Může počkat. | Ověřeno spuštěním. | – |
+| R-85 (trvá) | Nízká | typ obchodu | „Nákup neúspěch“ se navrhne jako nákup. Může počkat. | Ověřeno spuštěním. | Doplnit slova. |
+| R-86 (zbytek) | Nízká | „Fee (C$)“ | Čte se jako americký dolar. Může počkat. | Ověřeno spuštěním. | – |
+| R-88 (trvá) | Nízká | rada u nepřečtených řádků | U „Price (USD)“ vedle „Currency = CZK“ rada nezmíní ruční výběr měny. Může počkat. | Ověřeno spuštěním. | Doplnit větu. |
+
+#### Vstupy k zopakování
+Data jsou vymyšlená. Ulož jako `.csv` a nahraj do Hlídače časového testu. Daň za rok 2026 je v kroku 3 vidět jen s datem počítače v roce 2026 (viz R-92); po Novém roce ji ukáže DAC8 zrcadlo (u krypta).
+
+**Vstup 1 (R-89)** – druh „cenné papíry“, „Ano, jsou to různé poplatky“, „Ano, je započítaný“. Správně 21 240 Kč.
+
+```
+Action,Time,ISIN,Ticker,Name,No. of shares,Price / share,Currency (Price / share),Exchange rate,Result,Currency (Result),Total,Currency (Total),Withholding tax,Currency (Withholding tax),Currency conversion fee,Currency (Currency conversion fee),Finra fee,Currency (Finra fee)
+Market buy,2025-01-13 15:00:00,US0378331005,AAPL,Apple,100,200,USD,0.0404,,,495743,CZK,,,743,CZK,,
+Market sell,2026-03-16 15:00:00,US0378331005,AAPL,Apple,100,300,USD,0.047,140000,CZK,637343,CZK,,,957,CZK,0.17,USD
+```
+
+**Vstup 2 (R-89)** – druh „kryptoaktiva“, stejné dvě odpovědi. Správně 149 325 Kč.
+
+```
+Date,Type,Asset,Amount,Total,Currency,Fee,Fee BNB
+2025-01-13,Buy,BTC,1,1001500,CZK,1500,0.01
+2026-03-16,Sell,BTC,1,1997000,CZK,3000,0.02
+```
+
+**Vstup 3 (R-90)** – druh „cenné papíry“, „Ano, jsou to různé poplatky“.
+
+```
+Date,Type,Symbol,Quantity,Price,Currency,Fee (GBP),Exchange fee
+2025-01-13,Buy,VOD,10000,70,GBX,5,2
+2026-03-16,Sell,VOD,10000,300,GBX,5,2
+```
+
+**Vstup 4 (R-91)** – druh „kryptoaktiva“, „Ano, jsou to různé poplatky“, poplatek „není započítaný“.
+
+```
+Date,Type,Asset,Amount,Total,Currency,Fee,Fee Coin,Service fee
+2025-01-01,Buy,BNB,100,1000000,CZK,,,
+2025-02-01,Buy,BTC,1,1000000,CZK,0.01,BNB,
+2026-03-01,Sell,BTC,1,2000000,CZK,0.02,BNB,50
+```
+
+### Kontrolní příklady
+
+| Vstup | Můj výpočet | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| Kolo 8, vstup 1 (R-79) | (638 520 − 494 700 − 2 962,13) × 15 % = 21 129 Kč | 21 129 Kč | ano |
+| Kolo 8, vstup 2 (R-79) | (510 816 − 494 700 − 2 683,89) × 15 % = 2 015 Kč | 2 015 Kč | ano |
+| Degiro anglicky, navíc korunový obchod s ČEZ | (140 857,87 + 29 890) × 15 % = 25 612 Kč | 25 612 Kč | ano |
+| Degiro s přeházenými sloupci a akcií v eurech | (142 064,72 + 18 183,56) × 15 % = 24 037 Kč | 24 037 Kč | ano |
+| Starší Degiro, částky v korunách, poplatek „v Celkem“ | (622 110 − 482 740 − 2 962,13) × 15 % = 20 461 Kč | 20 461 Kč | ano |
+| Fio, akcie v korunách, dolarech a eurech | (71 452,11 + 8 692,51 + 2 890) × 15 % = 12 455 Kč | 12 455 Kč | ano |
+| BTC a ETH: nákup, prodej, směna, poplatky v minci i korunách | 548 699,10 × 15 % = 82 305 Kč; zbývá 0,3985 BTC | 82 305 Kč; 0,3985 BTC | ano |
+| Poplatek v BNB (třetí mince) a v korunách | 199 800 × 15 % = 29 970 Kč; zbývá 9,5 BNB | 29 970 Kč; 9,5 BNB | ano |
+| **R-89, vstup 1** | (637 343 − 495 743) × 15 % = 21 240 Kč | 0 Kč (neúplné) | **ne** |
+| **R-89, vstup 2** | (1 997 000 − 1 001 500) × 15 % = 149 325 Kč | 0 Kč | **ne** |
+| R-91, vstup 4 | zbývá 99,97 BNB | 49,97 BNB | **ne** |
+
+### Co se nepodařilo zkontrolovat
+- Žádný skutečný výpis. Všechna rozložení jsem složil ze znalosti a z popisů v dřívějších kolech.
+- V jaké měně píše Trading 212 poplatky „Finra fee“ a podobné (R-89). Vyhledávač sloupce nepotvrdil.
+- Oficiální popis sloupce „AutoFX“ u Degira.
+- R-64 (pence) a právní stav (pravidla se v kontrolovaných změnách neměnila).
+- Čísla z náhodné zkoušky opravující session, jiné prohlížeče než Chromium, běh automatu na kurzy na GitHubu.
+
+### Co má David vyzkoušet sám
+1. Nahraj vlastní výpis a v náhledu porovnej s výpisem **počet prodejů**, částky a součet poplatků.
+2. Dokud není opravená R-89: když náhled píše, že řádky nepřečte, protože „poplatek je v jiné měně“, zvol u sčítání „Ne, počítat jen …“ a zkontroluj, že prodeje přibyly.
+3. Přiložené kurzy ČNB končí 23. 12. 2026. Po sloučení pustit automat na kurzy a ověřit, že končí 31. 12. 2026 (viz dřívější kola).
+4. Rozhodni u R-92, jestli má Hlídač po Novém roce říct, kde spočítat rok 2026.
+
+O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
