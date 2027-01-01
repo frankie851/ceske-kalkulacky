@@ -4,7 +4,7 @@ import { prectiCislo } from '../../js/cislo-vstup.js';
 import { cislo } from '../../js/format.js';
 import { esc } from '../../js/graf.js';
 import { rokDuchodovehoVeku, rychlaRada, doplnRadu, zacatekObdobi } from './vypocet.js';
-import { modelSdileni, vysledekHtml, oznameni, napovedaOdchodu, ikona, zmenyLista } from './vystup.js';
+import { modelSdileni, vysledekHtml, oznameni, napovedaOdchodu, ikona, zmenyLista, popisDopoctu } from './vystup.js';
 
 const $ = (sel, kde = document) => kde.querySelector(sel);
 const $$ = (sel, kde = document) => [...kde.querySelectorAll(sel)];
@@ -102,6 +102,7 @@ function vykresliTabulku(kdo) {
     ? `<p class="note" data-zastarala>${ikona('ikona-info', sprite)}<span>Tabulka a doba pojištění patří k dřívějšímu zadání. Mzda, začátek práce nebo rok odchodu se od té doby změnily. Zkontroluj je, nebo je tlačítkem Vyplnit znovu odhadem přepiš novým odhadem.</span></p>`
     : '';
   box.innerHTML = `${zastarala}<p class="small muted">Do sloupce jde vložit celý sloupec čísel ze schránky: klikni do prvního roku a vlož. Prázdný rok před posledním vyplněným znamená rok bez výdělku. Roky po posledním vyplněném dopočítáme stejným podílem průměrné mzdy.</p>
+<p class="note" data-dopocet hidden>${ikona('ikona-info', sprite)}<span></span></p>
 <div class="table-wrap" role="region" aria-label="Výdělky po letech, ${kdoText}" tabindex="0"><table>
 <caption class="sr-only">Výdělky po letech, ${kdoText}</caption>
 <thead><tr><th scope="col">Rok</th><th scope="col">Vyměřovací základ (Kč)</th><th scope="col">Vyloučené dny</th><th scope="col"><span class="sr-only">Zkopírovat dolů</span></th></tr></thead>
@@ -110,16 +111,22 @@ function vykresliTabulku(kdo) {
   obnovDopoctene(kdo);
 }
 
-/** U prázdných let po posledním vyplněném ukáže dopočtenou hodnotu jako nápovědu v poli. */
+/** U prázdných let po posledním vyplněném ukáže dopočtenou hodnotu jako nápovědu v poli a nad tabulkou napíše, z čeho se dopočítává. */
 function obnovDopoctene(kdo) {
   const odchod = cisloPole(`odchod-${kdo}`);
-  const zadane = zadaneRoky(kdo).filter((r) => !Number.isNaN(r.vz));
+  // Nečitelné buňky sem nepatří, ty hlásí kontrola zadání.
+  const zadane = zadaneRoky(kdo).filter((r) => !Number.isNaN(r.vz)).map((r) => ({ ...r, vyloucene: Number.isNaN(r.vyloucene) ? null : r.vyloucene }));
   const rada = Number.isInteger(odchod) ? doplnRadu(zadane, odchod, pravidla) : [];
   const dopoctene = new Map(rada.filter((r) => r.dopocteno).map((r) => [r.rok, r.vz]));
   for (const input of $$(`[data-tabulka="${kdo}"] input[data-sloupec="vz"]`)) {
     const rok = Number(input.dataset.rok);
     input.placeholder = dopoctene.has(rok) ? `≈ ${cislo(dopoctene.get(rok))}` : '';
   }
+  const popis = Number.isInteger(odchod) ? popisDopoctu(zadane, odchod, pravidla) : '';
+  const veta = $(`[data-tabulka="${kdo}"] [data-dopocet]`);
+  if (!veta) return;
+  veta.hidden = !popis;
+  $('span', veta).textContent = popis;
 }
 
 function prectiZadani() {

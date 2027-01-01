@@ -695,7 +695,8 @@
     "letPojisteniDo": 60,
     "vzDo": 20000000,
     "vekSnatkuOd": 16,
-    "rozdilZaokrouhleniKc": 5
+    "rozdilZaokrouhleniKc": 5,
+    "dopocetMinPodilRoku": 0.5
   },
   "vychozi": {
     "rezim": "rychly",

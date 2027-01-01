@@ -268,3 +268,32 @@ test('R-11 a R-13: sňatek před narozením se odmítne a hláška říká rozsa
   assert.equal(await text(page, '#mzda-a-chyba .error-text'), 'Zadej hrubou měsíční mzdu v celých korunách, od 1 Kč do 500 000 Kč.');
   await page.close();
 });
+
+test('kolo 2, R-08: prázdné roky po rodičovské se dopočítají z posledního roku s výdělkem a stránka to řekne', async () => {
+  const { page, chyby } = await otevri(CESTA);
+  const bunka = (rok, sloupec) => `[data-tabulka="b"] input[data-rok="${rok}"][data-sloupec="${sloupec}"]`;
+  await page.click('label[for="rezim-presny"]');
+  assert.equal(await page.$eval('[data-tabulka="b"] [data-dopocet]', (el) => el.hidden), true); // všechny roky jsou vyplněné odhadem
+  for (const [rok, dny] of [[2023, 365], [2024, 366], [2025, 365]]) {
+    await vypln(page, bunka(rok, 'vz'), '0');
+    await vypln(page, bunka(rok, 'vyl'), dny);
+  }
+  const vyplnene = await radky(page); // budoucí roky jsou vyplněné odhadem: správný výsledek
+  // a) roky od 2026 má dopočítat nástroj. Dřív je doplnil nulou podle roku 2025.
+  for (let rok = 2026; rok <= 2037; rok += 1) await vypln(page, bunka(rok, 'vz'), '');
+  assert.deepEqual(await radky(page), vyplnene);
+  assert.match(await text(page, '[data-tabulka="b"] [data-dopocet]'), /^Roky 2026 až 2037 dopočítáváme podle roku 2022: asi 34 000 Kč měsíčně v dnešních cenách\./);
+  assert.equal((await page.$eval(bunka(2030, 'vz'), (el) => el.placeholder)).replace(/[\u00a0\u202f]/g, ' '), '≈ 408 000'); // 12 × 34 000
+  // b) prázdné i roky rodičovské, vyloučené dny zůstaly. Dřív do nich nástroj připsal plný výdělek.
+  for (const rok of [2023, 2024, 2025]) await vypln(page, bunka(rok, 'vz'), '');
+  assert.deepEqual(await radky(page), vyplnene);
+  assert.equal(await page.$eval(bunka(2024, 'vz'), (el) => el.placeholder), '≈ 0');
+  assert.match(await text(page, '[data-tabulka="b"] [data-dopocet]'), /^Roky 2023 až 2037 dopočítáváme podle roku 2022/);
+  // c) pár dnů s odměnou v roce rodičovské: vzorem zůstává rok 2022, žádná milionová mzda
+  await vypln(page, bunka(2024, 'vz'), '60 000');
+  await vypln(page, bunka(2024, 'vyl'), '350');
+  assert.match(await text(page, '[data-tabulka="b"] [data-dopocet]'), /^Roky 2025 až 2037 dopočítáváme podle roku 2022: asi 34 000 Kč měsíčně/);
+  assert.equal((await page.$eval(bunka(2030, 'vz'), (el) => el.placeholder)).replace(/[\u00a0\u202f]/g, ' '), '≈ 408 000');
+  assert.deepEqual(chyby, []);
+  await page.close();
+});

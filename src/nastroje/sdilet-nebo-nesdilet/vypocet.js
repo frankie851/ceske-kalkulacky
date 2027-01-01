@@ -118,9 +118,30 @@ export function rychlaRada({ mzda, rokOd, rokPriznani }, pravidla) {
 }
 
 /**
- * Přesný výpočet: doplní roky po posledním zadaném roce stejným podílem průměrné mzdy.
- * Podíl se bere z výdělku za den bez vyloučených dob: rok s dlouhou nemocí nebo rodičovskou
- * by jinak stáhl dopočtené výdělky až do důchodu.
+ * Rok, podle kterého se dopočítávají roky po posledním zadaném: poslední rok s výdělkem, ve kterém
+ * většina dnů není vyloučená. Rok rodičovské nebo dlouhé nemoci se jako vzor nehodí: nulový výdělek
+ * by stáhl dopočet na nulu a pár dnů s výdělkem by po přepočtu na celý rok dalo nesmyslně vysokou mzdu.
+ * Výdělek vzoru se přepočítá na celý rok podle dnů bez vyloučených dob.
+ * Když takový rok v zadání není, vezme se poslední rok s výdělkem tak, jak je, bez přepočtu.
+ * @param {{rok:number, vz:number|null, vyloucene:number|null}[]} zadane
+ * @returns {{rok:number, rocniPodil:number, mesicne:number}|null} rocniPodil = roční výdělek v násobcích měsíční průměrné mzdy
+ */
+export function vzorDopoctu(zadane, pravidla) {
+  const sVydelkem = zadane.filter((r) => r.vz > 0);
+  const bezVyloucenych = (r) => dnuVRoce(r.rok) - Math.min(dnuVRoce(r.rok), r.vyloucene ?? 0);
+  const vetsinaRoku = sVydelkem.filter((r) => bezVyloucenych(r) > dnuVRoce(r.rok) * pravidla.limity.dopocetMinPodilRoku);
+  const posledni = (roky) => roky.reduce((x, r) => (r.rok > x.rok ? r : x));
+  if (!sVydelkem.length) return null;
+  const vzor = posledni(vetsinaRoku.length ? vetsinaRoku : sVydelkem);
+  const celorocne = vetsinaRoku.length ? (vzor.vz * dnuVRoce(vzor.rok)) / bezVyloucenych(vzor) : vzor.vz;
+  const rocniPodil = celorocne / urovenMezd(vzor.rok, pravidla);
+  return { rok: vzor.rok, rocniPodil, mesicne: Math.round((rocniPodil * zaklad(pravidla).prumernaMzda) / 12) };
+}
+
+/**
+ * Přesný výpočet: doplní roky po posledním zadaném roce stejným podílem průměrné mzdy, jaký má
+ * rok vybraný ve vzorDopoctu(). Má-li dopočítávaný rok zadané vyloučené dny, dostane výdělek jen
+ * za zbylé dny (celý rok vyloučený = žádný výdělek).
  * Prázdný rok před posledním zadaným rokem znamená rok bez výdělku.
  * @param {{rok:number, vz:number|null, vyloucene:number|null}[]} zadane
  */
@@ -130,16 +151,14 @@ export function doplnRadu(zadane, rokPriznani, pravidla) {
   if (!sVydelkem.length) return [];
   const prvni = Math.min(...zadane.map((r) => r.rok));
   const posledni = Math.max(...sVydelkem);
-  const vzor = podle.get(posledni);
-  const dny = dnuVRoce(posledni);
-  const dnySVydelkem = dny - (vzor.vyloucene ?? 0);
-  const celorocne = dnySVydelkem > 0 ? (vzor.vz * dny) / dnySVydelkem : vzor.vz;
-  const podil = celorocne / urovenMezd(posledni, pravidla);
+  const rocniPodil = vzorDopoctu(zadane, pravidla)?.rocniPodil ?? 0;
   const rada = [];
   for (let rok = prvni; rok < rokPriznani; rok += 1) {
     const r = podle.get(rok);
-    if (rok <= posledni) rada.push({ rok, vz: r?.vz ?? 0, vyloucene: r?.vyloucene ?? 0 });
-    else rada.push({ rok, vz: Math.round(podil * urovenMezd(rok, pravidla)), vyloucene: r?.vyloucene ?? 0, dopocteno: true });
+    if (rok <= posledni) { rada.push({ rok, vz: r?.vz ?? 0, vyloucene: r?.vyloucene ?? 0 }); continue; }
+    const dny = dnuVRoce(rok);
+    const vyloucene = Math.min(dny, r?.vyloucene ?? 0);
+    rada.push({ rok, vz: Math.round(rocniPodil * urovenMezd(rok, pravidla) * ((dny - vyloucene) / dny)), vyloucene: r?.vyloucene ?? 0, dopocteno: true });
   }
   return rada;
 }

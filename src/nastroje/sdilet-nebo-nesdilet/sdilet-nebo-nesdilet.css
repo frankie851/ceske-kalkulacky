@@ -15,7 +15,7 @@
   .sdilet-zmeny dt { font-weight: 700; overflow-wrap: anywhere; }
   .sdilet-zmeny dd { margin: var(--sp-1) 0 var(--sp-2); }
   .sdilet .result .notice { margin-top: var(--sp-4); }
-  .sdilet-tabulka [data-zastarala] { margin-bottom: var(--sp-3); }
+  .sdilet-tabulka [data-zastarala], .sdilet-tabulka [data-dopocet] { margin-bottom: var(--sp-3); }
   body:has(.sdilet) .lepiva-lista-cislo { font-size: 1.15rem; }
   .sdilet-rezim { margin-bottom: var(--sp-3); }
   .sdilet-rezim .note { margin-top: var(--sp-3); }

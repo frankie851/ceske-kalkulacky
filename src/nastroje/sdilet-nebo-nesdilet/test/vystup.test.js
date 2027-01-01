@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { zkontroluj, modelSdileni, vysledekHtml, shrnuti, vysvetleni, popisSdileni, napovedaOdchodu, zmenyLista } from '../vystup.js';
+import { zkontroluj, modelSdileni, vysledekHtml, shrnuti, vysvetleni, popisSdileni, napovedaOdchodu, zmenyLista, popisDopoctu } from '../vystup.js';
 
 const pravidla = JSON.parse(fs.readFileSync(new URL('../rules.json', import.meta.url), 'utf8'));
 const zadani = (zmeny = {}) => ({
@@ -247,4 +247,13 @@ test('R-13: hlášky říkají povolený rozsah', () => {
   presne.a = { ...presne.a, letPojisteni: 44, zadane: [{ rok: 2020, vz: NaN, vyloucene: null }] };
   presne.b = { ...presne.b, letPojisteni: 40, zadane: [{ rok: 2020, vz: 500000, vyloucene: null }] };
   assert.equal(chyby(presne)['tabulka-a'], 'Rok 2020: výdělek musí být číslo od nuly výš, nejvýš 20\u00a0000\u00a0000\u00a0Kč. Vyloučených dnů může být 0 až 366.');
+});
+
+test('kolo 2, R-08: věta nad tabulkou říká, které roky se dopočítávají, podle kterého roku a kolik to dělá měsíčně', () => {
+  // 2022: 480 000 Kč = 480 000 / 40 638 × 51 663 / 12 = 50 852 Kč měsíčně v dnešních cenách. Rodičovská 2023–2025 vzorem není.
+  const zadane = [{ rok: 2022, vz: 480000, vyloucene: null }, { rok: 2023, vz: 0, vyloucene: 365 }, { rok: 2024, vz: 0, vyloucene: 366 }, { rok: 2025, vz: 0, vyloucene: 365 }];
+  assert.equal(popisDopoctu(zadane, 2030, pravidla).replace(/\u00a0/g, ' '), 'Roky 2026 až 2029 dopočítáváme podle roku 2022: asi 50 852 Kč měsíčně v dnešních cenách. Dny, které v nich máš jako vyloučené, necháváme bez výdělku. Když to nesedí, vyplň ty roky ručně.');
+  assert.match(popisDopoctu(zadane, 2027, pravidla), /^Rok 2026 dopočítáváme podle roku 2022/);
+  assert.equal(popisDopoctu(zadane, 2026, pravidla), ''); // všechny roky jsou zadané
+  assert.equal(popisDopoctu([{ rok: 2025, vz: 0, vyloucene: null }], 2030, pravidla), ''); // žádný výdělek: hlásí to kontrola zadání
 });

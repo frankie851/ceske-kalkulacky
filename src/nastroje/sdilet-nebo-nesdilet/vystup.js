@@ -4,7 +4,7 @@
 import { kc, cislo } from '../../js/format.js';
 import { esc } from '../../js/graf.js';
 import { stitekHtml } from '../../js/stav-pravidel.js';
-import { spocitej, vstupRychly, vstupPresny, rokDuchodovehoVeku, zaklad, dnuVRoce, zacatekObdobi } from './vypocet.js';
+import { spocitej, vstupRychly, vstupPresny, rokDuchodovehoVeku, zaklad, dnuVRoce, zacatekObdobi, doplnRadu, vzorDopoctu } from './vypocet.js';
 
 const VYCHOZI_JMENA = { a: 'první z manželů', b: 'druhý z manželů' };
 /** První písmeno velké: výchozí označení manželů je psané malým, aby šlo použít uprostřed věty. */
@@ -34,6 +34,19 @@ export function napovedaOdchodu(rokNarozeni, sloupec, pravidla) {
   const vek = v.mesice ? `${v.let} let a ${v.mesice} ${v.mesice === 1 ? 'měsíc' : v.mesice <= 4 ? 'měsíce' : 'měsíců'}` : `${v.let} let`;
   const kdy = v.rokOd === v.rokDo ? `v roce ${v.rokOd}` : `v roce ${v.rokOd} nebo ${v.rokDo}, podle měsíce narození`;
   return { ...v, text: `Důchodový věk je ${vek}, tedy ${kdy}.` };
+}
+
+/**
+ * Věta nad tabulkou přesného výpočtu: které roky nástroj dopočítává, podle kterého roku a kolik to dělá měsíčně.
+ * Bez ní by dopočet z roku rodičovské nebo nemoci nebyl vidět jinak než šedými čísly v polích.
+ * @returns {string} prázdný řetězec, když se nic nedopočítává
+ */
+export function popisDopoctu(zadane, rokPriznani, pravidla) {
+  const roky = doplnRadu(zadane, rokPriznani, pravidla).filter((r) => r.dopocteno).map((r) => r.rok);
+  const vzor = vzorDopoctu(zadane, pravidla);
+  if (!roky.length || !vzor) return '';
+  const ktere = roky.length === 1 ? `Rok ${roky[0]} dopočítáváme` : `Roky ${roky[0]} až ${roky[roky.length - 1]} dopočítáváme`;
+  return `${ktere} podle roku ${vzor.rok}: asi ${kc(vzor.mesicne)} měsíčně v dnešních cenách. Dny, které v nich máš jako vyloučené, necháváme bez výdělku. Když to nesedí, vyplň ty roky ručně.`;
 }
 
 /**
