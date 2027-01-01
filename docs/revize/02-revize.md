@@ -2494,3 +2494,296 @@ Datum,Typ,Aktivum,Množství,Celkem,Měna,Burzovní poplatek,Měna burzovního p
 4. Přiložené kurzy ČNB končí 23. 12. 2026. Po sloučení pustit automat na kurzy a ověřit, že končí 31. 12. 2026.
 
 O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
+
+## Stav oprav po kole 10 (2027-01-01)
+
+Kolo 10 skončilo verdiktem „Pustit“ a krok 02 se zveřejnil (návrh 48, kurzy do 31. 12. 2026 v návrhu 55). Na Davidův pokyn „Opravit R-97 & R-98“ je opravila session, která dělala i většinu předchozích oprav. **Tuhle opravu zatím nikdo nezávisle nezkontroloval.** Oddíly výše jsem neměnil. Skutečné výpisy nemám, všechna data jsou vymyšlená.
+
+### Nálezy
+
+| ID | Stav | Co se změnilo | Ověření |
+|---|---|---|---|
+| R-97 | Opraveno, čeká na kontrolu | Odpověď „je započítaný“ se použije jen na řádky, kde je částka ve sloupci opravdu vyplněná. K částce dopočítané z ceny se poplatek nepřičítá. | Vstup A: daň **0 Kč**, v limitu 99 500 Kč. |
+| R-98 | Opraveno, čeká na kontrolu | Průvodce se ptá i tehdy, když je v souboru poplatek jen v jiné běžné měně, než je částka. Příklad v otázce uvádí i měny. Totéž platí pro částku v pencích a poplatek v librách. Na poplatek v minci se dál neptá, ten v částce být nemůže. | Vstup B: po „Ano“ **7 425 Kč**, po „Ne“ 0 Kč. |
+| R-100 | Opraveno, čeká na kontrolu | V zadání nebyl, ale kvůli nové otázce by na něj narazilo víc lidí. Když je poplatek započítaný v částce a web k jeho měně nemá kurz, obchod se označí „chybí kurz“ a čeká na doplnění. Dřív se počítal s neočištěnou částkou a bez upozornění. | Poplatek v HKD: prodej je v seznamu „Chybí ocenění“. |
+| Jednotný kurz | Doplněno | Pod volbou kurzu stojí, pro které roky a měny je jednotný kurz jen dopočtený, kolik je a že úřední má přednost. Nález to nebyl, přišlo se na to při doplnění kurzů. | Rok 2026: 1 USD = 21,33 Kč. |
+| R-99, R-101 až R-104 a dřívější nízké nálezy | Neopraveno | V zadání nebyly. | |
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1310 z 1310, nových 8 (`revize-02-kolo13`). Dva starší testy jsem upravil: R-36 teď na novou otázku odpovídá, test chybějícího kurzu popisoval chování z R-100 |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 284 z 284, nové 2 |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, obsah bez JavaScriptu | 33 stránek bez chyby |
+| Náhodná zkouška poplatků, rozšířená o prázdné částky a o poplatky jen v jiné měně: 6 000 souborů | Žádná tichá chyba, před opravou 299 z 2 000. U 242 souborů nástroj řádky viditelně odmítl („U poplatku chybí měna“, stejně jako dřív) |
+| Běžná rozložení (Revolut, Trading 212, Coinbase, Degiro, Fio, Bitstamp), složená z veřejných popisů | Stejný výsledek, nic se nově neptá |
+
+Náhodná zkouška má stejného autora jako oprava, takže neukáže rozložení, která autora nenapadla.
+
+### Co zůstává otevřené
+
+- Náhled ukazuje částku ještě před oddělením poplatku v cizí měně, a proto se od karty limitu o tenhle poplatek liší (R-99). Že se poplatek oddělí kurzem ČNB, říká nápověda u otázky.
+- Až finanční správa vyhlásí jednotný kurz za rok 2026, je potřeba ho doplnit do pravidel. Do té doby nástroj počítá s dopočteným.
+
+### Na co se zaměřit při příští kontrole
+
+- Jestli nová otázka nepřibyla u běžných výpisů, kde je odpověď jasná, a jestli je nápověda srozumitelná.
+- Řádky, kde je částka vyplněná jen někde, v kombinaci s více poplatky, pencemi a směnami.
+- Obchody s chybějícím kurzem poplatku po ručním doplnění hodnoty.
+
+## Kolo 11 (krátká kontrola návrhu 56) – 2027-01-01
+Kontroloval: Claude v nové session, která na nástroji ani opravách nepracovala, effort high (přesný název modelu je v chatu) · Větev: `claude/wonderful-faraday-a3ye68` · Commit: `6ba30b9`
+
+### Verdikt
+**Pustit po opravách**
+
+Opravy R-97 a R-98 drží a v daňových číslech jsem nenašel nic, co by návrh 56 zhoršil potichu: v 8 000 náhodných souborech ubylo tichých chyb ze 726 a 758 na nulu. Dva vysoké nálezy jsou starší než návrh 56 a na webu už jsou: **jednotný kurz jenu a forintu je špatně zaokrouhlený** (R-105, nová věta o něm navíc tvrdí, že je spočítaný podle zákona) a **tlačítko „Ocenit stablecoiny 1 : 1“ u výpisu bez eur či dolarů nefunguje** (R-106). Před sloučením doporučuji opravit R-105; i kdyby se sloučilo hned, web tím nebude horší než dnes.
+
+### Ověření oprav
+Vstupy A a B z kola 10 jsem nahrál do sestaveného webu na šířce 375 px s oběma odpověďmi, ke každému i vlastní obměny (české hlavičky, eura, dolary, libry, víc obchodů, nákup i prodej, prázdné částky). Starý stav (`52d8eb6`) jsem sestavil zvlášť a pouštěl totéž. Nic nepřetékalo, v konzoli nebyla chyba, stránka neposlala cizí požadavek a kontrola přístupnosti nic nenašla.
+
+| ID | Drží oprava? | Jak ověřeno |
+|---|---|---|
+| R-97 | Ano | Vstup A: před opravou 7 410 Kč, teď **0 Kč**. Prázdná buňka, pomlčka i dlouhá pomlčka se berou stejně. Vyplněná částka na stejném řádku se dál očistí. Poplatek ve stejné měně se neodečte ani nepřičte dvakrát. Směny a poplatky v kryptu vyšly na obou stavech stejně. Nula v buňce je jiný, starší případ (R-110). |
+| R-98 | Ano | Vstup B: „Ano“ **7 425 Kč**, „Ne“ 0 Kč, před opravou se neptal. Libry a pence, tři měny, mince vedle eur: sedí. Příklad v otázce odpovídal svému řádku ve všech 2 547 otázkách z náhodné zkoušky. Po změně sloupce s částkou nebo s poplatkem se odpověď smaže. Po změně měny částky nebo poplatku zůstane, ale je v nabídce vidět a otázka znamená totéž. Výhrady k nápovědě v R-111. |
+| R-100 | Jen zčásti | Obchod bez kurzu poplatku se v Hlídači i v zrcadle označí a není v součtech, nezmizí. Doplnění hodnoty ale svádí k chybě (R-107) a u nákupu oprava znejistí výsledek, který byl předtím správně (R-108). |
+| Věta o jednotném kurzu | Zčásti | Pro USD, EUR, GBP, CHF, PLN, CAD, AUD, SEK, NOK a DKK za roky 2013 až 2026 sedí kurzy s mým vlastním výpočtem ze vzorce. Za rok 2025 se u pěti měn z pravidel neukazuje, správně. **Pro jen a forint sedí špatně (R-105).** U stablecoinů v ní chybí dolar (R-109). |
+
+**Nápověda u nové otázky:** odpovědi Ano a Ne se vylučují a obě vedou k výsledku. Člověku, který neví, ale neřekne, kam se podívat (například kolik mu opravdu přišlo na účet).
+
+**Běžné výpisy:** vymyslel jsem výpisy po vzoru XTB (dva), Trading 212 (tři), Revolutu (akcie a dvě krypto), Degira (tři), Fio (dva), Interactive Brokers (dva), Binance (dva), Coinbase, Krakenu, Bitstampu (dva), Anycoinu, Coinmate, eToro a českou tabulku. Nově se průvodce ptá (a bez odpovědi nepustí dál) jen tehdy, když je jako částka vybraný sloupec v jiné měně než poplatek: u Degira, když člověk sám vybere „Local value“ nebo „Hodnota v domácí měně“, u mé české tabulky (eura, poplatek v korunách) a u mé obměny Trading 212 (dolary, poplatek v eurech). Ostatní výpisy se chovají stejně jako dnes. S odpovědí „Ne“ vyšlo totéž jako dnes na webu. Otázka je tam namístě; u Degira je pravdivá odpověď „Ne“ a dá se na ni přijít porovnáním se sloupcem „Celkem“. Některá moje rozložení nešla načíst nebo část řádků odmítla, na obou stavech stejně a viditelně.
+
+**Náhodné zkoušky** (vlastní generátor se známou pravdou: jeden až dva poplatky, koruny, eura, dolary, libry, pence a BNB, prázdné částky; na otázku se odpovídalo pravdivě; poplatek v cizí měně přepočtený kurzem ČNB):
+
+| Sada | Souborů | Tichá špatná daň nebo příjem před / po | Otázka před / po |
+|---|---|---|---|
+| všechny částky vyplněné | 4 000 | 726 / **0** | 1 954 / 3 488 |
+| část částek prázdná | 4 000 | 758 / **0** | 1 767 / 3 247 |
+
+Na starém stavu ze souboru poznat nešlo, jestli je částka před poplatkem, nebo po něm. Pomůže jen otázka, a tu teď průvodce klade. Generátor má schválně hodně poplatků v jiné měně, takže počet otázek neříká nic o běžných výpisech.
+
+**Testy:** `npm ci`, `npm test` 1310 z 1310, `npm run build` v pořádku, testy v prohlížeči 284 z 284, kontrola webu 33 stránek bez chyby. Osm nových testů v `revize-02-kolo13` zkouší to, co říkají jejich názvy; na starém stavu šest z nich spadne, dva jsou pojistky. Očekávané částky jsem přepočítal a sedí (jen v komentáři u pencí stojí 95 735,46 místo 95 735,20). Dva nové testy v prohlížeči odpovídají názvům. Upravené testy R-36 a R-89/R-100 nejsou oslabené. Chybí testy na ruční doplnění po „chybí kurz“, na nákup bez kurzu poplatku, na jen a forint a na stablecoiny bez cizí měny.
+
+### Nálezy
+Počty nových: **0 kritických, 2 vysoké, 2 střední, 3 nízké.**
+
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-105 (starší než 56, věta je nová) | Vysoká | `src/js/vypisy/kurzy.js` (`tabulkaJednotnych`) a věta pod volbou kurzu | **Jednotný kurz jenu a forintu je o 0 až 6,5 % vedle.** ČNB i finanční správa je uvádějí za 100 jednotek, nástroj zaokrouhlí kurz za 1 jednotku na dvě místa: 1 JPY = 0,15 místo 0,1459, 1 HUF = 0,07 místo 0,0662. Za rok 2025 to odporuje pokynu GFŘ-D-75 (100 JPY = 14,59; 100 HUF = 6,22). Nová věta tvrdí, že jde o průměr podle zákona. Totéž číslo používá i porovnání denního a jednotného kurzu. Pravděpodobnost: **velmi malá** (výpis v jenech nebo forintech a zároveň ručně zvolený jednotný kurz; předvolený je denní). Rozdíl: tisíce korun oběma směry. Na webu už je; návrh 56 čísla nemění, jen přidává větu s výzvou k ověření. **Sloučení:** doporučuji nejdřív opravit, je to drobnost. Přísně vzato je to i „nepravda o sobě“; kvůli vzácnosti to nevedu jako kritické. | Vstup D (jeny, 2026): nástroj **10 500 Kč**, správně **14 985 Kč**. Vstup E (forinty): **8 250 Kč**, správně **6 165 Kč**. Jeny celé v roce 2025: 22 500 Kč, podle pokynu 21 885 Kč. | Jen a forint zaokrouhlovat na dvě místa za 100 jednotek a tak je i vypsat. Přidat test s hodnotami z pokynu. |
+| R-106 (starší než 56) | Vysoká | oba nástroje, `src/js/vypisy/ui.js` (`zajistiKurzy`) | **Když v souboru není žádná částka v eurech, dolarech apod. (jen koruny a USDT nebo USDC), tlačítko „Ocenit stablecoiny 1 : 1“ nenačte kurzy ČNB.** Každý obchod pak hlásí „Chybí kurz: pro měnu USD“ a daň ukazuje 0 Kč s poznámkou „neúplné“. Není to tiché. Obejít jde ručním doplněním v korunách. Pravděpodobnost: **střední u lidí, kteří obchodují krypto jen za USDT nebo USDC** a na tlačítko kliknou. Rozdíl: chybí celá daň. Na webu od začátku. **Sloučení nezdrží**, ale opravit brzy. | Vstup F: nástroj **0 Kč (neúplné)**, správně **241 067 Kč**. Po přidání jediného řádku v eurech se kurzy načtou. Ověřeno v prohlížeči na obou stavech. | Načíst kurzy i tehdy, když je zapnuté ocenění 1 : 1 a v datech je stablecoin. Přidat test v prohlížeči. |
+| R-107 (nový, z opravy R-100) | Střední | okno „Chybí ocenění“ | **U obchodu „chybí kurz“ nástroj ukáže částku po poplatku a chce „hodnotu celého obchodu v korunách“.** Neřekne, že má být před poplatkem, a poplatek nezmíní. Kdo částku opíše, dostane nižší příjem a poplatek bez kurzu se nepočítá. Zrcadlo navíc píše „za kolik, ve výpisu není“, i když tam částka je. Pravděpodobnost: **velmi malá** (měna bez kurzu, například HKD, nebo obchod po konci kurzů, a částka po poplatku). Rozdíl: 15 % z poplatku, u limitu celá daň. Dnes na webu vyjde totéž potichu, takže **nezdrží**. | Vstup G: po opsání 99 600 vyjde **0 Kč**. Při poplatku 300 HKD (zhruba 800 Kč) je příjem přes 100 000 Kč a daň asi 7 400 Kč. | Napsat, že se zadává částka před poplatkem, a uvést poplatek. Přidat test. |
+| R-108 (nový, zavedl ho návrh 56) | Střední | nákup s poplatkem bez kurzu, odpověď „Ano“ | **Nákup, u kterého je poplatek už v částce, se nově bere jako neznámý, i když dřív vycházel správně** (částka s poplatkem je přesně nákupní cena). Pozdější prodej skončí v „Prodej kusů bez nákupní ceny“ s vysvětlením „přišly jako odměna nebo směnou bez hodnoty“, což tu není pravda. Pravděpodobnost: **velmi malá**. Po doplnění zobrazené částky vyjde správně. Je to vidět, **nezdrží**. | Vstup H: před opravou **15 000 Kč** (správně), teď **0 Kč (neúplné)**, dokud se částka nedoplní. | U nákupu částku ponechat jako cenu včetně poplatku, nebo aspoň opravit text. |
+| R-109 (starší výpočet, věta je nová) | Nízká | věta pod volbou kurzu | Při ocenění stablecoinů 1 : 1 jednotným kurzem se použije dopočtený kurz dolaru, ale věta dolar nezmíní. Pravděpodobnost: malá. Částku nemění. **Nezdrží.** | Soubor s USDC a jedním nákupem v eurech: věta uvádí jen „1 EUR = 24,34 Kč“. | Do věty zahrnout i měnu stablecoinu. |
+| R-110 (starší) | Nízká | částka „0“ | Nula (ne prázdno) v částce při vyplněné ceně se vezme doslova: s „Ne“ je prodej za 0 Kč bez upozornění, s „Ano“ se z ní stane poplatek, nebo se řádek odmítne s matoucím textem. Pravděpodobnost: **velmi malá**, neznám export, který by tam psal nulu. Na webu stejně. **Nezdrží.** | Vstup A s částkou `0` místo prázdna a odpovědí „Ne“: prodej za 0 Kč. | Nulu při nenulové ceně brát jako nepřečtený řádek. |
+| R-111 (zčásti nový) | Nízká | nápověda u otázky na poplatek | Nová otázka neříká, kam se podívat, když člověk neví. Starší: když má řádek z příkladu dva poplatky v různých měnách, číslo u „Ne“ počítá jen s jedním. Pravděpodobnost: velmi malá. **Nezdrží.** | Vstup B; dva sloupce s poplatkem (koruny a eura) na jednom řádku. | Dodat „porovnej s tím, co ti přišlo na účet“; při dvou měnách to v příkladu říct. |
+
+Z dřívějška trvají nízké R-20, R-46, R-64, R-65, R-66, R-75, R-84, R-85, R-86, R-88, R-93, R-94, R-95, R-96, R-99 a R-101 až R-104; podle popisu oprav se neměnily a znovu jsem je neověřoval.
+
+#### Vstupy k zopakování
+Data jsou vymyšlená. Ulož jako `.csv` a nahraj do Hlídače časového testu.
+
+**Vstup D (R-105, jeny)** – po načtení zvol „Jednotný kurz“.
+
+```
+datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;platforma
+2025-03-03;nakup;cenny papir;SONY;1000;3000000;JPY;IBKR
+2026-03-16;prodej;cenny papir;SONY;1000;4000000;JPY;IBKR
+```
+
+**Vstup E (R-105, forinty)** – po načtení zvol „Jednotný kurz“.
+
+```
+datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;platforma
+2025-03-03;nakup;cenny papir;OTP;100;2000000;HUF;X
+2026-03-16;prodej;cenny papir;OTP;100;2500000;HUF;X
+```
+
+**Vstup F (R-106)** – po načtení klikni na „Ocenit stablecoiny 1 : 1“ v části „Chybí ocenění“.
+
+```
+datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;platforma
+2025-01-13;nakup;krypto;BTC;1;500000;CZK;X
+2026-03-16;smena;krypto;BTC;1;99000;USDC;X
+```
+
+**Vstup G (R-107)** – druh „kryptoaktiva“, „Ano, částka je po poplatku“, pak do „Chybí ocenění“ opiš 99600.
+
+```
+Date,Type,Asset,Amount,Total,Currency,Fee,Fee currency
+2026-01-13,Buy,BTC,1,50000,CZK,,
+2026-03-16,Sell,BTC,1,99600,CZK,300,HKD
+```
+
+**Vstup H (R-108)** – druh „kryptoaktiva“, „Ano, částka je po poplatku“.
+
+```
+Date,Type,Asset,Amount,Total,Currency,Fee,Fee currency
+2026-01-13,Buy,BTC,1,50000,CZK,300,HKD
+2026-03-16,Sell,BTC,1,150000,CZK,,
+```
+
+### Kontrolní příklady
+
+| Vstup | Můj výpočet | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| Vstup A, „Ano“ i „Ne“ | 0 Kč | 0 Kč | ano |
+| Vstup B, „Ano“ | (100 477,40 − 50 000 − 977,40) × 15 % = 7 425 Kč | 7 425 Kč | ano |
+| Vstup B, „Ne“ | 0 Kč (99 500 Kč je pod limitem) | 0 Kč | ano |
+| Obměna A: české hlavičky, poplatky v dolarech, dvě částky prázdné | příjem 99 800 Kč, 0 Kč | 0 Kč | ano |
+| Obměna A: eura, poplatky v korunách a eurech, „Ano“ / „Ne“ | 183 736 / 183 700 Kč | 183 736 / 183 700 Kč | ano |
+| Obměna B: eura s poplatkem v korunách, „Ano“ / „Ne“ | 7 716 / 0 Kč | 7 716 / 0 Kč | ano |
+| Obměna B: dvě akcie, dolary a libry, poplatky v eurech a dolarech | 6 450 / 6 425 Kč | 6 450 / 6 425 Kč | ano |
+| Nákup v pencích, poplatek v librách (test) | 95 735 Kč | 95 735 Kč | ano |
+| **Vstup D** (jeny) | (537 600 − 437 700) × 15 % = 14 985 Kč | 10 500 Kč | **ne** |
+| **Vstup E** (forinty) | (165 500 − 124 400) × 15 % = 6 165 Kč | 8 250 Kč | **ne** |
+| **Vstup F** (USDC) | (99 000 × 21,284 − 500 000) × 15 % = 241 067 Kč | 0 Kč, neúplné | **ne** |
+| **Vstup G** po opsání 99600 | asi 7 400 Kč | 0 Kč | **ne** |
+| **Vstup H** | (150 000 − 50 000) × 15 % = 15 000 Kč | 0 Kč, neúplné | **ne** |
+
+### Co se nepodařilo zkontrolovat
+- Žádný skutečný výpis. Všechna rozložení jsem složil ze znalosti, takže nevím, v jaké měně brokeři poplatky opravdu píšou a jestli přepočítávají jako ČNB.
+- Úřední jednotné kurzy jsem ověřil jen za rok 2025 (PDF pokynu GFŘ-D-75 z financnisprava.gov.cz). U ostatních let jsem „správnou“ hodnotu jenu a forintu spočítal ze zákonného vzorce za 100 jednotek.
+- Právní stav a stav DAC8 (v kontrolovaných změnách se neměnily), jiné prohlížeče než Chromium, rychlost stránek, běh automatu na kurzy na GitHubu.
+- Náhodná zkouška ukazuje jen rozložení, která mě napadla; čísla opravující session jsem nepřebíral.
+
+### Co má David vyzkoušet sám
+1. Nahraj vlastní výpis a v náhledu porovnej s výpisem počet prodejů, částky a poplatky. Když se průvodce ptá na poplatek, najdi ten obchod na účtu a podívej se, kolik ti opravdu přišlo.
+2. Máš-li cokoli v jenech nebo forintech, nepoužívej zatím jednotný kurz z nástroje (R-105).
+3. Obchoduješ-li krypto za USDT nebo USDC a tlačítko „Ocenit stablecoiny 1 : 1“ skončí hláškou „Chybí kurz“, doplň hodnoty ručně (R-106).
+4. Kurzy ČNB teď sahají do 31. 12. 2026. Od ledna přijímej každotýdenní návrhy s novými kurzy.
+
+O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
+
+## Stav oprav po kole 11 (2027-01-01)
+
+Na Davidův pokyn „Opravit R-105 až R-108“ opravila nálezy session, která dělala i většinu předchozích oprav. Všechno je v návrhu 56. **Tuhle opravu zatím nikdo nezávisle nezkontroloval.** Oddíly výše jsem neměnil. Skutečné výpisy nemám, všechna data jsou vymyšlená.
+
+### Nálezy
+
+| ID | Stav | Co se změnilo | Ověření |
+|---|---|---|---|
+| R-105 | Opraveno, čeká na kontrolu | Jednotný kurz jenu a forintu se zaokrouhluje za 100 jednotek, jak ho uvádí ČNB i finanční správa. Věta pod volbou kurzu ho tak i píše (100 JPY = 13,44 Kč). | Vstup D: **14 985 Kč**, vstup E: **6 165 Kč**. Všech 12 měn za rok 2024 sedí s pokynem GFŘ-D-66. |
+| R-106 | Opraveno, čeká na kontrolu | Kurzy ČNB se načtou i tehdy, když je ve výpisu jen stablecoin a člověk zapne ocenění 1 : 1. Ukáže se i volba denního a jednotného kurzu. | Vstup F: **241 067 Kč**, v prohlížeči v obou nástrojích. |
+| R-107 | Opraveno, čeká na kontrolu | U prodeje s poplatkem bez kurzu stránka napíše, jaký poplatek je z částky odečtený a že se doplňuje částka před odečtením. Rozdíl proti výpisu započítá jako poplatek do výdajů. Opsanou částku po poplatku nevezme a řekne proč. Zrcadlo už netvrdí, že částka ve výpisu není. | Vstup G: po opsání 99 600 obchod dál čeká. Po doplnění 100 400 Kč (před poplatkem) vyjde 7 440 Kč. |
+| R-108 | Opraveno, čeká na kontrolu | Nákup s poplatkem v částce se počítá i bez kurzu poplatku: nákupní cena je celá zaplacená částka. Opravený je i text, který tvrdil, že kusy přišly jako odměna nebo směnou. | Vstup H: **15 000 Kč**, nic se nedoplňuje. |
+| R-109 | Vyřešeno spolu s R-106 | Věta o dopočteném kurzu zmíní i dolar, kterým se oceňují stablecoiny. | Test. |
+| R-110, R-111 a dřívější nízké nálezy | Neopraveno | V zadání nebyly. | |
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1321 z 1321, nových 11 (`revize-02-kolo14`). Na stavu před opravou jich všech 11 spadne |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 287 z 287, nové 3. U jednoho staršího testu jsem upravil očekávaný text: zrcadlo teď píše „bez hodnoty v korunách“ místo „bez hodnoty ve výpisu“ |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, obsah bez JavaScriptu | 33 stránek bez chyby |
+| Náhodná zkouška poplatků bez kurzu, doplnění podle návodu: 3 832 souborů | Žádná chyba. Před opravou 698 z 1 909, na dnešním webu 165 z 1 909 |
+| Totéž, když člověk místo návodu opíše částku po poplatku: 3 832 souborů | 1 176 souborů viditelně čeká na opravu čísla, 77 projde s chybou v řádu desetikorun. Jsou to jen obchody, kde chybí kurz i k měně samotné částky, a nástroj proto nemá doplněné číslo s čím porovnat |
+| Náhodná zkouška poplatků v jiné měně z kola 10: 2 000 souborů | Žádná tichá chyba |
+| Běžná rozložení (Revolut, Trading 212, Coinbase, Degiro, Fio, Bitstamp) | Stejný výsledek jako před opravou |
+
+Náhodné zkoušky mají stejného autora jako oprava, takže neukážou rozložení, která autora nenapadla.
+
+### Co zůstává otevřené
+
+- **Poplatek zaplacený zvlášť v měně, ke které web nemá kurz, se do výdajů nezapočítá a stránka to neřekne.** Daň pak vyjde vyšší o 15 % z poplatku (u 300 HKD asi o 120 Kč). Našel jsem to při téhle zkoušce, na webu je to od začátku. Číslo nálezu to nemá a opravené to není.
+- U nákupu s poplatkem bez kurzu ukáže zrcadlo celou zaplacenou částku i s poplatkem, protože ho nejde oddělit. Daň to nemění.
+- Úřední hodnoty jenu a forintu za rok 2025 (pokyn GFŘ-D-75) jsem sám nedohledal, beru je z kola 11. Nástroj dává stejná čísla.
+- Až finanční správa vyhlásí jednotný kurz za rok 2026, je potřeba ho doplnit do pravidel.
+
+### Na co se zaměřit při příští kontrole
+
+- Ruční doplnění obchodu s poplatkem v částce: prodej i nákup, jeden i dva poplatky, denní i jednotný kurz, přepnutí kurzu po doplnění.
+- Ocenění stablecoinů 1 : 1 u výpisu bez cizí měny, zapnutí a vypnutí volby, uložená rozdělaná práce.
+
+## Kolo 12 (krátká kontrola oprav R-105 až R-108) – 2027-01-01
+Kontroloval: Claude v nové session, která na nástroji ani opravách nepracovala, effort high (přesný název modelu je v chatu) · Větev: `claude/wonderful-faraday-a3ye68` · Commit: `a049b98`
+
+### Verdikt
+**Pustit**
+
+Všechny čtyři opravy drží a nenašel jsem nic, co by zhoršily na běžných výpisech. Nejvážnější zbytek je starý a návrhem 56 nevzniklý: **poplatek v měně, ke které web nemá kurz (například HKD nebo SGD), se nezapočítá do výdajů a stránka to neřekne** (R-112), takže daň vyjde o desítky až stovky korun vyšší. Ve srovnání s tím, co je teď na webu, je po sloučení líp.
+
+Počty nových nálezů: **0 kritických, 0 vysokých, 1 střední, 2 nízké.**
+
+### Ověření oprav
+Vstupy D až H a ke každému dvě vlastní obměny jsem nahrál do sestaveného webu na šířce 375 px, a to na třech stavech: web (`52d8eb6`), před opravou (`ef908b1`) a po opravě (`a049b98`). Na stavu po opravě nic nepřetékalo, v konzoli nebyla chyba a stránka neposlala cizí požadavek.
+
+| ID | Drží oprava? | Jak ověřeno |
+|---|---|---|
+| R-105 (jen a forint) | Ano | Všech 12 měn za roky 2013 až 2026 (168 kurzů) sedí s mým vlastním výpočtem z kurzů ČNB, které jsem stáhl zvlášť; data přiložená k webu se s nimi shodují ve všech 42 192 hodnotách. S úředními pokyny finanční správy sedí roky 2016, 2017, 2019, 2022, 2023, 2024 a 2025 celé a rok 2018 až na jednu hodnotu (kanadský dolar: pokyn GFŘ-D-39 má 14,27, výpočet i nástroj 16,74; nákupy z roku 2018 jsou dnes po časovém testu, takže na daň to nemá vliv). Množství 100 mají ze dvanácti měn jen jen a forint, ve všech letech. Věta pod volbou kurzu píše totéž číslo, se kterým se počítá. Zdaním to? se nezměnilo: v jeho stránkách se liší jen vložený text pravidel, který nikde nezobrazuje, a jeho testy prošly. |
+| R-106 (stablecoiny) | Ano | Tlačítko i zaškrtávátko, vypnutí a znovu zapnutí, směna oběma směry, stablecoin navázaný na euro, přidání a odebrání souboru po zapnutí, uložení a obnovení. Velký soubor s kurzy se stáhne až po zapnutí a jen jednou. Volba denního a jednotného kurzu se při nákupu USDT za koruny neukáže, po vypnutí zmizí. |
+| R-107 (prodej s poplatkem bez kurzu) | Ano, počítání; texty jen zčásti | Jeden i dva poplatky, kurz chybí u jednoho, u obou i u částky, denní i jednotný kurz, přepnutí po doplnění, obnovená práce, zrcadlo. Nula, prázdno, „abc“, záporné číslo a opsaná částka po poplatku neprojdou. Daň, limit 100 000 Kč i součty ve zrcadle sedí. Tři jiné věty ale pořád tvrdí, že částka ve výpisu není (R-113), a dvě meze doplnění jsou v R-114. |
+| R-108 (nákup s poplatkem bez kurzu) | Ano | Jeden i dva poplatky, částečný prodej, od nejstaršího i průměrováním, nákup s ručně doplněnou částkou. Nákupní cena je celá zaplacená částka. |
+| R-109 | Ano | Při ocenění 1 : 1 jednotným kurzem věta uvádí i „1 USD = 21,33 Kč“. |
+
+**Běžné výpisy:** na všech třech stavech jsem pustil vymyšlené výpisy po vzoru XTB, Trading 212 (dva), Revolutu (akcie a krypto), Degira, Fio, Interactive Brokers (dolary a jeny), Binance (dva), Coinbase, Krakenu, Bitstampu (dva), Anycoinu, vzorové soubory z repozitáře a ruční doplnění obyčejné směny. Výsledky jsou na všech třech stejné, jediný rozdíl je jednotný kurz u jenů (10 500 → 14 985 Kč), a ten je správně. Některá moje rozložení (XTB s kusy v textu, Kraken trades, Anycoin) nástroj sám nenačte, na všech stavech stejně a viditelně.
+
+**Náhodná zkouška se známou pravdou** (vlastní generátor; koruny, eura, dolary, HKD, jeny, forinty, stablecoiny, poplatky v částce i zvlášť, denní i jednotný kurz; na otázky se odpovídalo pravdivě a chybějící hodnoty se doplňovaly podle návodu stránky). „Tichá chyba“ je jiná daň bez jakéhokoli označení, že výsledek není úplný.
+
+| Sada (po 3 000 souborech) | Tiché chyby web / před / po |
+|---|---|
+| s poplatky v různých měnách | 287 / 352 / **199** |
+| bez poplatků | 47 / 47 / **0** |
+| prodej za stablecoin, ocenění 1 : 1 | 210 / 279 / **137** |
+
+Všechny tiché chyby po opravě pocházejí z poplatku v měně bez kurzu (R-112), největší rozdíl byl 1 032 Kč. Ze souboru to poznat šlo: poplatek i jeho měna v něm jsou. U jednoho souboru z 9 000 vyšel stav po opravě o pár set korun dál od pravdy než web: na webu chyba v zaokrouhlení jenu náhodou zakryla část chybějícího poplatku. Žádný soubor se z dřív správného nestal chybným ani neúplným. Poplatek placený přímo ve získaném stablecoinu jsem ze zkoušky vyřadil: nástroj ho od začátku neodečítá hned, ale sníží o něj počet získaných mincí, a to tato oprava neměnila.
+
+**Testy:** `npm ci`, `npm test` 1321 z 1321, `npm run build` v pořádku, testy v prohlížeči 287 z 287, kontrola webu 33 stránek bez chyby. Všech 11 testů v `revize-02-kolo14` zkouší to, co říkají jejich názvy, očekávané částky jsem přepočítal a sedí. Na starém stavu spadne všech 11 (i když nechybějící funkci nahradím, aby se soubor vůbec spustil) a spadnou i tři nové testy v prohlížeči. Upravený text ve starším testu je jen záměrná změna věty a test je o něco přísnější. Chybí test v prohlížeči na zaškrtávátko stablecoinů a na obnovení uložené práce; obojí jsem vyzkoušel ručně a funguje.
+
+### Nálezy
+
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-112 (starší než 56, na webu od začátku) | Střední | oba nástroje, `src/js/vypisy/loty.js` (`poplatkyKc`), u stablecoinu `src/js/vypisy/ui.js` (`maStablecoin`) | **Poplatek v měně, ke které web nemá kurz (HKD, SGD a další mimo dvanáct přiložených), se do výdajů nezapočítá a stránka o poplatku nepíše nic.** Popis oprav mluví o poplatku „zaplaceném zvlášť“, ale stane se to i tehdy, když je poplatek v téže měně jako obchod, například obchod celý v HKD. Totéž potká poplatek v USDT nebo USDC u obchodu za koruny: bez ocenění 1 : 1 se nepočítá a zaškrtávátko se u takového souboru ani neukáže. Pravděpodobnost: **malá** (akcie v Hongkongu nebo Singapuru, vzácné měny). Rozdíl: 15 % z poplatku, obvykle desítky až stovky korun, **vždy v neprospěch člověka** (daň vyjde vyšší, ne nižší). Přísně podle stupnice je to špatné číslo bez varování; vedu ho jako střední kvůli velikosti, směru a vzácnosti. **Sloučení nezdrží.** | Soubor níže, po doplnění 125 000 a 163 000 Kč: nástroj **5 700 Kč**, s poplatky **asi 5 570 Kč** (kurz HKD jsem odhadl). Na všech třech stavech stejně. | Do „Chybí ocenění“, nebo do upozornění napsat, který poplatek se nezapočítal, a dát ho doplnit v korunách. |
+| R-113 (zbytek po R-107) | Nízká | `src/nastroje/hlidac-casoveho-testu/vystup.js` (řádky 95 a 106), `src/nastroje/dac8-zrcadlo/vystup.js` (řádek 145) | Hlídač píše „1 prodej nemá ve výpisu hodnotu“ a zrcadlo „1 obchod ale nemá ve výpisu hodnotu“, i když částka ve výpisu je a chybí jen kurz. Pravděpodobnost: velmi malá. Daň nemění, správný návod je hned vedle. Na webu se dnes u tohoto souboru neukazuje nic. **Nezdrží.** | Vstup G, před doplněním. | Stejná změna jako u opravených vět: „neznáme hodnotu v korunách“. |
+| R-114 (z opravy R-107) | Nízká | `src/js/vypisy/oceneni.js`, doplnění prodeje s poplatkem bez kurzu | Dvě meze kontroly. (a) Hranice se ukazuje zaokrouhlená na koruny; u částky v cizí měně ji nástroj po opsání někdy přijme, ačkoli píše „víc než“. (b) Nesmyslně vysoké číslo (překlep o řád) se přijme a rozdíl se potichu stane poplatkem. Pravděpodobnost: velmi malá. Rozdíl: (a) nezapočte se poplatek, totéž jako dnes na webu; (b) daň se nezmění, ale špatný je příjem do limitu, vidět je v „Prodáno za“. **Nezdrží.** | (a) Nákup `2000 EUR`, prodej `3990 EUR`, poplatek `2000 HKD`: „víc než 97 496 Kč“, po opsání 97 496 je přijato. (b) Vstup G a doplnění `1004000`: poplatek 904 400 Kč bez upozornění. | Porovnávat se zaokrouhlenou hranicí; při rozdílu nad pár procent se zeptat, jestli je částka správně. |
+
+Z dřívějška trvají nízké R-20, R-46, R-64, R-65, R-66, R-75, R-84, R-85, R-86, R-88, R-93, R-94, R-95, R-96, R-99, R-101 až R-104, R-110 a R-111; podle popisu oprav se neměnily a znovu jsem je neověřoval.
+
+#### Vstup k R-112
+Data jsou vymyšlená. Ulož jako `.csv`, nahraj do Hlídače a v „Chybí ocenění“ doplň k nákupu 125000 a k prodeji 163000.
+
+```
+datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;poplatek;mena_poplatku;platforma
+2025-01-13;nakup;cenny papir;TENCENT;100;40000;HKD;100;HKD;IBKR
+2026-03-16;prodej;cenny papir;TENCENT;100;60000;HKD;200;HKD;IBKR
+```
+
+### Kontrolní příklady
+
+| Vstup | Můj výpočet | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| D (jeny) | (537 600 − 437 700) × 15 % = 14 985 Kč | 14 985 Kč | ano |
+| D, obměna: čtvrtina kusů z roku 2024 | (282 240 − 237 925) × 15 % = 6 647 Kč | 6 647 Kč | ano |
+| D, obměna: nákup i prodej 2026 | (416 640 − 322 560) × 15 % = 14 112 Kč | 14 112 Kč | ano |
+| E (forinty) | (165 500 − 124 400) × 15 % = 6 165 Kč | 6 165 Kč | ano |
+| E, obměna: nákup 2024 | (238 320 − 183 860) × 15 % = 8 169 Kč | 8 169 Kč | ano |
+| E, obměna: polovina kusů | (172 120 − 124 400) × 15 % = 7 158 Kč | 7 158 Kč | ano |
+| F (USDC) | (2 107 116 − 500 000) × 15 % = 241 067 Kč | 241 067 Kč | ano |
+| F, obměna: ETH za 12 000 USDT | (255 408 − 200 000) × 15 % = 8 311 Kč | 8 311 Kč | ano |
+| F, obměna: oba směry a EURC | (1 948 000 − 300 000) × 15 % = 247 200 Kč, neúplné (USDC bez nákupu) | 247 200 Kč, neúplné | ano |
+| G, opsáno 99600 | obchod čeká | 0 Kč, neúplné, „moc nízká“ | ano |
+| G, doplněno 100400 | (100 400 − 800 − 50 000) × 15 % = 7 440 Kč | 7 440 Kč | ano |
+| G, obměna: prodej 120 000, doplněno 121 000 | (121 000 − 1 000 − 40 000) × 15 % = 12 000 Kč | 12 000 Kč | ano |
+| G, obměna: polovina kusů, doplněno 100 500 | (100 500 − 600 − 30 000) × 15 % = 10 485 Kč | 10 485 Kč | ano |
+| H | (150 000 − 50 000) × 15 % = 15 000 Kč | 15 000 Kč | ano |
+| H, obměna: půlka nákupu, poplatek v SGD | (130 000 − 45 000) × 15 % = 12 750 Kč | 12 750 Kč | ano |
+| H, obměna: dva nákupy, prodej 1,5 kusu | od nejstaršího 18 750 Kč, průměr 18 000 Kč | 18 750 / 18 000 Kč | ano |
+| Směna BTC za ETH doplněná 800 000, pak prodej ETH | (300 000 + 100 000) × 15 % = 60 000 Kč | 60 000 Kč | ano |
+| R-112 (HKD s poplatky) | asi 5 570 Kč | 5 700 Kč | **ne** |
+
+### Co se nepodařilo zkontrolovat
+- Žádný skutečný výpis. Všechna rozložení jsem složil ze znalosti, takže nevím, jestli burzy přepočítávají poplatek v částce stejným kurzem jako ČNB.
+- Úřední jednotné kurzy za roky 2013 až 2015, 2020 a 2021 jsem nedohledal; tam mám jen svůj výpočet ze vzorce. U rozdílu u kanadského dolaru za rok 2018 nevím, jestli finanční správa pokyn později opravila.
+- Právní stav a stav DAC8 (v kontrolovaných změnách se neměnily), jiné prohlížeče než Chromium, rychlost stránek.
+- Náhodná zkouška ukazuje jen rozložení, která mě napadla.
+
+### Co má David vyzkoušet sám
+1. Nahraj vlastní výpis a v náhledu porovnej počet prodejů, částky a poplatky s výpisem.
+2. Objeví-li se „Chybí ocenění“ u prodeje s poplatkem, doplň částku **před** odečtením poplatku a po doplnění ji zkontroluj v „Prodáno za“.
+3. Máš-li obchody v měně, kterou web nepřepočítá (třeba HKD), nástroj poplatky do výdajů nezapočítá (R-112). Doplňovanou částku kvůli nim neupravuj, podle příjmu se posuzuje limit 100 000 Kč; poplatky si při vyplňování přiznání přičti k výdajům sám.
+
+O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.

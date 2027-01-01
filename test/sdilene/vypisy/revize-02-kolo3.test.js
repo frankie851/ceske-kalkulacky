@@ -212,7 +212,8 @@ test('R-36: když z názvu nejde poznat, která měna patří k částce, průvo
 
 test('R-36: měna ve sloupci bez názvu vedle částky se přiřadí k té částce', () => {
   const text = radkySouboru('Datum,Typ,Produkt,Počet,Cena,,Celkem,,Poplatky,', '2025-01-15,Nákup,ETF,10,100,EUR,25000,CZK,2,EUR', '2026-06-10,Prodej,ETF,10,600,EUR,150000,CZK,2,EUR');
-  const p = pruvodce(text, CP, (m) => { m.sloupce.aktivum = 'Produkt'; });
+  // poplatek je v jiné měně než částka, takže se průvodce ptá, jestli je v ní započítaný (R-98)
+  const p = pruvodce(text, CP, (m) => { m.sloupce.aktivum = 'Produkt'; m.poplatekVCastce = 'ne'; });
   assert.deepEqual(p.tabulka.hlavicka, ['Datum', 'Typ', 'Produkt', 'Počet', 'Cena', 'Cena – měna', 'Celkem', 'Celkem – měna', 'Poplatky', 'Poplatky – měna']);
   assert.deepEqual([p.m.sloupce.mena, p.m.sloupce.menaPoplatku, p.chyby], ['Celkem – měna', 'Poplatky – měna', '']);
   assert.deepEqual(p.v.transakce.map((t) => [t.protihodnota, t.mena, t.poplatek, t.menaPoplatku]), [[25000, 'CZK', 2, 'EUR'], [150000, 'CZK', 2, 'EUR']]);

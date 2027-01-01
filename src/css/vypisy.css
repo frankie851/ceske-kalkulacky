@@ -56,6 +56,7 @@
   .vy-pravidla li:last-child { border-bottom: 0; padding-bottom: 0; }
   .vy-radek-kde { font-weight: 800; }
   .vy-radek-duvod { display: block; color: var(--c-error); font-weight: 700; font-size: var(--fs-sm); }
+  .vy-radek-pokyn { display: block; font-weight: 400; font-size: var(--fs-sm); }
   .vy-radek-text { display: block; font-size: var(--fs-sm); padding: var(--sp-2); border-radius: var(--r-sm, 6px); background: var(--c-surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
   .vy-tlacitka { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
   .vy-tag-ok { background: var(--c-sage-soft); color: var(--c-sage-ink); }

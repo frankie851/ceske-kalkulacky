@@ -2,7 +2,7 @@
 // sloupců a rozdíly mezi volbami (čistý ES modul bez DOM; build i prohlížeč).
 import { kc, cislo, datum } from '../format.js';
 import { esc, kusy, mnozstvi, denCas, pocet, tvar, seznam, stitek, cekajiciSoubory, chybiVeVysledku, proDruh, procNejde } from './html.js';
-import { TYPY, MENY, KRYPTO_MENY, prectiMenu, dilciMena, jeFiat, poplatkyTransakce } from './transakce.js';
+import { TYPY, MENY, KRYPTO_MENY, prectiMenu, dilciMena, jeFiat, poplatkyTransakce, poplatkyVJineMene } from './transakce.js';
 import { POLE, chybyMapovani, otazkyNaZnamenko, otazkaNaSmer, otazkaNaPoplatek, otazkaNaMenuCastky, otazkaNaMenuPoplatku, otazkaNaVicePoplatku, otazkaNaMenuDalsich, otazkaNaKusy, otazkaNaPozice, nactiZPruvodce, nepouziteSloupce, poznamkyMapovani, naRadcich, prikladStorna, jdeVybrat, jeStepeni, jeKorporatniAkce, poziceNaRadku, maIsin, nejednoznacnaCisla, nejednoznacnaData } from './formaty.js';
 import { duvodPozic } from './uzavrene-pozice.js';
 import { STAV_VYPLNENO } from './navrh-sloupcu.js';
@@ -17,6 +17,17 @@ export function popisTransakce(t) {
   if (t.typ === 'smena') return `${denCas(t)}: směna ${kusy(t.mnozstvi, t.aktivum)} za ${kusy(t.protihodnota, t.mena)}${kde}`;
   const castka = t.protihodnota != null && t.mena ? ` za ${mnozstvi(t.protihodnota)}\u00a0${esc(t.mena)}` : '';
   return `${denCas(t)}: ${TYPY[t.typ].nazev.toLowerCase()} ${kusy(t.mnozstvi, t.aktivum)}${castka}${kde}`;
+}
+
+/** Co přesně doplnit u obchodu, kde je v částce z výpisu započítaný poplatek v jiné měně (viz rucniOceneni v oceneni.js). */
+function pokynDoplneni(t) {
+  const poplatky = t.poplatekVCastce ? poplatkyVJineMene(t) : [];
+  if (!poplatky.length) return '';
+  const jake = poplatky.map((p) => `${mnozstvi(p.poplatek)}\u00a0${esc(p.menaPoplatku)}`).join(' a ');
+  if (t.typ === 'nakup') return `V částce z výpisu už je poplatek ${jake}. Doplň celou částku v korunách i s ním.`;
+  if (t.doplnitNad != null) return `Z částky ve výpisu už je odečtený poplatek ${jake}. Doplň částku před odečtením, tedy víc než ${kc(t.doplnitNad)}. Rozdíl započítáme jako poplatek do výdajů.`;
+  return `Z částky ve výpisu už je odečtený poplatek ${jake}. Doplň částku v korunách před odečtením.`
+    + (poplatky.some((p) => p.poplatekKc == null) ? ' Poplatek bez kurzu do výdajů nezapočítáme.' : '');
 }
 
 /* ================= Nahrané soubory ================= */
@@ -148,17 +159,20 @@ export function kontrolaHtml(v, stav, { vypisy, zdanimTo = '../zdanim-to/' }) {
   if (bezHodnoty.length || doplnene.length) {
     const radek = (t, i, hodnota) => {
       const id = `vy-oceneni-${i}`;
-      const duvod = t.bezOceneni === 'chybi-kurz'
-        ? `<span class="vy-radek-duvod">Chybí kurz: pro měnu ${esc(t.menaBezKurzu ?? '')} a tento den kurz nemáme${v.nastaveni.zpusobKurzu === 'jednotny' ? ' (jednotný kurz za tento rok ještě není)' : ''}.</span>` : '';
+      const kurz = t.bezOceneni === 'chybi-kurz'
+        ? `Chybí kurz: pro měnu ${esc(t.menaBezKurzu ?? '')} a tento den kurz nemáme${v.nastaveni.zpusobKurzu === 'jednotny' ? ' (jednotný kurz za tento rok ještě není)' : ''}.` : '';
+      const malo = t.doplnenoMalo ? 'Doplněná částka je moc nízká, obchod zatím nepočítáme. ' : '';
+      const pokyn = pokynDoplneni(t);
+      const duvod = (malo || kurz ? `<span class="vy-radek-duvod">${malo}${kurz}</span>` : '') + (pokyn ? `<span class="vy-radek-pokyn">${pokyn}</span>` : '');
       return `<label for="${id}" class="vy-oceneni-popis">${popisTransakce(t)}${duvod}</label>`
         + `<span class="input vy-oceneni"><input id="${id}" type="text" inputmode="decimal" autocomplete="off" data-oceneni="${esc(t.id)}" value="${hodnota != null ? esc(cislo(hodnota).replace(/\u00a0/g, ' ')) : ''}" aria-describedby="vy-oceneni-napoveda"><span class="unit" aria-hidden="true">Kč</span></span>`;
     };
-    const polozky = [...bezHodnoty.map((t, i) => radek(t, i, null)), ...doplnene.map((t, i) => radek(t, bezHodnoty.length + i, t.hodnotaKc))];
+    const polozky = [...bezHodnoty, ...doplnene].map((t, i) => radek(t, i, stav.rucniOceneni?.[t.id])); // v poli je vždy to, co uživatel napsal
     const stable = p.lzeStablecoinem
       ? `<p class="vy-nabidka">${stitek(vypisy.stablecoiny.stav)} ${pocet(p.lzeStablecoinem, 'řádek jde', 'řádky jdou', 'řádků jde')} ocenit přes stablecoin 1 : 1 k jeho měně. ${esc(vypisy.stablecoiny.paritaText)} <button type="button" class="btn btn-ghost vy-male" data-akce="parita">Ocenit stablecoiny 1 : 1</button></p>` : '';
     bloky.push(blok({
       id: 'oceneni', nadpis: 'Chybí ocenění', n: bezHodnoty.length, otevreno: bezHodnoty.length > 0, ton: bezHodnoty.length ? 'pozor' : '',
-      obsah: '<p>U těchhle obchodů výpis neříká, jakou měly hodnotu v korunách ani v jiné měně. Odjinud ji nedopočítáváme. <strong>Dokud ji nedoplníš, nejsou v žádném součtu.</strong></p>'
+      obsah: '<p>U těchhle obchodů neznáme hodnotu v korunách: výpis ji neříká, nebo k její měně nemáme kurz. Odjinud ji nedopočítáváme. <strong>Dokud ji nedoplníš, nejsou v žádném součtu.</strong></p>'
         + stable + seznam(polozky, 'vy-oceneni-seznam')
         + '<p class="hint" id="vy-oceneni-napoveda">Hodnota celého obchodu v korunách ke dni obchodu. U směny je to hodnota toho, co jsi dostal(a).</p>',
     }));
@@ -191,11 +205,11 @@ export function kontrolaHtml(v, stav, { vypisy, zdanimTo = '../zdanim-to/' }) {
     for (const k of p.chybiCena) podle.set(k.txId, (podle.get(k.txId) || 0) + k.mnozstvi);
     const polozky = [...podle.entries()].map(([txId, bez]) => {
       const t = v.ocenene.find((x) => x.id === txId);
-      return `${popisTransakce(t)}<span class="vy-radek-duvod">Kusy bez nákupní ceny (odměna nebo směna bez hodnoty): ${kusy(bez, t.aktivum)}</span>`;
+      return `${popisTransakce(t)}<span class="vy-radek-duvod">Kusy bez nákupní ceny: ${kusy(bez, t.aktivum)}</span>`;
     });
     bloky.push(blok({
       id: 'cena', nadpis: 'Prodej kusů bez nákupní ceny', n: podle.size, otevreno: true, ton: 'pozor',
-      obsah: '<p>Tyhle prodané kusy přišly jako odměna nebo směnou bez hodnoty. Nákupní cenu neznáme, daň z nich proto neurčíme.</p>' + seznam(polozky, 'vy-seznam'),
+      obsah: `<p>Tyhle prodané kusy přišly jako odměna, nebo neznáme hodnotu nákupu či směny, kterou přišly. Nákupní cenu proto nemáme a daň z nich neurčíme.${bezHodnoty.length ? ' Chybějící hodnotu doplň výš v části „Chybí ocenění“.' : ''}</p>` + seznam(polozky, 'vy-seznam'),
     }));
   }
 
@@ -276,6 +290,17 @@ export function rozdilyHtml(rozdily, rok) {
     : `${vety[r.volba]} (${esc(r.text)}) vyjde orientační daň z prodejů za rok ${rok} stejně: ${castka(r.dan, r.neurcite)}.`) + zCeho(r)]));
 }
 
+/**
+ * Věta pod volbou kurzu: které jednotné kurzy nejsou úřední. Prázdná, když jsou všechny z pokynu finanční správy.
+ * @param {Array<{ rok: number, meny: Array<{ mena: string, jednotek: number, kurz: number }> }>} roky – dopocteneJednotne (jadro.js)
+ */
+export function poznamkaJednotnych(roky) {
+  if (!roky.length) return '';
+  const seznamRoku = roky.map((r) => `${r.rok} (${r.meny.map((m) => `${m.jednotek} ${m.mena} = ${cislo(m.kurz, 2)} Kč`).join(', ')})`);
+  const kdy = seznamRoku.length > 1 ? `roky ${seznamRoku.slice(0, -1).join(', ')} a ${seznamRoku.at(-1)}` : `rok ${seznamRoku[0]}`;
+  return ` Jednotný kurz pro ${kdy} jsme dopočítali podle zákona jako průměr kurzů ČNB k poslednímu dni každého měsíce. Úřední kurz z pokynu finanční správy tu nemáme. Ten má přednost, před podáním přiznání si ho ověř.`;
+}
+
 /* ================= Průvodce mapováním sloupců ================= */
 
 const zkrat = (text, delka) => (text.length > delka ? `${text.slice(0, delka - 1)}…` : text);
@@ -318,20 +343,27 @@ function vyberMeny(id, pole, zvolena) {
 /** Otázka, jestli je poplatek už započítaný v částce, s příkladem ze souboru. */
 function otazkaPoplatku(o, zvoleno, id) {
   const c = (n) => mnozstvi(n);
+  const jinaMena = Boolean(o.menaPoplatku);
   const [ano, ne] = [o.castka, o.typ === 'nakup' ? o.castka + o.poplatek : Math.max(0, o.castka - o.poplatek)];
   const slovo = o.typ === 'nakup' ? 'jsi celkem zaplatil(a)' : 'ti přišlo';
+  const castka = `${c(o.castka)}${jinaMena ? ` ${esc(o.mena)}` : ''}`;
+  const cisla = `částka ${castka}, poplatek ${c(o.poplatek)}${jinaMena ? ` ${esc(o.menaPoplatku)}` : ''}`;
+  // V jiné měně nejde druhou možnost vyčíslit bez kurzu. Poplatek navíc mohli strhnout i z jiného účtu, a pak částka sedí taky.
+  const [kdyAno, kdyNe] = !jinaMena ? [`${slovo} ${c(ano)}`, `${slovo} ${c(ne)}`]
+    : o.typ === 'nakup' ? [`je poplatek součástí těch ${castka}`, 'jsi ho zaplatil(a) k nim navíc']
+      : [`je ${castka} to, co zbylo po stržení poplatku`, 'ho strhli až z téhle částky nebo z jiného účtu'];
   const priklad = o.typ
-    ? `Podívej se na řádek ${o.radek} (${TYPY[o.typ].nazev.toLowerCase()}): částka ${c(o.castka)}, poplatek ${c(o.poplatek)}. Když ${slovo} ${c(ano)}, zvol Ano. Když ${slovo} ${c(ne)}, zvol Ne.`
-    : `Například řádek ${o.radek}: částka ${c(o.castka)}, poplatek ${c(o.poplatek)}.`;
+    ? `Podívej se na řádek ${o.radek} (${TYPY[o.typ].nazev.toLowerCase()}): ${cisla}. Když ${kdyAno}, zvol Ano. Když ${kdyNe}, zvol Ne.`
+    : `Například řádek ${o.radek}: ${cisla}.`;
   return `<label class="vy-map-minus" for="${id}">Je poplatek už započítaný ve sloupci „${esc(o.sloupec)}“?</label>`
     + vyber(id, 'data-map-volba="poplatekVCastce"', moznost('', 'Vyber', !zvoleno) + moznost('ano', 'Ano, částka je po poplatku', zvoleno === 'ano') + moznost('ne', 'Ne, poplatek se platil navíc', zvoleno === 'ne'), `${id}-hint`)
-    + `<span class="hint" id="${id}-hint">${priklad}${jinePoplatky(o.jineMeny)}</span>`;
+    + `<span class="hint" id="${id}-hint">${priklad}${jinePoplatky(o.jineMeny, jinaMena)}</span>`;
 }
 
 /** Co odpověď znamená pro poplatky v jiné měně, než je částka: ty se z ní neodečítají stejně. */
-function jinePoplatky({ vCastce, zvlast }) {
+function jinePoplatky({ vCastce, zvlast }, jenJinaMena) {
   const meny = (m) => m.map(esc).join(m.length > 2 ? ', ' : ' a ');
-  return (vCastce.length ? ` Odpověď platí i pro poplatek v ${meny(vCastce)}, ten od částky oddělíme kurzem ČNB.` : '')
+  return (vCastce.length ? (jenJinaMena ? ` Když zvolíš Ano, poplatek v ${meny(vCastce)} od částky oddělíme kurzem ČNB.` : ` Odpověď platí i pro poplatek v ${meny(vCastce)}, ten od částky oddělíme kurzem ČNB.`) : '')
     + (zvlast.length ? ` Poplatek v ${meny(zvlast)} bereme vždycky jako zaplacený zvlášť.` : '');
 }
 

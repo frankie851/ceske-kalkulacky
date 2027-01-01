@@ -6,7 +6,8 @@ import { novaTransakce, seradTransakce, poplatkyTransakce, jeFiat } from './tran
 import { ocenTransakce } from './oceneni.js';
 import { navrhniPrevody, rozdelPrevody } from './prevody.js';
 import { sestavLoty, METODY } from './loty.js';
-import { vytvorKurzy, tabulkaJednotnych } from './kurzy.js';
+import { vytvorKurzy, tabulkaJednotnych, JEDNOTEK_KURZU } from './kurzy.js';
+import { rokDne } from './dan.js';
 import { dnes } from './hodnoty.js';
 
 /** Prázdný stav. Všechno je jen v paměti stránky. */
@@ -47,12 +48,36 @@ export function zkontrolujRucniNakup(n, dnesek = dnes()) {
   return chyby;
 }
 
-/** Běžné měny kromě koruny, které transakce potřebují přepočítat (kvůli nim se načítají kurzy). */
-export function ciziMeny(transakce) {
+/** Měny stablecoinů { USDT: 'USD', … }, když je uživatel oceňuje 1 : 1. Bez téhle volby prázdné. */
+export const paritaStablecoinu = (nastaveni, vypisy) => (nastaveni?.stablecoinyParita ? Object.fromEntries(Object.entries(vypisy.stablecoiny.tokeny).map(([kod, t]) => [kod, t.mena])) : {});
+
+/**
+ * Běžné měny kromě koruny, které transakce potřebují přepočítat (kvůli nim se načítají kurzy a ukazuje volba kurzu).
+ * @param {Record<string,string>} [parita] – paritaStablecoinu: stablecoin oceněný 1 : 1 potřebuje kurz své měny
+ */
+export function ciziMeny(transakce, parita = {}) {
   const meny = new Set();
-  const pridej = (m) => { if (m && m !== 'CZK' && jeFiat(m)) meny.add(m); };
-  for (const t of transakce) { pridej(t.mena); for (const p of poplatkyTransakce(t)) pridej(p.menaPoplatku); pridej(t.menaHodnoty); }
+  const pridej = (m) => { const mena = m && !jeFiat(m) ? parita[m] : m; if (mena && mena !== 'CZK') meny.add(mena); };
+  for (const t of transakce) {
+    pridej(t.mena); pridej(t.menaHodnoty);
+    for (const p of poplatkyTransakce(t)) pridej(p.menaPoplatku);
+    if (t.typ === 'smena' && !jeFiat(t.aktivum)) pridej(t.aktivum);
+  }
   return meny;
+}
+
+/**
+ * Jednotné kurzy použité měn, které nejsou z pokynu finanční správy, ale dopočítal je nástroj (viz tabulkaJednotnych).
+ * @returns {Array<{ rok: number, meny: Array<{ mena: string, jednotek: number, kurz: number }> }>} roky vzestupně, jen ty,
+ *   které jsou v datech; kurz je za `jednotek` měny, jak ho uvádí ČNB (100 JPY)
+ */
+export function dopocteneJednotne(transakce, kurzy, parita = {}) {
+  const roky = new Map();
+  for (const t of transakce) {
+    const rok = rokDne(t.datum);
+    for (const mena of ciziMeny([t], parita)) if (kurzy?.puvodJednotneho?.[rok]?.[mena] === 'odvozeno') roky.set(rok, (roky.get(rok) ?? new Set()).add(mena));
+  }
+  return [...roky].sort(([a], [b]) => a - b).map(([rok, meny]) => ({ rok, meny: [...meny].sort().map((mena) => { const jednotek = JEDNOTEK_KURZU[mena] ?? 1; return { mena, jednotek, kurz: kurzy.jednotny(mena, rok) * jednotek }; }) }));
 }
 
 /** Je po dni `od` až do dne `do_` včetně aspoň jeden pracovní den (pondělí až pátek)? */
@@ -133,7 +158,7 @@ export function spocitej(stav, { kurzy, vypisy }) {
   return {
     nastaveni: n, soubory, transakce: serazene, ocenene, nerozpoznane, vynechane,
     navrhy, prevody, ...vysledekLotu, emt, problemy,
-    ciziMeny: ciziMeny(serazene), kurzyNactene: Boolean(pouziteKurzy.nactene), kurzyDo: pouziteKurzy.do ?? null,
+    ciziMeny: ciziMeny(serazene, paritaStablecoinu(n, vypisy)), kurzyNactene: Boolean(pouziteKurzy.nactene), kurzyDo: pouziteKurzy.do ?? null,
     prazdne: serazene.length === 0,
   };
 }

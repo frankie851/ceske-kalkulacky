@@ -4,8 +4,8 @@
 // dokud uživatel neklikne na „Uložit v tomto prohlížeči“ (src/js/uloziste.js).
 import { dekodujSoubor } from './csv.js';
 import { nactiSoubor, nactiZPruvodce, typySloupce, pripravMapovani, zmenSloupec, odpovezMenuPoplatku } from './formaty.js';
-import { vychoziStav, spocitej, pripravKurzy, zkontrolujRucniNakup, ciziMeny } from './jadro.js';
-import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml, TYP_ZE_ZNAMENKA } from './vystup-import.js';
+import { vychoziStav, spocitej, pripravKurzy, zkontrolujRucniNakup, ciziMeny, paritaStablecoinu, dopocteneJednotne } from './jadro.js';
+import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml, poznamkaJednotnych, TYP_ZE_ZNAMENKA } from './vystup-import.js';
 import { prectiKusy, dnes } from './hodnoty.js';
 import { prectiCislo } from '../cislo-vstup.js';
 import { datum } from '../format.js';
@@ -80,11 +80,11 @@ export function spustVypisy({ priZmene }) {
     ukazka = true;
   }
 
-  /** Kurzy ČNB jsou velký soubor, proto se načtou až ve chvíli, kdy je ve výpisech cizí měna. Je to soubor tohoto webu. */
+  /** Kurzy ČNB jsou velký soubor, proto se načtou až ve chvíli, kdy je ve výpisech cizí měna nebo stablecoin oceněný 1 : 1. Je to soubor tohoto webu. */
   async function zajistiKurzy() {
     if (kurzy || kurzySelhaly) return;
     const transakce = stav.soubory.flatMap((s) => (s.vysledek?.stav === 'hotovo' ? s.vysledek.transakce : []));
-    if (!ciziMeny(transakce).size) return;
+    if (!ciziMeny(transakce, paritaStablecoinu(stav.nastaveni, vypisy)).size) return;
     try {
       const modul = await import('./kurzy-data.js');
       kurzy = pripravKurzy(modul.default, dane, vypisy);
@@ -107,7 +107,7 @@ export function spustVypisy({ priZmene }) {
     zaskrtni(`#vy-kurz-${n.zpusobKurzu}`, true);
     zaskrtni('[data-vy-emt]', n.stablecoinyEmt);
     zaskrtni('[data-vy-parita]', n.stablecoinyParita);
-    nastavText($('[data-vy-kurzy-info]', koren), kurzy ? `Kurzy ČNB přiložené k webu sahají od ${datum(kurzy.od)} do ${datum(kurzy.do)}.` : '');
+    nastavText($('[data-vy-kurzy-info]', koren), kurzy ? `Kurzy ČNB přiložené k webu sahají od ${datum(kurzy.od)} do ${datum(kurzy.do)}.${poznamkaJednotnych(dopocteneJednotne(v.transakce, kurzy, paritaStablecoinu(n, vypisy)))}` : '');
   }
 
   function prepocitej() {
