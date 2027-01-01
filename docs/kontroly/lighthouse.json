@@ -1,11 +1,11 @@
 {
-  "datum": "2026-11-06T03:03:25.630Z",
+  "datum": "2026-12-25T04:36:08.929Z",
   "behu": 3,
   "vysledky": [
     {
-      "stranka": "/penize/zdanim-to/",
+      "stranka": "/penize/hlidac-casoveho-testu/",
       "median": {
-        "performance": 100,
+        "performance": 99,
         "accessibility": 100,
         "best-practices": 100,
         "seo": 100
@@ -13,55 +13,55 @@
       "behy": [
         {
           "skore": {
-            "performance": 100,
+            "performance": 99,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
           "metriky": {
-            "first-contentful-paint": "1.4 s",
-            "largest-contentful-paint": "1.4 s",
-            "total-blocking-time": "0 ms",
+            "first-contentful-paint": "1.7 s",
+            "largest-contentful-paint": "1.7 s",
+            "total-blocking-time": "40 ms",
             "cumulative-layout-shift": "0",
-            "speed-index": "1.4 s"
+            "speed-index": "1.7 s"
           }
         },
         {
           "skore": {
-            "performance": 100,
+            "performance": 99,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
           "metriky": {
-            "first-contentful-paint": "1.4 s",
-            "largest-contentful-paint": "1.4 s",
-            "total-blocking-time": "0 ms",
+            "first-contentful-paint": "1.7 s",
+            "largest-contentful-paint": "1.7 s",
+            "total-blocking-time": "70 ms",
             "cumulative-layout-shift": "0",
-            "speed-index": "1.4 s"
+            "speed-index": "1.7 s"
           }
         },
         {
           "skore": {
-            "performance": 100,
+            "performance": 99,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
           "metriky": {
-            "first-contentful-paint": "1.4 s",
-            "largest-contentful-paint": "1.4 s",
-            "total-blocking-time": "0 ms",
+            "first-contentful-paint": "1.7 s",
+            "largest-contentful-paint": "1.7 s",
+            "total-blocking-time": "70 ms",
             "cumulative-layout-shift": "0",
-            "speed-index": "1.4 s"
+            "speed-index": "1.7 s"
           }
         }
       ]
     },
     {
-      "stranka": "/penize/zdanim-to/dividendy/",
+      "stranka": "/penize/dac8-zrcadlo/",
       "median": {
-        "performance": 100,
+        "performance": 99,
         "accessibility": 100,
         "best-practices": 100,
         "seo": 100
@@ -69,47 +69,47 @@
       "behy": [
         {
           "skore": {
-            "performance": 100,
+            "performance": 99,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
           "metriky": {
-            "first-contentful-paint": "1.4 s",
-            "largest-contentful-paint": "1.4 s",
-            "total-blocking-time": "0 ms",
+            "first-contentful-paint": "1.7 s",
+            "largest-contentful-paint": "1.7 s",
+            "total-blocking-time": "30 ms",
             "cumulative-layout-shift": "0",
-            "speed-index": "1.4 s"
+            "speed-index": "1.7 s"
           }
         },
         {
           "skore": {
-            "performance": 100,
+            "performance": 99,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
           "metriky": {
-            "first-contentful-paint": "1.4 s",
-            "largest-contentful-paint": "1.4 s",
-            "total-blocking-time": "0 ms",
+            "first-contentful-paint": "1.7 s",
+            "largest-contentful-paint": "1.7 s",
+            "total-blocking-time": "30 ms",
             "cumulative-layout-shift": "0",
-            "speed-index": "1.4 s"
+            "speed-index": "1.7 s"
           }
         },
         {
           "skore": {
-            "performance": 100,
+            "performance": 99,
             "accessibility": 100,
             "best-practices": 100,
             "seo": 100
           },
           "metriky": {
-            "first-contentful-paint": "1.4 s",
-            "largest-contentful-paint": "1.4 s",
-            "total-blocking-time": "0 ms",
+            "first-contentful-paint": "1.7 s",
+            "largest-contentful-paint": "1.7 s",
+            "total-blocking-time": "20 ms",
             "cumulative-layout-shift": "0",
-            "speed-index": "1.4 s"
+            "speed-index": "1.7 s"
           }
         }
       ]

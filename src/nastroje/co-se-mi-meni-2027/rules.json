@@ -35,7 +35,7 @@
     ]
   },
   "rok": "2027",
-  "_navod": "Jedna položka v poli \"zmeny\" = jedna změna. dopad: 3 = hodně peněz nebo nová povinnost, 1 = drobnost. stavPredpisu: \"vyhlaseno\" (vyšlo ve Sbírce zákonů), \"schvaleno\" (schváleno, čeká na vyhlášení), \"v-procesu\" (v legislativním procesu). ucinnost: RRRR-MM-DD, nebo null, když datum není jisté. Štítek se počítá sám. termin: RRRR-MM-DD pro řazení, doKdy: text pro člověka. jenKdyz: ukáže se jen při dané odpovědi na doplňující otázku.",
+  "_navod": "Jedna položka v poli \"zmeny\" = jedna změna. dopad: 3 = hodně peněz nebo nová povinnost, 1 = drobnost. stavPredpisu: \"vyhlaseno\" (vyšlo ve Sbírce zákonů), \"schvaleno\" (schváleno, čeká na vyhlášení), \"v-procesu\" (v legislativním procesu). ucinnost: RRRR-MM-DD, nebo null, když datum není jisté. Štítek se počítá sám. termin: RRRR-MM-DD pro řazení, doKdy: text pro člověka. jenKdyz: ukáže se jen při dané odpovědi na doplňující otázku. stavZ: u zákona, který se ještě projednává, se stavPredpisu, ucinnost, poznamka, zdroj a nastroj berou ze záznamu s tímhle id v src/_data/zmeny2027.json. Stav se mění jen tam; tady se pak přepíšou texty, které mluví o návrhu (hlídá to test).",
   "skupiny": [
     {
       "id": "zamestnanec",
@@ -749,6 +749,7 @@
     },
     {
       "id": "dac8",
+      "stavZ": "dac8",
       "nazev": "Kryptoburzy mají hlásit údaje o klientech finanční správě",
       "dopad": 2,
       "skupiny": [
@@ -757,17 +758,9 @@
       "proMe": "Pokud návrh projde, finanční správa dostane od burz a směnáren přehled o tvých obchodech s kryptoměnami.",
       "pred": "Zákon o mezinárodní spolupráci při správě daní takové hlášení nezná.",
       "po": "Podle návrhu, který vychází z evropské směrnice DAC8, by poskytovatelé kryptoslužeb hlásili údaje o uživatelích a jejich obchodech.",
-      "ucinnost": null,
-      "stavPredpisu": "v-procesu",
       "coUdelat": "Schovávej si výpisy z burz. Zisk z prodeje kryptoměn daníš už teď, bez ohledu na tenhle návrh.",
       "doKdy": null,
-      "termin": null,
-      "poznamka": "Český zákon ke směrnici DAC8 k 25. 12. 2026 ve Sbírce zákonů není.",
-      "nastroj": "zdanim-to",
-      "zdroj": {
-        "nazev": "Zákon č. 164/2013 Sb., o mezinárodní spolupráci při správě daní (platné znění, změna v něm zatím není)",
-        "url": "https://e-sbirka.gov.cz/sb/2013/164"
-      }
+      "termin": null
     }
   ]
 }

@@ -42,7 +42,7 @@
   {% if p.zdroje and p.zdroje.length %}
   <ul class="sources">
     {%- for z in p.zdroje %}
-    <li>{{ ikona('ikona-odkaz') }}<span>{% if z.url %}<a href="{{ z.url }}">{{ z.nazev }}</a>{% else %}{{ z.nazev }}{% endif %}{% if z.poznamka %}<span class="src-meta">{{ z.poznamka }}</span>{% endif %}</span></li>
+    <li>{{ ikona('ikona-odkaz') }}<span>{% if z.url %}<a href="{{ z.url | url }}">{{ z.nazev }}</a>{% else %}{{ z.nazev }}{% endif %}{% if z.poznamka %}<span class="src-meta">{{ z.poznamka }}</span>{% endif %}</span></li>
     {%- endfor %}
   </ul>
   {% else %}

@@ -1,0 +1,46 @@
+{
+  "overeno": "2026-12-25",
+  "poznamka": "Nastavení společné pro DAC8 zrcadlo a Hlídač časového testu. Daňová pravidla (časový test, roční limit, sazby, kurzy) tu nejsou: oba nástroje je berou z pravidel kalkulačky Zdaním to? (src/nastroje/zdanim-to/rules.json).",
+  "prevody": {
+    "maxHodin": 72,
+    "maxHodinPredem": 14,
+    "maxPodilPoplatku": 0.02,
+    "poznamka": "Naše nastavení pro návrh dvojic výběr → vklad, ne údaj ze zákona: vklad nejvýš 72 hodin po výběru, nejvýš o 2 % menší (síťový poplatek). Rezerva 14 hodin předem je kvůli výpisům v různých časových pásmech."
+  },
+  "kurzy": {
+    "maxStariDni": 10,
+    "zdroj": { "nazev": "Česká národní banka – kurzy devizového trhu", "url": "https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/" },
+    "poznamka": "Kurzy jsou přiložené k webu jako datový soubor, nic se za běhu nestahuje z cizích služeb. Kurzy starší než 1. 1. 2013 přiložené nejsou."
+  },
+  "stablecoiny": {
+    "stav": "nejasne",
+    "text": "Stablecoin navázaný na jednu měnu je podle návrhu odborné komory elektronický peněžní token. Generální finanční ředitelství se k tomu nevyjádřilo a seznam takových tokenů úřad nevede.",
+    "emtText": "Zákon vyjímá elektronický peněžní token z ročního limitu pro malé příjmy: příjem z jeho prodeje se do limitu nepočítá a limitem se neosvobodí. Časový test pro něj platí stejně.",
+    "paritaText": "Ocenění 1 : 1 k měně, na kterou je stablecoin navázaný, je tvoje volba, ne úřední kurz. Skutečná cena se může o zlomky procenta lišit.",
+    "zdroj": { "pravniZaklad": "§ 4 odst. 1 písm. zj) ZDP; zápis Koordinačního výboru KDP 02/26 (návrh předkladatelů, bez stanoviska GFŘ)", "url": "https://financnisprava.gov.cz/assets/cs/prilohy/d-prispevky-kv-kdp/Zapis_KV_KDP_2_26.pdf" },
+    "tokeny": {
+      "USDT": { "mena": "USD", "emt": true },
+      "USDC": { "mena": "USD", "emt": true },
+      "BUSD": { "mena": "USD", "emt": true },
+      "TUSD": { "mena": "USD", "emt": true },
+      "USDP": { "mena": "USD", "emt": true },
+      "PYUSD": { "mena": "USD", "emt": true },
+      "FDUSD": { "mena": "USD", "emt": true },
+      "GUSD": { "mena": "USD", "emt": true },
+      "RLUSD": { "mena": "USD", "emt": true },
+      "EURC": { "mena": "EUR", "emt": true },
+      "EURT": { "mena": "EUR", "emt": true },
+      "EURS": { "mena": "EUR", "emt": true },
+      "DAI": { "mena": "USD", "emt": false },
+      "USDS": { "mena": "USD", "emt": false },
+      "USDE": { "mena": "USD", "emt": false }
+    },
+    "tokenyPoznamka": "Seznam jsme sestavili sami podle toho, na jakou měnu se token hlásí. Tokeny kryté jinými kryptoaktivy (DAI, USDS, USDe) jako elektronický peněžní token nebereme. Úřední seznam neexistuje."
+  },
+  "mimoRozsah": [
+    "štěpení a spojování akcií",
+    "deriváty, opce, futures a obchody na páku",
+    "staking, půjčování a odměny (ukážeme je, ale daň z nich nepočítáme)",
+    "dividendy (ty řeší kalkulačka Zdaním to?)"
+  ]
+}

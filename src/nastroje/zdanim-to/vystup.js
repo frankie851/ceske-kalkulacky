@@ -123,6 +123,11 @@ export function upozorneniProdejuHtml(v, rules) {
     }
     return '';
   }).filter(Boolean);
+  // Osvobození krypta neplatí pro každý token: výhrada patří přímo k výsledku, který s osvobozením počítá.
+  if (v.polozky.some((p) => p.druh === 'kryptoaktivum' && ['hodnotovy', 'casovy', 'castecne'].includes(p.stav))) {
+    const r = pr.krypto.rozsahOsvobozeni;
+    texty.push(`<li><span>${stitekStavu(r.stav)} ${esc(r.kratce)} <a href="${esc(r.zdroj.url)}">Zdroj</a></span></li>`);
+  }
   return texty.length ? `<ul class="zt-upozorneni">${texty.join('')}</ul>` : '';
 }
 
