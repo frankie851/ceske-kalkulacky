@@ -2494,3 +2494,41 @@ Datum,Typ,Aktivum,Množství,Celkem,Měna,Burzovní poplatek,Měna burzovního p
 4. Přiložené kurzy ČNB končí 23. 12. 2026. Po sloučení pustit automat na kurzy a ověřit, že končí 31. 12. 2026.
 
 O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
+
+## Stav oprav po kole 10 (2027-01-01)
+
+Kolo 10 skončilo verdiktem „Pustit“ a krok 02 se zveřejnil (návrh 48, kurzy do 31. 12. 2026 v návrhu 55). Na Davidův pokyn „Opravit R-97 & R-98“ je opravila session, která dělala i většinu předchozích oprav. **Tuhle opravu zatím nikdo nezávisle nezkontroloval.** Oddíly výše jsem neměnil. Skutečné výpisy nemám, všechna data jsou vymyšlená.
+
+### Nálezy
+
+| ID | Stav | Co se změnilo | Ověření |
+|---|---|---|---|
+| R-97 | Opraveno, čeká na kontrolu | Odpověď „je započítaný“ se použije jen na řádky, kde je částka ve sloupci opravdu vyplněná. K částce dopočítané z ceny se poplatek nepřičítá. | Vstup A: daň **0 Kč**, v limitu 99 500 Kč. |
+| R-98 | Opraveno, čeká na kontrolu | Průvodce se ptá i tehdy, když je v souboru poplatek jen v jiné běžné měně, než je částka. Příklad v otázce uvádí i měny. Totéž platí pro částku v pencích a poplatek v librách. Na poplatek v minci se dál neptá, ten v částce být nemůže. | Vstup B: po „Ano“ **7 425 Kč**, po „Ne“ 0 Kč. |
+| R-100 | Opraveno, čeká na kontrolu | V zadání nebyl, ale kvůli nové otázce by na něj narazilo víc lidí. Když je poplatek započítaný v částce a web k jeho měně nemá kurz, obchod se označí „chybí kurz“ a čeká na doplnění. Dřív se počítal s neočištěnou částkou a bez upozornění. | Poplatek v HKD: prodej je v seznamu „Chybí ocenění“. |
+| Jednotný kurz | Doplněno | Pod volbou kurzu stojí, pro které roky a měny je jednotný kurz jen dopočtený, kolik je a že úřední má přednost. Nález to nebyl, přišlo se na to při doplnění kurzů. | Rok 2026: 1 USD = 21,33 Kč. |
+| R-99, R-101 až R-104 a dřívější nízké nálezy | Neopraveno | V zadání nebyly. | |
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1310 z 1310, nových 8 (`revize-02-kolo13`). Dva starší testy jsem upravil: R-36 teď na novou otázku odpovídá, test chybějícího kurzu popisoval chování z R-100 |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 284 z 284, nové 2 |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, obsah bez JavaScriptu | 33 stránek bez chyby |
+| Náhodná zkouška poplatků, rozšířená o prázdné částky a o poplatky jen v jiné měně: 6 000 souborů | Žádná tichá chyba, před opravou 299 z 2 000. U 242 souborů nástroj řádky viditelně odmítl („U poplatku chybí měna“, stejně jako dřív) |
+| Běžná rozložení (Revolut, Trading 212, Coinbase, Degiro, Fio, Bitstamp), složená z veřejných popisů | Stejný výsledek, nic se nově neptá |
+
+Náhodná zkouška má stejného autora jako oprava, takže neukáže rozložení, která autora nenapadla.
+
+### Co zůstává otevřené
+
+- Náhled ukazuje částku ještě před oddělením poplatku v cizí měně, a proto se od karty limitu o tenhle poplatek liší (R-99). Že se poplatek oddělí kurzem ČNB, říká nápověda u otázky.
+- Až finanční správa vyhlásí jednotný kurz za rok 2026, je potřeba ho doplnit do pravidel. Do té doby nástroj počítá s dopočteným.
+
+### Na co se zaměřit při příští kontrole
+
+- Jestli nová otázka nepřibyla u běžných výpisů, kde je odpověď jasná, a jestli je nápověda srozumitelná.
+- Řádky, kde je částka vyplněná jen někde, v kombinaci s více poplatky, pencemi a směnami.
+- Obchody s chybějícím kurzem poplatku po ručním doplnění hodnoty.

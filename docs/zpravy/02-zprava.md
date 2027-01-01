@@ -38,6 +38,8 @@ Kolo 8 (31. 12. 2026) skončilo verdiktem **Nepouštět** kvůli jednomu starém
 
 Kolo 9 (1. 1. 2027) skončilo verdiktem **Pustit po opravách**: 0 kritických, 1 vysoký a 3 střední nálezy. Všechny čtyři jsou od 1. 1. 2027 opravené. Poplatky ve dvou měnách už neodmítnou prodej (R-89), u cen v pencích jde zodpovědět měna druhého poplatku (R-90), mince se nepřiřadí cizímu poplatku (R-91) a Hlídač má **výběr roku**, takže po Novém roce ukáže i daň z prodejů za rok 2026 (R-92). Viz „Stav oprav po kole 9“. Tuhle opravu zatím nikdo nezávisle nezkontroloval. Otevřené zůstávají jen nízké nálezy.
 
+Kolo 10 (1. 1. 2027) skončilo verdiktem **Pustit**: 0 kritických, 0 vysokých, 2 střední a 6 nových nízkých nálezů. Krok 02 se ten den zveřejnil. Oba střední nálezy jsou opravené v samostatném návrhu: poplatek se nepřičítá k částce dopočítané z ceny (R-97) a průvodce se ptá i na poplatek, který je jen v jiné měně než částka (R-98). S nimi je opravený i nízký R-100 a stránka nově říká, kdy je jednotný kurz jen dopočtený. Viz „Stav oprav po kole 10“. Tuhle opravu zatím nikdo nezávisle nezkontroloval.
+
 ## Závěrečná zpráva
 
 Stav k 25. 12. 2026. Práce je na větvi `claude/wonderful-faraday-a3ye68`, do hlavní větve se nic neslučovalo a nic se nenasazovalo.

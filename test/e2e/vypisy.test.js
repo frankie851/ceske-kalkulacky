@@ -1344,6 +1344,46 @@ test('R-92: v prosinci 2026 je v nabídce jen rok 2026 a bez JavaScriptu je rok 
   await bez.page.close();
 });
 
+test('R-98, R-97: poplatek jen v jiné měně: průvodce se zeptá, obě odpovědi vedou k výsledku a prázdná částka se nenavýší', async () => {
+  for (const rezim of ['light', 'dark']) {
+    const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+    await page.evaluate((r) => { document.documentElement.dataset.theme = r; }, rezim);
+    await nahraj(page, soubor(`eur-${rezim}.csv`, 'Date,Type,Asset,Amount,Total,Currency,Fee,Fee currency\n2026-01-13,Buy,BTC,1,50000,CZK,,\n2026-03-16,Sell,BTC,1,99500,CZK,40,EUR\n'));
+    await page.select('[data-map-pevne="druh"]', 'kryptoaktivum');
+    assert.equal(await zamcene(page), true);
+    assert.match(await text(page, '[data-map="0"]'), /částka 99 500 CZK, poplatek 40 EUR\. Když je 99 500 CZK to, co zbylo po stržení poplatku, zvol Ano\./);
+    assert.deepEqual([await a11y(page), await pretek(page)], [[], 0], rezim);
+    await zmen(page, '[data-map-volba="poplatekVCastce"]', rezim === 'light' ? 'ano' : 'ne');
+    assert.equal(await zamcene(page), false);
+    await pouzijMapovani(page);
+    const limit = await text(page, '[data-hc-limity]');
+    // Ano: 99 500 + 40 × 24,435 = 100 477,40 Kč, tedy nad limitem; Ne: 99 500 Kč, tedy pod ním
+    if (rezim === 'light') assert.match(limit, /Letos prodáno za 100 477 Kč.*Orientační daň z prodejů za rok 2026: 7 425 Kč/);
+    else assert.match(limit, /Letos prodáno za 99 500 Kč.*Orientační daň z prodejů za rok 2026: 0 Kč/);
+    assert.deepEqual(chyby, []);
+    await page.close();
+  }
+  const { page } = await otevri(HLIDAC);
+  await nahraj(page, soubor('prazdna.csv', 'Date,Type,Asset,Amount,Price,Currency,Total,Fee,Fee currency\n2026-01-13,Buy,BTC,1,50000,CZK,50100,100,CZK\n2026-03-16,Sell,BTC,1,99500,CZK,,40,EUR\n'));
+  await page.select('[data-map-pevne="druh"]', 'kryptoaktivum');
+  await zmen(page, '[data-map-volba="poplatekVCastce"]', 'ano');
+  await pouzijMapovani(page);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 99 500 Kč.*Orientační daň z prodejů za rok 2026: 0 Kč/);
+  await page.close();
+});
+
+test('dopočtený jednotný kurz: pod volbou kurzu je napsané, pro které roky a měny není úřední', async () => {
+  const sablona = (...r) => `datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;platforma\n${r.join('\n')}\n`;
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('koruny.csv', sablona('2024-05-02;nakup;cenny papir;MSFT;1;10000;CZK;X')));
+  assert.equal(await page.$eval('[data-vy-volba="zpusobKurzu"]', (e) => e.hidden), true);
+  await nahraj(page, soubor('dolary.csv', sablona('2024-05-03;nakup;cenny papir;AAPL;1;200;USD;X')));
+  assert.match(await text(page, '[data-vy-kurzy-info]'), /Jednotný kurz pro rok 2024 \(1 USD = 23,28 Kč\) jsme dopočítali podle zákona/);
+  assert.equal(await pretek(page), 0);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
 /* ---------- Mobil ---------- */
 
 test('375 px: stránky nepřetékají ani s nahranými daty, průvodcem mapováním a tabulkami', async () => {

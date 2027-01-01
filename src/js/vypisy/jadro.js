@@ -7,6 +7,7 @@ import { ocenTransakce } from './oceneni.js';
 import { navrhniPrevody, rozdelPrevody } from './prevody.js';
 import { sestavLoty, METODY } from './loty.js';
 import { vytvorKurzy, tabulkaJednotnych } from './kurzy.js';
+import { rokDne } from './dan.js';
 import { dnes } from './hodnoty.js';
 
 /** Prázdný stav. Všechno je jen v paměti stránky. */
@@ -53,6 +54,19 @@ export function ciziMeny(transakce) {
   const pridej = (m) => { if (m && m !== 'CZK' && jeFiat(m)) meny.add(m); };
   for (const t of transakce) { pridej(t.mena); for (const p of poplatkyTransakce(t)) pridej(p.menaPoplatku); pridej(t.menaHodnoty); }
   return meny;
+}
+
+/**
+ * Jednotné kurzy použité měn, které nejsou z pokynu finanční správy, ale dopočítal je nástroj (viz tabulkaJednotnych).
+ * @returns {Array<{ rok: number, meny: Array<{ mena: string, kurz: number }> }>} roky vzestupně, jen ty, které jsou v datech
+ */
+export function dopocteneJednotne(transakce, kurzy) {
+  const roky = new Map();
+  for (const t of transakce) {
+    const rok = rokDne(t.datum);
+    for (const mena of ciziMeny([t])) if (kurzy?.puvodJednotneho?.[rok]?.[mena] === 'odvozeno') roky.set(rok, (roky.get(rok) ?? new Set()).add(mena));
+  }
+  return [...roky].sort(([a], [b]) => a - b).map(([rok, meny]) => ({ rok, meny: [...meny].sort().map((mena) => ({ mena, kurz: kurzy.jednotny(mena, rok) })) }));
 }
 
 /** Je po dni `od` až do dne `do_` včetně aspoň jeden pracovní den (pondělí až pátek)? */

@@ -66,11 +66,16 @@ export function ocenTransakce(transakce, { kurzy, zpusobKurzu = 'denni', stablec
       v = naKc(t.protihodnota, t.mena, t.datum);
     }
     if (v.kc != null && t.poplatekVCastce) {
-      // U prodeje poplatek z částky strhli, u nákupu je v ní navíc. Poplatek bez kurzu se oddělit nedá a není ani ve výdajích.
-      const vCastce = poplatkyVJineMene(o).reduce((soucet, p) => soucet + (p.poplatekKc ?? 0), 0);
+      // U prodeje poplatek z částky strhli, u nákupu je v ní navíc. Bez kurzu se oddělit nedá, a tak neznáme ani hodnotu obchodu.
+      const poplatky = poplatkyVJineMene(o);
+      const bezKurzu = poplatky.find((p) => p.poplatekKc == null);
+      const vCastce = poplatky.reduce((soucet, p) => soucet + (p.poplatekKc ?? 0), 0);
       const kc = v.kc + (t.typ === 'nakup' ? -vCastce : vCastce);
-      if (kc > 0 && v.kc > 0) o.protihodnota = Math.round(t.protihodnota * (kc / v.kc) * 1e6) / 1e6; // DAC8 zrcadlo sčítá i částky v původní měně
-      v = kc > 0 ? { ...v, kc } : { duvod: 'chybi-oceneni' };
+      if (bezKurzu) v = { duvod: 'chybi-kurz', mena: bezKurzu.menaPoplatku };
+      else {
+        if (kc > 0 && v.kc > 0) o.protihodnota = Math.round(t.protihodnota * (kc / v.kc) * 1e6) / 1e6; // DAC8 zrcadlo sčítá i částky v původní měně
+        v = kc > 0 ? { ...v, kc } : { duvod: 'chybi-oceneni' };
+      }
     }
     if (v.kc != null) { o.hodnotaKc = v.kc; o.oceneni = v.oceneni; } else { o.bezOceneni = v.duvod; o.menaBezKurzu = v.mena ?? null; }
     return o;

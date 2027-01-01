@@ -83,11 +83,11 @@ test('R-89: hrubý příjem rozhoduje o limitu: 99 900 Kč po poplatcích je př
   assert.deepEqual([bunka.meny.CZK, Math.round(bunka.hodnotaKc * 100) / 100], [100162.84, 100162.84]);
 });
 
-test('R-89: poplatek bez kurzu se od částky neodečte naslepo a poplatek vyšší než nákup nedá zápornou cenu', () => {
+test('R-89, R-100: obchod, u kterého chybí kurz poplatku z částky, čeká na doplnění, a poplatek vyšší než nákup nedá zápornou cenu', () => {
   const t = (typ, protihodnota) => ({ id: '1', typ, druh: CP, datum: '2026-03-16', aktivum: 'A', mnozstvi: 1, protihodnota, mena: 'CZK', poplatek: 10, menaPoplatku: 'USD', poplatekVCastce: true });
   const bezKurzu = { prepocet: (n, m) => (m === 'CZK' ? { kc: n, kurz: 1 } : null) };
   const [a] = ocenTransakce([t('prodej', 1000)], { kurzy: bezKurzu });
-  assert.deepEqual([a.hodnotaKc, a.poplatekKc], [1000, null]);
+  assert.deepEqual([a.hodnotaKc, a.poplatekKc, a.bezOceneni, a.menaBezKurzu], [null, null, 'chybi-kurz', 'USD']);
   const [b] = ocenTransakce([t('nakup', 100)], { kurzy });
   assert.deepEqual([b.hodnotaKc, b.bezOceneni], [null, 'chybi-oceneni']);
   // bez příznaku se částka nemění

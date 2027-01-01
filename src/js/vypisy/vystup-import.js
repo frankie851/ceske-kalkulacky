@@ -276,6 +276,17 @@ export function rozdilyHtml(rozdily, rok) {
     : `${vety[r.volba]} (${esc(r.text)}) vyjde orientační daň z prodejů za rok ${rok} stejně: ${castka(r.dan, r.neurcite)}.`) + zCeho(r)]));
 }
 
+/**
+ * Věta pod volbou kurzu: které jednotné kurzy nejsou úřední. Prázdná, když jsou všechny z pokynu finanční správy.
+ * @param {Array<{ rok: number, meny: Array<{ mena: string, kurz: number }> }>} roky – dopocteneJednotne (jadro.js)
+ */
+export function poznamkaJednotnych(roky) {
+  if (!roky.length) return '';
+  const seznamRoku = roky.map((r) => `${r.rok} (${r.meny.map((m) => `1 ${m.mena} = ${cislo(m.kurz, 2)} Kč`).join(', ')})`);
+  const kdy = seznamRoku.length > 1 ? `roky ${seznamRoku.slice(0, -1).join(', ')} a ${seznamRoku.at(-1)}` : `rok ${seznamRoku[0]}`;
+  return ` Jednotný kurz pro ${kdy} jsme dopočítali podle zákona jako průměr kurzů ČNB k poslednímu dni každého měsíce. Úřední kurz z pokynu finanční správy tu nemáme. Ten má přednost, před podáním přiznání si ho ověř.`;
+}
+
 /* ================= Průvodce mapováním sloupců ================= */
 
 const zkrat = (text, delka) => (text.length > delka ? `${text.slice(0, delka - 1)}…` : text);
@@ -318,20 +329,27 @@ function vyberMeny(id, pole, zvolena) {
 /** Otázka, jestli je poplatek už započítaný v částce, s příkladem ze souboru. */
 function otazkaPoplatku(o, zvoleno, id) {
   const c = (n) => mnozstvi(n);
+  const jinaMena = Boolean(o.menaPoplatku);
   const [ano, ne] = [o.castka, o.typ === 'nakup' ? o.castka + o.poplatek : Math.max(0, o.castka - o.poplatek)];
   const slovo = o.typ === 'nakup' ? 'jsi celkem zaplatil(a)' : 'ti přišlo';
+  const castka = `${c(o.castka)}${jinaMena ? ` ${esc(o.mena)}` : ''}`;
+  const cisla = `částka ${castka}, poplatek ${c(o.poplatek)}${jinaMena ? ` ${esc(o.menaPoplatku)}` : ''}`;
+  // V jiné měně nejde druhou možnost vyčíslit bez kurzu. Poplatek navíc mohli strhnout i z jiného účtu, a pak částka sedí taky.
+  const [kdyAno, kdyNe] = !jinaMena ? [`${slovo} ${c(ano)}`, `${slovo} ${c(ne)}`]
+    : o.typ === 'nakup' ? [`je poplatek součástí těch ${castka}`, 'jsi ho zaplatil(a) k nim navíc']
+      : [`je ${castka} to, co zbylo po stržení poplatku`, 'ho strhli až z téhle částky nebo z jiného účtu'];
   const priklad = o.typ
-    ? `Podívej se na řádek ${o.radek} (${TYPY[o.typ].nazev.toLowerCase()}): částka ${c(o.castka)}, poplatek ${c(o.poplatek)}. Když ${slovo} ${c(ano)}, zvol Ano. Když ${slovo} ${c(ne)}, zvol Ne.`
-    : `Například řádek ${o.radek}: částka ${c(o.castka)}, poplatek ${c(o.poplatek)}.`;
+    ? `Podívej se na řádek ${o.radek} (${TYPY[o.typ].nazev.toLowerCase()}): ${cisla}. Když ${kdyAno}, zvol Ano. Když ${kdyNe}, zvol Ne.`
+    : `Například řádek ${o.radek}: ${cisla}.`;
   return `<label class="vy-map-minus" for="${id}">Je poplatek už započítaný ve sloupci „${esc(o.sloupec)}“?</label>`
     + vyber(id, 'data-map-volba="poplatekVCastce"', moznost('', 'Vyber', !zvoleno) + moznost('ano', 'Ano, částka je po poplatku', zvoleno === 'ano') + moznost('ne', 'Ne, poplatek se platil navíc', zvoleno === 'ne'), `${id}-hint`)
-    + `<span class="hint" id="${id}-hint">${priklad}${jinePoplatky(o.jineMeny)}</span>`;
+    + `<span class="hint" id="${id}-hint">${priklad}${jinePoplatky(o.jineMeny, jinaMena)}</span>`;
 }
 
 /** Co odpověď znamená pro poplatky v jiné měně, než je částka: ty se z ní neodečítají stejně. */
-function jinePoplatky({ vCastce, zvlast }) {
+function jinePoplatky({ vCastce, zvlast }, jenJinaMena) {
   const meny = (m) => m.map(esc).join(m.length > 2 ? ', ' : ' a ');
-  return (vCastce.length ? ` Odpověď platí i pro poplatek v ${meny(vCastce)}, ten od částky oddělíme kurzem ČNB.` : '')
+  return (vCastce.length ? (jenJinaMena ? ` Když zvolíš Ano, poplatek v ${meny(vCastce)} od částky oddělíme kurzem ČNB.` : ` Odpověď platí i pro poplatek v ${meny(vCastce)}, ten od částky oddělíme kurzem ČNB.`) : '')
     + (zvlast.length ? ` Poplatek v ${meny(zvlast)} bereme vždycky jako zaplacený zvlášť.` : '');
 }
 

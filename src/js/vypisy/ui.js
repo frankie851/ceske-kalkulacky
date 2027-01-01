@@ -4,8 +4,8 @@
 // dokud uživatel neklikne na „Uložit v tomto prohlížeči“ (src/js/uloziste.js).
 import { dekodujSoubor } from './csv.js';
 import { nactiSoubor, nactiZPruvodce, typySloupce, pripravMapovani, zmenSloupec, odpovezMenuPoplatku } from './formaty.js';
-import { vychoziStav, spocitej, pripravKurzy, zkontrolujRucniNakup, ciziMeny } from './jadro.js';
-import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml, TYP_ZE_ZNAMENKA } from './vystup-import.js';
+import { vychoziStav, spocitej, pripravKurzy, zkontrolujRucniNakup, ciziMeny, dopocteneJednotne } from './jadro.js';
+import { souboryHtml, kontrolaHtml, mapovaniHtml, rozdilyVoleb, rozdilyHtml, poznamkaJednotnych, TYP_ZE_ZNAMENKA } from './vystup-import.js';
 import { prectiKusy, dnes } from './hodnoty.js';
 import { prectiCislo } from '../cislo-vstup.js';
 import { datum } from '../format.js';
@@ -107,7 +107,7 @@ export function spustVypisy({ priZmene }) {
     zaskrtni(`#vy-kurz-${n.zpusobKurzu}`, true);
     zaskrtni('[data-vy-emt]', n.stablecoinyEmt);
     zaskrtni('[data-vy-parita]', n.stablecoinyParita);
-    nastavText($('[data-vy-kurzy-info]', koren), kurzy ? `Kurzy ČNB přiložené k webu sahají od ${datum(kurzy.od)} do ${datum(kurzy.do)}.` : '');
+    nastavText($('[data-vy-kurzy-info]', koren), kurzy ? `Kurzy ČNB přiložené k webu sahají od ${datum(kurzy.od)} do ${datum(kurzy.do)}.${poznamkaJednotnych(dopocteneJednotne(v.transakce, kurzy))}` : '');
   }
 
   function prepocitej() {
