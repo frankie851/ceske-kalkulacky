@@ -1,0 +1,65 @@
+/* Sdílet, nebo nesdílet? – styly jen pro tento nástroj. Barvy a mezery z tokenů v main.css. */
+@layer stranky {
+  .sdilet [hidden] { display: none !important; }
+  .sdilet .calc-main, .sdilet-vysledek { min-width: 0; }
+  .sdilet .calc-main { display: grid; gap: var(--sp-5); grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .sdilet-vysledek { display: grid; gap: var(--sp-5); grid-template-columns: minmax(0, 1fr); }
+  .sdilet-vysledek > *, .sdilet .calc-main > * { margin: 0; }
+  .sdilet .card h2 { font-size: var(--fs-xl); }
+  .sdilet .card h3 { margin-top: var(--sp-5); }
+  .sdilet .table-wrap + .table-wrap { margin-top: var(--sp-5); }
+  .sdilet .result .table-wrap { margin-top: var(--sp-4); }
+  .sdilet [data-stary] { margin: 0 0 var(--sp-4); }
+  /* Hlavní čísla: změna důchodu každého z manželů zvlášť. */
+  .sdilet-zmeny { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); margin: var(--sp-2) 0 0; }
+  .sdilet-zmeny dt { font-weight: 700; overflow-wrap: anywhere; }
+  .sdilet-zmeny dd { margin: var(--sp-1) 0 var(--sp-2); }
+  .sdilet .result .notice { margin-top: var(--sp-4); }
+  .sdilet-tabulka [data-zastarala], .sdilet-tabulka [data-dopocet] { margin-bottom: var(--sp-3); }
+  body:has(.sdilet) .lepiva-lista-cislo { font-size: 1.15rem; }
+  .sdilet-rezim { margin-bottom: var(--sp-3); }
+  .sdilet-rezim .note { margin-top: var(--sp-3); }
+  .sdilet-tisk { margin-top: var(--sp-4); }
+  .sdilet-postup { margin-top: var(--sp-4); }
+  .sdilet-postup > summary { cursor: pointer; font-weight: 700; min-height: 24px; }
+  .sdilet-body { margin: var(--sp-3) 0 0; padding-left: 1.2rem; display: grid; gap: var(--sp-2); }
+  .sdilet-otazky { display: grid; gap: var(--sp-4); margin: var(--sp-4) 0 0; }
+  .sdilet-otazky dt { font-weight: 700; }
+  .sdilet-otazky dd { margin: var(--sp-1) 0 0; }
+
+  /* Tabulka výdělků po letech: vejde se i na 360 px. */
+  .sdilet-tabulka { margin-top: var(--sp-3); }
+  .sdilet-tabulka .table-wrap { max-height: 28rem; overflow-y: auto; }
+  .sdilet-tabulka table { width: 100%; }
+  .sdilet-tabulka th, .sdilet-tabulka td { padding: var(--sp-1) var(--sp-1); vertical-align: middle; }
+  .sdilet-tabulka thead th { font-size: var(--fs-sm); position: sticky; top: 0; background: var(--c-surface); z-index: 1; }
+  .sdilet-tabulka input {
+    width: 100%; min-width: 0; min-height: 40px; padding: var(--sp-1) var(--sp-2); text-align: right;
+    font: inherit; color: var(--c-text); background: var(--c-surface);
+    border: 2px solid var(--c-border-strong); border-radius: var(--r-sm);
+  }
+  .sdilet-tabulka input:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 1px; }
+  .sdilet-tabulka .sdilet-vz { min-width: 6.5rem; }
+  .sdilet-tabulka .sdilet-dny { width: 4.5rem; }
+  .sdilet-dolu {
+    min-width: 32px; min-height: 40px; padding: 0 var(--sp-1); font: inherit; font-weight: 700; cursor: pointer;
+    color: var(--c-text); background: var(--c-surface); border: 2px solid var(--c-border); border-radius: var(--r-sm);
+  }
+  .sdilet-dolu:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 1px; }
+  .sdilet-tabulka-akce { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+
+  @media print {
+    .sdilet-postup > summary { display: none; }
+    .sdilet-tabulka .table-wrap { max-height: none; overflow: visible; }
+    /* Společné pravidlo tisku zakazuje dělit rámečky mezi strany. Karty tohoto nástroje bývají delší než strana
+       a prohlížeč je pak tiskl přes následující text (revize kolo 3, R-26). Velké bloky se proto dělit smějí,
+       pohromadě zůstávají jen malé: upozornění, řádek tabulky, jedno pravidlo a nadpis s tím, co po něm následuje. */
+    .sdilet .card, .sdilet .result, .sdilet .step, .sdilet .table-wrap, .sdilet details { break-inside: auto !important; }
+    /* Sloupec výsledku je na obrazovce mřížka. Při dělení mřížky mezi strany prohlížeč skládal bloky přes sebe, proto je v tisku obyčejný blok. */
+    .sdilet .calc-main, .sdilet-vysledek { display: block; }
+    .sdilet .calc-main > * + *, .sdilet-vysledek > * + * { margin-top: var(--sp-5); }
+    .sdilet .table-wrap { overflow: visible !important; }
+    .sdilet .notice, .sdilet .note, .sdilet tr, .sdilet-otazky > div, .sdilet-zmeny > div { break-inside: avoid !important; }
+    .sdilet h2, .sdilet h3, .sdilet caption { break-after: avoid; }
+  }
+}
