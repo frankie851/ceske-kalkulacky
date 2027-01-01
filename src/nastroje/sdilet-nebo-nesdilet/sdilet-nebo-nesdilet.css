@@ -51,5 +51,15 @@
   @media print {
     .sdilet-postup > summary { display: none; }
     .sdilet-tabulka .table-wrap { max-height: none; overflow: visible; }
+    /* Společné pravidlo tisku zakazuje dělit rámečky mezi strany. Karty tohoto nástroje bývají delší než strana
+       a prohlížeč je pak tiskl přes následující text (revize kolo 3, R-26). Velké bloky se proto dělit smějí,
+       pohromadě zůstávají jen malé: upozornění, řádek tabulky, jedno pravidlo a nadpis s tím, co po něm následuje. */
+    .sdilet .card, .sdilet .result, .sdilet .step, .sdilet .table-wrap, .sdilet details { break-inside: auto !important; }
+    /* Sloupec výsledku je na obrazovce mřížka. Při dělení mřížky mezi strany prohlížeč skládal bloky přes sebe, proto je v tisku obyčejný blok. */
+    .sdilet .calc-main, .sdilet-vysledek { display: block; }
+    .sdilet .calc-main > * + *, .sdilet-vysledek > * + * { margin-top: var(--sp-5); }
+    .sdilet .table-wrap { overflow: visible !important; }
+    .sdilet .notice, .sdilet .note, .sdilet tr, .sdilet-otazky > div, .sdilet-zmeny > div { break-inside: avoid !important; }
+    .sdilet h2, .sdilet h3, .sdilet caption { break-after: avoid; }
   }
 }

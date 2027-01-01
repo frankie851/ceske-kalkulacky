@@ -453,3 +453,15 @@ test('kolo 3, R-21 a R-22: rok bez výdělku na konci a celý vyloučený rok s 
   assert.deepEqual(chyby, []);
   await page.close();
 });
+
+test('kolo 3, R-26: při tisku se velké bloky smějí dělit mezi strany a sloupec výsledku není mřížka', async () => {
+  // Mřížka s rámečky, které se nesměly dělit, se při ukládání do PDF tiskla přes sebe (text přes text na 10. straně).
+  const { page } = await otevri(CESTA, { sirka: 1200, vyska: 900 });
+  await page.emulateMediaType('print');
+  const styl = (selektor, vlastnost) => page.$eval(selektor, (el, v) => getComputedStyle(el)[v], vlastnost);
+  assert.equal(await styl('.sdilet .calc-main', 'display'), 'block');
+  assert.equal(await styl('#sdilet-vysledek', 'display'), 'block');
+  for (const selektor of ['#sdilet-proc', '#sdilet-cokdyz', '#vysledek', '#sdilet-pravidla', '#krok-a']) assert.equal(await styl(selektor, 'breakInside'), 'auto', selektor);
+  for (const selektor of ['#sdilet-vysledek .notice', '#sdilet-cokdyz tbody tr', '.sdilet-otazky > div']) assert.equal(await styl(selektor, 'breakInside'), 'avoid', selektor);
+  await page.close();
+});
