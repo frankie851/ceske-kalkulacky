@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { zkontroluj, modelSdileni, vysledekHtml, shrnuti, vysvetleni, popisSdileni, napovedaOdchodu, zmenyLista, popisDopoctu } from '../vystup.js';
+import { zkontroluj, modelSdileni, vysledekHtml, shrnuti, vysvetleni, popisSdileni, napovedaOdchodu, zmenyLista, popisDopoctu, zdrojVeta } from '../vystup.js';
 
 const pravidla = JSON.parse(fs.readFileSync(new URL('../rules.json', import.meta.url), 'utf8'));
 const zadani = (zmeny = {}) => ({
@@ -132,7 +132,7 @@ test('R-01: upozornění na péči o děti a výchovné je přímo u čísel, pr
     assert.match(uCisel, /výchovné 500 Kč za každé dítě/);
     assert.match(uCisel, /výchovné dá až od 3\. dítěte/);
     assert.match(uCisel, /má proto důchod bez sdílení nejspíš vyšší, než tu vidíš, a rozdíl mezi sdílením a nesdílením může být výrazně menší/);
-    assert.match(uCisel, /§ 19a odst\. 1 až 5 a § 34a/);
+    assert.match(uCisel, /§ 19a odst\. 1 až 6 a § 34a/);
     assert.ok(html.indexOf('Pečoval někdo z vás') < html.indexOf('</section>'), 'upozornění je uvnitř oddílu výsledku');
   }
   const vsechnyTexty = [...pravidla.sdileni.pravidla.map((p) => p.text), ...pravidla.meta.neovereno].join(' ');
@@ -252,8 +252,53 @@ test('R-13: hlášky říkají povolený rozsah', () => {
 test('kolo 2, R-08: věta nad tabulkou říká, které roky se dopočítávají, podle kterého roku a kolik to dělá měsíčně', () => {
   // 2022: 480 000 Kč = 480 000 / 40 638 × 51 663 / 12 = 50 852 Kč měsíčně v dnešních cenách. Rodičovská 2023–2025 vzorem není.
   const zadane = [{ rok: 2022, vz: 480000, vyloucene: null }, { rok: 2023, vz: 0, vyloucene: 365 }, { rok: 2024, vz: 0, vyloucene: 366 }, { rok: 2025, vz: 0, vyloucene: 365 }];
-  assert.equal(popisDopoctu(zadane, 2030, pravidla).replace(/\u00a0/g, ' '), 'Roky 2026 až 2029 dopočítáváme podle roku 2022: asi 50 852 Kč měsíčně v dnešních cenách. Dny, které v nich máš jako vyloučené, necháváme bez výdělku. Když to nesedí, vyplň ty roky ručně.');
+  assert.equal(popisDopoctu(zadane, 2030, pravidla).replace(/\u00a0/g, ' '), 'Roky 2026 až 2029 dopočítáváme podle roku 2022: asi 50 852 Kč měsíčně v dnešních cenách. Dny, které máš v dopočítaných letech jako vyloučené, necháváme bez výdělku. Když to nesedí, vyplň ty roky ručně.');
   assert.match(popisDopoctu(zadane, 2027, pravidla), /^Rok 2026 dopočítáváme podle roku 2022/);
   assert.equal(popisDopoctu(zadane, 2026, pravidla), ''); // všechny roky jsou zadané
   assert.equal(popisDopoctu([{ rok: 2025, vz: 0, vyloucene: null }], 2030, pravidla), ''); // žádný výdělek: hlásí to kontrola zadání
+});
+
+test('kolo 2, R-16: upozornění i pravidlo říkají, že se pravidla pro péči a výchovné mají změnit a návrh zatím neplatí', () => {
+  const uCisel = cast(htmlVysledku(zadani()), 'id="vysledek"', 'id="sdilet-proc"');
+  assert.match(uCisel, /Tahle pravidla se mají změnit\. Chystaná novela má u nově přiznaných důchodů výchovné i tohle srovnání zrušit\. Zatím neplatí\./);
+  assert.match(uCisel, /O novele: ČSSZ, Důchodová reforma.*MPSV, tisková zpráva z 16\. 12\. 2026\./);
+  const pece = pravidla.sdileni.pravidla.find((p) => p.id === 'pece');
+  assert.match(pece.text, /Pravidla se mají změnit: chystaná novela má u nově přiznaných důchodů výchovné i automatické srovnání zrušit a péči o dítě počítat do 4 let věku\. Senát ji v prosinci 2026 vrátil Sněmovně, zatím neplatí\./);
+  assert.match(pece.zdroj, /MPSV/);
+  const n = pravidla.pece.novela;
+  assert.equal(n.stav, 'navrh'); // po vyhlášení novely přepsat texty a stav
+  assert.ok(n.zdroj && n.poznamka && n.url.startsWith('https://mpsv.gov.cz/'));
+  assert.ok(pravidla.meta.zdroje.some((z) => z.url === n.url));
+  assert.ok(pravidla.meta.neovereno.some((t) => /novela, která zatím neplatí/.test(t)));
+});
+
+test('kolo 2, R-17: průměrná mzda za péči jen u prvních dvou dětí a u nižší závislosti polovina', () => {
+  // § 19a odst. 1 věta druhá: „nejvýše u prvních 2 těchto dětí“; odst. 6: koeficient 0,5 u stupně I (dítě do 10 let) a stupně II
+  assert.deepEqual([pravidla.pece.oceneniNejvysDeti, pravidla.pece.oceneniNizsiZavislostProcent], [2, 50]);
+  const uCisel = cast(htmlVysledku(zadani()), 'id="vysledek"', 'id="sdilet-proc"');
+  assert.match(uCisel, /Průměrnou mzdu připočte nejvýš u prvních 2 dětí, u péče o osobu s lehkou nebo středně těžkou závislostí jen 50 % z ní\./);
+  const pece = pravidla.sdileni.pravidla.find((p) => p.id === 'pece');
+  assert.match(pece.text, /Průměrnou mzdu připočte nejvýš u prvních dvou dětí, u péče o osobu s lehkou nebo středně těžkou závislostí jen polovinu\./);
+  assert.match(pece.zdroj, /§ 19a odst\. 1 až 6/);
+});
+
+test('kolo 2, R-18: „stejným procentem“ jen tehdy, když procento opravdu stejné je', () => {
+  const proc = (z) => vysvetleni(modelSdileni(z, pravidla), pravidla).join(' ');
+  // Příklad z revize: oba pod první hranicí, odchod 2027 (zápočet 98 %) a 2035 (90 %). Věta o stejném procentu odporovala dalšímu odstavci.
+  const ruzneRoky = proc({ ...zadani({ a: { rokNarozeni: 1963, rokOd: 1983, mzda: 20000, rokPriznani: 2027 }, b: { rokNarozeni: 1970, rokOd: 1991, mzda: 14000, rokPriznani: 2035 } }), rokSnatku: 1996 });
+  assert.match(ruzneRoky, /Oba jste před rozdělením i po něm ve stejném pásmu\./);
+  assert.doesNotMatch(ruzneRoky, /stejným procentem/);
+  assert.match(ruzneRoky, /Pro rok 2027 platí zápočet 98 %.*pro rok 2035 zápočet 90 %/);
+  // Stejný rok odchodu, oba pod první hranicí: procento stejné je.
+  const stejnyRok = proc({ ...zadani({ a: { rokNarozeni: 1968, rokOd: 1988, mzda: 20000, rokPriznani: 2035 }, b: { rokNarozeni: 1970, rokOd: 1991, mzda: 14000, rokPriznani: 2035 } }), rokSnatku: 1996 });
+  assert.match(stejnyRok, /ve stejném pásmu\. Přesunuté výdělky se proto u obou započítávají stejným procentem\./);
+  // Oba mezi hranicemi: další koruna se u obou započítá 26 %, ať odcházejí kdykoli.
+  const meziHranicemi = proc({ ...zadani({ a: { rokNarozeni: 1963, rokOd: 1983, mzda: 120000, rokPriznani: 2027 }, b: { rokNarozeni: 1970, rokOd: 1991, mzda: 60000, rokPriznani: 2035 } }), rokSnatku: 1996 });
+  assert.match(meziHranicemi, /ve stejném pásmu\. Přesunuté výdělky se proto u obou započítávají stejným procentem\./);
+});
+
+test('kolo 2, R-19: řádek Zdroj nemá za zkratkou dvě tečky', () => {
+  assert.equal(zdrojVeta('§ 24 odst. 2 zákona č. 155/1995 Sb.'), 'Zdroj: § 24 odst. 2 zákona č. 155/1995 Sb.');
+  assert.equal(zdrojVeta('ČSSZ, Důchodová reforma'), 'Zdroj: ČSSZ, Důchodová reforma.');
+  for (const z of [zadani(), zadani({ a: { mzda: 250000 }, b: { mzda: 18000 } })]) assert.doesNotMatch(text(htmlVysledku(z)), /\.\.(?!\.)/);
 });

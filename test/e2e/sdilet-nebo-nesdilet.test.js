@@ -335,3 +335,18 @@ test('kolo 2, R-15: po ruční úpravě se doba pojištění nepřepíše, ale s
   assert.equal(await page.$('[data-zastarala]'), null);
   await page.close();
 });
+
+test('kolo 2, R-14, R-16 a R-19: pravidla jsou sbalená, upozornění zmiňuje chystanou novelu, zdroje nemají dvě tečky', async () => {
+  const { page, chyby } = await otevri(CESTA, { sirka: 360 });
+  assert.equal(await page.$eval('#sdilet-pravidla-vse', (el) => el.open), false);
+  assert.equal(await text(page, '#sdilet-pravidla-vse > summary'), 'Ukázat všech 15 pravidel sdílení');
+  assert.equal(await page.$eval('#sdilet-pravidla-vse dl', (el) => el.checkVisibility()), false);
+  await page.focus('#sdilet-pravidla-vse > summary');
+  await page.keyboard.press('Enter'); // rozbalí se i klávesnicí
+  assert.equal(await page.$eval('#sdilet-pravidla-vse dl', (el) => el.checkVisibility()), true);
+  assert.match(await text(page, '#sdilet-pravidla-vse'), /Partneři a registrovaní partneři/);
+  assert.match(await text(page, '#vysledek'), /Tahle pravidla se mají změnit\. Chystaná novela má u nově přiznaných důchodů výchovné i tohle srovnání zrušit\. Zatím neplatí\./);
+  assert.doesNotMatch(await text(page, 'main'), /Sb\.\./);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});

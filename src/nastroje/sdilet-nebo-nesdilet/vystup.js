@@ -14,6 +14,8 @@ const let_ = (n) => `${cislo(n)} ${n === 1 ? 'rok' : n >= 2 && n <= 4 ? 'roky' :
 const procent = (n) => `${String(n).replace('.', ',')} %`;
 const zmena = (n) => (n > 0 ? `+${kc(n)}` : n < 0 ? `−${kc(-n)}` : kc(0));
 const cele = (n) => Number.isInteger(n);
+/** Řádek „Zdroj: …“: tečku přidá jen tehdy, když jí zdroj nekončí (jinak vzniká „Sb..“). */
+export const zdrojVeta = (zdroj) => `Zdroj: ${zdroj}${/[.!?]$/.test(zdroj) ? '' : '.'}`;
 
 export const ikona = (id, sprite) => `<svg class="ikona" aria-hidden="true" focusable="false"><use href="${esc(sprite)}#${esc(id)}"/></svg>`;
 
@@ -46,7 +48,7 @@ export function popisDopoctu(zadane, rokPriznani, pravidla) {
   const vzor = vzorDopoctu(zadane, pravidla);
   if (!roky.length || !vzor) return '';
   const ktere = roky.length === 1 ? `Rok ${roky[0]} dopočítáváme` : `Roky ${roky[0]} až ${roky[roky.length - 1]} dopočítáváme`;
-  return `${ktere} podle roku ${vzor.rok}: asi ${kc(vzor.mesicne)} měsíčně v dnešních cenách. Dny, které v nich máš jako vyloučené, necháváme bez výdělku. Když to nesedí, vyplň ty roky ručně.`;
+  return `${ktere} podle roku ${vzor.rok}: asi ${kc(vzor.mesicne)} měsíčně v dnešních cenách. Dny, které máš v dopočítaných letech jako vyloučené, necháváme bez výdělku. Když to nesedí, vyplň ty roky ručně.`;
 }
 
 /**
@@ -150,9 +152,12 @@ export function vysvetleni(model, pravidla) {
   if (v.rozdil.a !== 0 || v.rozdil.b !== 0) {
     const pasma = new Set(['a', 'b'].flatMap((k) => [v.bez[k].pasmo, v.se[k].pasmo]));
     const stejnePasmo = pasma.size === 1 && !pasma.has('nad');
-    odstavce.push(stejnePasmo
-      ? 'Oba jste před rozdělením i po něm ve stejném pásmu. Přesunuté výdělky se proto u obou započítávají stejným procentem.'
-      : 'Každý jste v jiném pásmu. Přesunuté výdělky se proto u jednoho započítávají jiným procentem než u druhého.');
+    // Pod první hranicí platí procento zápočtu podle roku odchodu: při odchodu v různých letech stejné není.
+    // Mezi hranicemi se další koruna započítá u obou stejným procentem (druhé pásmo se podle roku nemění).
+    const stejneProcento = pasma.has('druhe') || v.bez.a.parametry.zapocet1 === v.bez.b.parametry.zapocet1;
+    odstavce.push(!stejnePasmo ? 'Každý jste v jiném pásmu. Přesunuté výdělky se proto u jednoho započítávají jiným procentem než u druhého.'
+      : stejneProcento ? 'Oba jste před rozdělením i po něm ve stejném pásmu. Přesunuté výdělky se proto u obou započítávají stejným procentem.'
+        : 'Oba jste před rozdělením i po něm ve stejném pásmu.');
     for (const kdo of ['a', 'b']) {
       if (v.bez[kdo].minimum || v.se[kdo].minimum) odstavce.push(`${velke(jmena[kdo])}: uplatní se nejnižší procentní výměra. Změna výdělků se proto v důchodu neprojeví celá, nebo vůbec.`);
     }
@@ -259,7 +264,7 @@ function coKdyz(model, pravidla, sprite) {
   ${tabulka({ caption: 'Důchod každého zvlášť po rozvodu', popisek: 'důchody po rozvodu', sloupce: ['Kdo', 'Bez sdílení', 'Se sdílením', 'Rozdíl'], radky: ['a', 'b'].map((k) => [velke(jmena[k]), kc(v.bez[k].celkem), kc(v.se[k].celkem), zmena(v.rozdil[k])]) })}
   <p class="small muted">Rozvod před odchodem do důchodu sdílení ukončí: poslední sdílený rok je rok před rozvodem. Vyzkoušíš to v poli Konec manželství.</p>
   <h3>${esc(uprava.otazka)}</h3>
-  <p>${esc(uprava.text)} <span class="small muted">Zdroj: ${esc(uprava.zdroj)}.</span></p>
+  <p>${esc(uprava.text)} <span class="small muted">${esc(zdrojVeta(uprava.zdroj))}</span></p>
   <h3>Úmrtí jednoho z manželů</h3>
   <p>Platí pro dobu, kdy už oba starobní důchod pobíráte. Pozůstalý dostává vyšší z obou důchodů celý (svůj, nebo vdovský či vdovecký) a z nižšího polovinu procentní výměry. Vdovský a vdovecký důchod se počítá z důchodu zemřelého, takže ho sdílení mění také.</p>
   ${tabulka({ caption: 'Měsíční příjem pozůstalého z důchodů', popisek: 'příjem pozůstalého', sloupce: ['Situace', 'Bez sdílení', 'Se sdílením', 'Rozdíl'], radky })}
@@ -271,13 +276,15 @@ function coKdyz(model, pravidla, sprite) {
 /**
  * Upozornění přímo u čísel: u péče o děti úřad srovnává dvě varianty výpočtu (§ 19a) a podle nich je i výchovné (§ 34a).
  * Nástroj je nepočítá, takže přínos sdílení může u toho, kdo pečoval, nadhodnotit.
+ * Pravidla má změnit novela, která k 1. 1. 2027 neplatí (rules.json, pece.novela): po jejím vyhlášení text přepsat.
  */
 function upozorneniPece(pravidla, sprite) {
   const p = pravidla.pece;
   return notice('varovani', `Pečoval někdo z vás o dítě do ${p.vekDitete} let? Pak počítej s jinými čísly`, [
-    `Úřad u péče o malé dítě nebo o závislou osobu spočítá důchod dvěma způsoby a použije vyšší. Buď dobu péče z průměru výdělků vynechá a přidá výchovné ${kc(p.vychovneZaDite)} za každé dítě. Nebo za dobu péče připočte průměrnou mzdu a výchovné dá až od ${p.vychovneVzdyOdDitete}. dítěte.`,
+    `Úřad u péče o malé dítě nebo o závislou osobu spočítá důchod dvěma způsoby a použije vyšší. Buď dobu péče z průměru výdělků vynechá a přidá výchovné ${kc(p.vychovneZaDite)} za každé dítě. Nebo za dobu péče připočte průměrnou mzdu a výchovné dá až od ${p.vychovneVzdyOdDitete}. dítěte. Průměrnou mzdu připočte nejvýš u prvních ${p.oceneniNejvysDeti} dětí, u péče o osobu s lehkou nebo středně těžkou závislostí jen ${procent(p.oceneniNizsiZavislostProcent)} z ní.`,
     'Nástroj tohle srovnání ani výchovné nepočítá. Kdo pečoval, má proto důchod bez sdílení nejspíš vyšší, než tu vidíš, a rozdíl mezi sdílením a nesdílením může být výrazně menší. Sdílení může rozhodnout i o tom, která varianta vyjde lépe, a tedy jestli výchovné bude.',
-    `Zdroj: ${p.zdroj}.`,
+    p.novela.kratce,
+    `${zdrojVeta(p.zdroj)} O novele: ${p.novela.zdroj}.`,
   ], sprite);
 }
 
@@ -325,7 +332,7 @@ ${upozorneni(model, pravidla, sprite)}
 ${coKdyz(model, pravidla, sprite)}
 ${notice('varovani', 'Rozdělené roky už nejdou vzít zpět', [
     'Sdílení jde zrušit jen do budoucna a nejpozději v den, kdy první z vás požádá o starobní důchod. Roky rozdělené do té doby zůstanou rozdělené natrvalo, i po rozvodu.',
-    `Zdroj: ${vratne.zdroj}.`,
+    zdrojVeta(vratne.zdroj),
   ], sprite)}`;
 }
 

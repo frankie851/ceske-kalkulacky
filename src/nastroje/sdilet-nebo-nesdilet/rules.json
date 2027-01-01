@@ -28,6 +28,11 @@
         "poznamka": "Úřední výklad: jak se sdílí, které roky, jak prohlášení podat a zrušit."
       },
       {
+        "nazev": "MPSV – Senát vrátil důchodovou novelu do Sněmovny (tisková zpráva z 16. 12. 2026)",
+        "url": "https://mpsv.gov.cz/senat-vratil-duchodovou-novelu-do-snemovny-posouva-se-take-reforma-platu-ve-verejnem-sektoru-a-dalsi-zmeny-na-trhu-prace",
+        "poznamka": "Stav chystané novely, která má změnit hodnocení péče o děti a závislé osoby a výchovné. K 1. 1. 2027 není schválená."
+      },
+      {
         "nazev": "ČSSZ – Důchodová kalkulačka (soubor pro Excel, verze z 10. 11. 2026)",
         "url": "https://www.cssz.gov.cz/web/cz/duchodova-kalkulacka",
         "poznamka": "Řada všeobecných vyměřovacích základů 1986–2025, maximální vyměřovací základy a postup výpočtu, se kterým srovnáváme."
@@ -47,7 +52,7 @@
     "neovereno": [
       "Budoucí růst mezd, cen a důchodů. Všechno je v dnešních cenách a s parametry vyhlášenými pro rok 2027.",
       "Předčasný důchod a práci po dosažení důchodového věku. Důchod počítáme jako řádný, přiznaný v zadaném roce.",
-      "Péči o dítě do 3 let nebo o závislou osobu a výchovné (§ 19a a § 34a zákona). Úřad u péče srovnává dvě varianty výpočtu a sdílení může rozhodnout, která vyjde lépe. Mění to tedy i rozdíl mezi sdílením a nesdílením, viz upozornění u výsledku.",
+      "Péči o dítě do 3 let nebo o závislou osobu a výchovné (§ 19a a § 34a zákona). Úřad u péče srovnává dvě varianty výpočtu a sdílení může rozhodnout, která vyjde lépe. Mění to tedy i rozdíl mezi sdílením a nesdílením, viz upozornění u výsledku. Pravidla má změnit chystaná novela, která zatím neplatí.",
       "Náhradní doby pojištění započítávané jen z 80 %, dny a měsíce pojištění nad celé roky. Dobu pojištění bereme v celých letech tak, jak je zadaná.",
       "Roky, kdy výdělek netrval celý rok z jiného důvodu než kvůli vyloučeným dobám (třeba nástup do práce v červenci). Počítáme, že výdělek patří ke všem dnům roku kromě vyloučených.",
       "Invalidní důchod. V letech, kdy ho jeden z manželů pobírá, se nesdílí.",
@@ -112,9 +117,18 @@
     "vekDitete": 3,
     "vychovneZaDite": 500,
     "vychovneVzdyOdDitete": 3,
+    "oceneniNejvysDeti": 2,
+    "oceneniNizsiZavislostProcent": 50,
     "stav": "plati",
-    "zdroj": "§ 19a odst. 1 až 5 a § 34a odst. 1 a 2 zákona č. 155/1995 Sb.",
-    "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+    "zdroj": "§ 19a odst. 1 až 6 a § 34a odst. 1 a 2 zákona č. 155/1995 Sb.",
+    "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01",
+    "novela": {
+      "stav": "navrh",
+      "kratce": "Tahle pravidla se mají změnit. Chystaná novela má u nově přiznaných důchodů výchovné i tohle srovnání zrušit. Zatím neplatí.",
+      "poznamka": "Senát novelu 16. 12. 2026 vrátil Sněmovně, ta o ní má hlasovat znovu po Novém roce. Ve Sbírce změna není: znění zákona od 1. 7. 2027 má § 19a a § 34a stejné jako od 1. 1. 2027. Po vyhlášení novely text upozornění a pravidla „pece“ přepsat.",
+      "zdroj": "ČSSZ, Důchodová reforma, část „Od nabytí účinnosti novely zákona o důchodovém pojištění v roce 2027“; MPSV, tisková zpráva z 16. 12. 2026",
+      "url": "https://mpsv.gov.cz/senat-vratil-duchodovou-novelu-do-snemovny-posouva-se-take-reforma-platu-ve-verejnem-sektoru-a-dalsi-zmeny-na-trhu-prace"
+    }
   },
   "parametryRoku": {
     "2027": {
@@ -601,8 +615,8 @@
         "id": "pece",
         "otazka": "Péče o děti a výchovné",
         "stav": "nejasne",
-        "text": "Kdo pečoval o dítě do 3 let nebo o závislou osobu, tomu úřad spočítá starobní důchod dvěma způsoby a použije vyšší. Buď dobu péče z průměru výdělků vynechá a přidá výchovné 500 Kč za každé vychované dítě. Nebo za dobu péče připočte k výdělkům průměrnou mzdu a výchovné dá až od třetího dítěte. Sdílení mění průměr výdělků, takže může rozhodnout, která varianta vyjde lépe, a tím i to, jestli výchovné bude. Zákon neříká jasně, jestli se připočtená průměrná mzda sdílí. Nástroj tohle srovnání ani výchovné nepočítá.",
-        "zdroj": "§ 19a odst. 1 až 5, § 34a odst. 1 a 2 a § 16 odst. 2 zákona č. 155/1995 Sb.; ČSSZ, Důchodová reforma („Obě varianty však budeme automaticky srovnávat“)",
+        "text": "Kdo pečoval o dítě do 3 let nebo o závislou osobu, tomu úřad spočítá starobní důchod dvěma způsoby a použije vyšší. Buď dobu péče z průměru výdělků vynechá a přidá výchovné 500 Kč za každé vychované dítě. Nebo za dobu péče připočte k výdělkům průměrnou mzdu a výchovné dá až od třetího dítěte. Průměrnou mzdu připočte nejvýš u prvních dvou dětí, u péče o osobu s lehkou nebo středně těžkou závislostí jen polovinu. Sdílení mění průměr výdělků, takže může rozhodnout, která varianta vyjde lépe, a tím i to, jestli výchovné bude. Zákon neříká jasně, jestli se připočtená průměrná mzda sdílí. Nástroj tohle srovnání ani výchovné nepočítá. Pravidla se mají změnit: chystaná novela má u nově přiznaných důchodů výchovné i automatické srovnání zrušit a péči o dítě počítat do 4 let věku. Senát ji v prosinci 2026 vrátil Sněmovně, zatím neplatí.",
+        "zdroj": "§ 19a odst. 1 až 6, § 34a odst. 1 a 2 a § 16 odst. 2 zákona č. 155/1995 Sb.; ČSSZ, Důchodová reforma („Obě varianty však budeme automaticky srovnávat“; o novele: „Ocenění za péči poté již plně nahradí výchovné“); MPSV, tisková zpráva z 16. 12. 2026",
         "url": "https://www.cssz.gov.cz/web/cz/duchodova-reforma"
       },
       {

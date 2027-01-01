@@ -67,14 +67,17 @@ styly: ['/nastroje/sdilet-nebo-nesdilet/sdilet-nebo-nesdilet.css']
     <section class="card" aria-labelledby="pravidla-nadpis" id="sdilet-pravidla">
       <h2 id="pravidla-nadpis">Jak sdílení funguje</h2>
       <p>Sdílení vyměřovacích základů znamená, že se výdělky manželů za každý rok manželství sečtou a rozdělí napůl. Kdo vydělával méně, má pak vyšší důchod. Kdo víc, má nižší.</p>
+      <details class="sdilet-postup" id="sdilet-pravidla-vse">
+      <summary>Ukázat všech {{ s.pravidlaSdileni | length }} pravidel sdílení</summary>
       <dl class="sdilet-otazky">
         {%- for p in s.pravidlaSdileni %}
         <div>
           <dt>{{ p.otazka }}{% if p.stav != 'plati' %} {{ stitek(p | stavStitek) }}{% endif %}</dt>
-          <dd>{{ p.text }} <span class="small muted">Zdroj: {{ p.zdroj }}.</span></dd>
+          <dd>{{ p.text }} <span class="small muted">{{ p.zdrojVeta }}</span></dd>
         </div>
         {%- endfor %}
       </dl>
+      </details>
     </section>
 
     <section class="card" aria-labelledby="parametry-nadpis">
