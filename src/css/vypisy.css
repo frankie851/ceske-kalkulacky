@@ -140,7 +140,9 @@
   /* ---------- DAC8 zrcadlo ---------- */
   .dz-stav-zakona p + p { margin-top: var(--sp-2); }
   .dz-stav-zakona ul { margin: var(--sp-2) 0 0; padding-left: 1.25rem; }
-  .dz-rok { max-width: 20rem; margin-bottom: 0; }
+  .dz-rok, .hc-rok { max-width: 20rem; margin-bottom: 0; }
+  .hc-rok + [data-hc-limity] { margin-top: var(--sp-4); }
+  .hc-dan { margin: var(--sp-4) 0 0; font-size: var(--fs-lg); }
   .dz-platforma { margin-top: var(--sp-6); }
   .dz-platforma > h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-xl); overflow-wrap: anywhere; }
   .dz-aktivum { margin-top: var(--sp-4); }

@@ -4,13 +4,15 @@
 import { spustVypisy, $, nastavText, nastavHtml, prekresli } from '../../js/vypisy/ui.js';
 import { prectiKusy } from '../../js/vypisy/hodnoty.js';
 import { prectiCislo } from '../../js/cislo-vstup.js';
-import { rokDne } from '../../js/vypisy/dan.js';
+import { rokyPrehledu } from './hlidac.js';
 import { vysledekHlidace, limityHtml, simulaceHtml, moznostiSimulace, napovedaCeny, doPole } from './vystup.js';
 
 const pravidla = JSON.parse(document.getElementById('pravidla').textContent);
 const form = $('[data-hc-sim-form]');
 const pole = { aktivum: form.elements.aktivum, mnozstvi: form.elements.mnozstvi, cena: form.elements.cena, datum: form.elements.datum };
 let kontext = null;
+const vyberRoku = $('[data-hc-vyber-roku]');
+let vybranyRok = null; // dokud uživatel rok nevybere, platí výchozí podle dat
 let upraveno = false; // uživatel už do simulace sáhl: jeho hodnoty se při přepočtu nepřepisují
 
 function predvypln(moznost) {
@@ -49,10 +51,24 @@ form.addEventListener('input', (e) => {
 });
 form.addEventListener('submit', (e) => e.preventDefault());
 
+/** Roční limit a porovnání voleb v kroku 3 za vybraný rok. */
+function kresliRok() {
+  const { roky, vychozi } = rokyPrehledu(kontext.v.realizace, kontext.dnes, kontext.dane);
+  const rok = roky.includes(vybranyRok) ? vybranyRok : vychozi;
+  if (roky.join('|') !== [...vyberRoku.options].map((o) => o.value).join('|')) {
+    vyberRoku.replaceChildren(...roky.map((r) => Object.assign(document.createElement('option'), { value: String(r), textContent: String(r) })));
+  }
+  vyberRoku.value = String(rok);
+  nastavHtml($('[data-hc-limity]'), limityHtml(kontext, rok));
+  nastavText($('[data-hc-rok]'), String(rok));
+  kontext.ukazRozdily(rok);
+}
+
+vyberRoku.addEventListener('change', () => { vybranyRok = Number(vyberRoku.value); if (kontext) kresliRok(); });
+
 spustVypisy({
   priZmene(k) {
     kontext = { ...k, pravidla };
-    const rok = rokDne(k.dnes);
     const t = vysledekHlidace(kontext);
     nastavText($('#vysledek-nadpis'), t.nadpis);
     nastavText($('[data-vysledek-cislo]'), t.cislo);
@@ -61,9 +77,7 @@ spustVypisy({
     nastavText($('[data-lista-cislo]'), t.lista.cislo);
     nastavText($('[data-lista-popis]'), t.lista.popis);
     prekresli($('[data-hc-detail]'), t.detail);
-    nastavHtml($('[data-hc-limity]'), limityHtml(kontext));
-    nastavText($('[data-hc-rok]'), String(rok));
+    kresliRok();
     kresliSimulaci();
-    k.ukazRozdily(rok);
   },
 });

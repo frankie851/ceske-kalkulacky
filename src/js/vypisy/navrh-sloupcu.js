@@ -332,6 +332,7 @@ export function najdiPoplatek(hlavicka, radky, pouzite) {
 /**
  * Sloupec s měnou poplatku: nejdřív ten, který patří k vybranému poplatku, pak obvyklé názvy. Když je měna nebo mince
  * napsaná přímo u čísla („0.0001BTC“) a sloupec s měnou poplatku chybí nebo říká něco jiného, platí ta u čísla.
+ * @param {string[]} synonyma – obvyklé názvy; null = jen sloupec, který podle názvu patří právě k tomuhle poplatku
  */
 export function najdiMenuPoplatku(hlavicka, radky, poplatek, synonyma) {
   const uCisla = hlavicka.indexOf(nazevMenyUCisla(poplatek));
@@ -362,24 +363,51 @@ export function jsouKodyMen(radky, i) {
   return hodnoty.length > 0 && hodnoty.every((h) => dilciMena(h) || jeKod(h)) && hodnoty.some((h) => h === h.toUpperCase() && jeProtimena(h));
 }
 
-const nazvyMenySloupce = (k) => [`currency ${k}`, `${k} currency`, `mena ${k}`, `${k} mena`];
+const MENA_NA_KRAJI = /^(?:men[ay]|currency|ccy|cur|coin|asset|mince|token|unit|jednotka) (.+)$|^(.+) (?:men[ay]|currency|ccy|cur|coin|asset|mince|token|unit|jednotka)$/;
+const VYPLN = /^(of|za|the|pro|u|from|z)$/;
+/** O kterém poplatku sloupec s měnou mluví: „Fee Coin“ → [fee], „Mince síťového poplatku“ → [sitoveho, poplatku]. Prázdné = o žádném. */
+const slovaPoplatku = sPameti((nazev) => {
+  const k = klicNazvu(nazev).replace(MINCE_DOHROMADY, '$1 $2');
+  const zbytek = MENA_NA_KRAJI.exec(k)?.slice(1).find(Boolean) ?? '';
+  return POPLATEK.test(zbytek) ? zbytek.split(' ').filter((s) => !VYPLN.test(s)) : [];
+});
+// „Síťový poplatek“ a „Mince síťového poplatku“: české názvy se skloňují, proto stačí shodný začátek slova.
+const stejneSlovo = (a, b) => a.slice(0, 4) === b.slice(0, 4) || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)));
+
+/**
+ * Mluví název sloupce s měnou nebo mincí právě o tomhle poplatku? „Fee Coin“ o „Fee“ ano, o „Service fee“ ne.
+ * @returns {0|1|2} 2 = přesně ta slova, 1 = jen podobná (skloňování, ale třeba i „Transfer fee“ a „Transaction fee“), 0 = ne
+ */
+function shodaSPoplatkem(nazev, poplatek) {
+  const slova = slovaPoplatku(nazev);
+  const jeho = klicNazvu(poplatek).split(' ').filter((s) => !VYPLN.test(s));
+  if (!slova.length || slova.length !== jeho.length) return 0;
+  if (slova.every((s) => jeho.includes(s))) return 2;
+  return slova.every((s) => jeho.some((x) => stejneSlovo(s, x))) && jeho.every((x) => slova.some((s) => stejneSlovo(s, x))) ? 1 : 0;
+}
+
+/** Mluví název sloupce o měně nebo minci nějakého poplatku („Fee Coin“, „Měna poplatku“)? */
+export const jeMenaNejakehoPoplatku = (nazev) => slovaPoplatku(nazev).length > 0;
 
 /** Patří sloupec s měnou podle názvu k jinému poplatku? „Currency (Commission)“ o sloupci „AutoFX Fee“ nic neříká. */
-export const jeMenaJinehoPoplatku = (hlavicka, nazev, poplatek) => hlavicka.some((h) => h && h !== poplatek && jeNazevPoplatku(h) && nazvyMenySloupce(klic(h)).includes(klic(nazev)));
+export function jeMenaJinehoPoplatku(hlavicka, nazev, poplatek) {
+  const shoda = shodaSPoplatkem(nazev, poplatek);
+  return hlavicka.some((h) => h && h !== poplatek && h !== nazev && POPLATEK.test(klicNazvu(h)) && shodaSPoplatkem(nazev, h) > shoda);
+}
 
 function menaPoplatkuZeSloupcu(hlavicka, radky, poplatek, synonyma) {
   const klice = hlavicka.map(klic);
-  const p = klic(poplatek);
-  const sTextem = (i) => i >= 0 && !sloupecCisel(hlavicka[i]) && !jsouCisla(bunkySloupce(radky, i));
-  const presne = p ? klice.findIndex((k) => nazvyMenySloupce(p).includes(k)) : -1;
-  const text = (i) => sTextem(i) && (i === presne || !jeMenaJinehoPoplatku(hlavicka, hlavicka[i], poplatek));
-  if (text(presne)) return presne;
+  const text = (i) => i >= 0 && !sloupecCisel(hlavicka[i]) && !jsouCisla(bunkySloupce(radky, i)) && !jeMenaJinehoPoplatku(hlavicka, hlavicka[i], poplatek);
+  const samyKod = (i) => ruzne(bunkySloupce(radky, i)).every((b) => dilciMena(b) || jeKod(b));
+  const vlastni = (shoda) => hlavicka.findIndex((h, i) => h && shodaSPoplatkem(h, poplatek) === shoda && text(i) && (MENA.test(klice[i]) || samyKod(i)));
+  for (const shoda of [2, 1]) { const i = vlastni(shoda); if (i >= 0) return i; }
+  if (!synonyma) return -1;
   for (const syn of synonyma) { const i = klice.indexOf(syn); if (text(i)) return i; }
   const podleNazvu = klice.findIndex((k, i) => { const x = bezSmenyMen(k); return MENA.test(x) && POPLATEK.test(x) && text(i); });
   if (podleNazvu >= 0) return podleNazvu;
   return hlavicka.findIndex((h, i) => {
     const x = bezSmenyMen(klicNazvu(h));
-    return ((MINCE.test(x) && POPLATEK.test(x)) || MINCE_DOHROMADY.test(x)) && text(i) && ruzne(bunkySloupce(radky, i)).every((b) => dilciMena(b) || jeKod(b));
+    return ((MINCE.test(x) && POPLATEK.test(x)) || MINCE_DOHROMADY.test(x)) && text(i) && samyKod(i);
   });
 }
 
@@ -395,9 +423,9 @@ export function mozneMinceZaPoplatkem(hlavicka, radky, sloupce) {
   if (p < 0) return [];
   return hlavicka.flatMap((nazev, i) => {
     if (!nazev || i === p || pouzite.has(nazev) || sloupecCisel(nazev) || !(i === p + 1 || OBECNA_MINCE.test(klicNazvu(nazev)))) return [];
-    // „Total Currency“ patří k částce a „Price currency“ k ceně, i když jsou hned za poplatkem.
+    // „Total Currency“ patří k částce a „Price currency“ k ceně, i když jsou hned za poplatkem. „Service fee coin“ patří k „Service fee“.
     const k = klicNazvu(nazev);
-    return MENA_CASTKY.test(k) || MENA_CENY.test(k) || !(jsouKodyMen(radky, i) || ((OBECNA_MINCE.test(k) || nazev.endsWith(BEZ_NAZVU)) && jsouZkratky(radky, i))) ? [] : [{ i, nazev }];
+    return jeMenaJinehoPoplatku(hlavicka, nazev, sloupce.poplatek) || MENA_CASTKY.test(k) || MENA_CENY.test(k) || !(jsouKodyMen(radky, i) || ((OBECNA_MINCE.test(k) || nazev.endsWith(BEZ_NAZVU)) && jsouZkratky(radky, i))) ? [] : [{ i, nazev }];
   }).sort((a, b) => Number(b.i === p + 1) - Number(a.i === p + 1));
 }
 

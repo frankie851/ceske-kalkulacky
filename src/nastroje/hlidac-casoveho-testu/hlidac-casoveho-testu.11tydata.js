@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { pripravUkazku } from '../../../tools/vypisy/ukazka.mjs';
 import { vysledekHlidace, limityHtml, simulaceHtml, moznostiSimulace, vychoziSimulace, napovedaCeny, doPole } from './vystup.js';
 import { rozdilyVoleb, rozdilyHtml } from '../../js/vypisy/vystup-import.js';
-import { rokDne } from '../../js/vypisy/dan.js';
+import { rokyPrehledu } from './hlidac.js';
 import { datum, kc } from '../../js/format.js';
 import { stavPravidla, jeStav } from '../../js/stav-pravidel.js';
 
@@ -12,7 +12,7 @@ const pravidla = JSON.parse(fs.readFileSync(new URL('./rules.json', import.meta.
 const u = pripravUkazku();
 const { dane, vypisy } = u;
 const ctx = { v: u.v, stav: u.stav, dane, vypisy, pravidla, dnes: u.dnes, ukazka: true, zdanimTo: u.spolecne.zdanimTo };
-const rok = rokDne(u.dnes);
+const { roky, vychozi: rok } = rokyPrehledu(u.v.realizace, u.dnes, dane);
 const vysledek = vysledekHlidace(ctx);
 const moznosti = moznostiSimulace(ctx);
 const vstup = vychoziSimulace(ctx);
@@ -29,10 +29,11 @@ export default {
   hc: {
     overeno: pravidla.meta.overeno,
     rok,
+    roky,
     vy: u.spolecne,
     rozdily: rozdilyHtml(rozdilyVoleb(u.stav, u.prostredi, rok, dane), rok),
     vysledek: { nadpis: vysledek.nadpis, cislo: vysledek.cislo, popis: vysledek.popis, vysvetleni: vysledek.vysvetleni, lista: vysledek.lista, detail: vysledek.detail },
-    limity: limityHtml(ctx),
+    limity: limityHtml(ctx, rok),
     simulace: {
       moznosti: moznosti.map((m) => ({ hodnota: m.hodnota, text: m.nazev, vybrano: m === zvolena })),
       mnozstvi: vstup ? doPole(vstup.mnozstvi) : '',

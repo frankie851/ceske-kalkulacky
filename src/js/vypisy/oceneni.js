@@ -4,7 +4,7 @@
 // chybí (typicky směna krypto za krypto), řádek dostane důvod „chybi-oceneni“ a čeká, až ji
 // uživatel doplní. Volitelně lze stablecoiny navázané na jednu měnu ocenit 1 : 1 k této měně –
 // je to volba uživatele, ne úřední kurz.
-import { jeFiat } from './transakce.js';
+import { jeFiat, poplatkyVJineMene } from './transakce.js';
 
 const jeCislo = (n) => typeof n === 'number' && Number.isFinite(n);
 
@@ -17,7 +17,8 @@ const jeCislo = (n) => typeof n === 'number' && Number.isFinite(n);
  * @param {boolean} [p.stablecoinyParita] – ocenit stablecoiny 1 : 1 k jejich měně
  * @param {Record<string,number>} [p.rucniOceneni] – { idTransakce: hodnota v Kč } doplněná uživatelem
  * @returns {Array} kopie záznamů doplněné o:
- *   hodnotaKc      hodnota obchodu v Kč (bez poplatku), nebo null
+ *   hodnotaKc      hodnota obchodu v Kč (bez poplatku), nebo null. Když je v protihodnotě započítaný i poplatek
+ *                  v jiné měně (t.poplatekVCastce), oddělí se tady kurzem ČNB, a to i od protihodnoty.
  *   poplatekKc     poplatek v Kč (0, když žádný není; null, když ho nejde ocenit); totéž u každého z dalsiPoplatky
  *   bezOceneni     null | 'chybi-oceneni' | 'chybi-kurz'
  *   oceneni        { zdroj: 'vypis'|'stablecoin'|'rucne', mena, kurz, den, zpusob } | null
@@ -63,6 +64,13 @@ export function ocenTransakce(transakce, { kurzy, zpusobKurzu = 'denni', stablec
       }
     } else {
       v = naKc(t.protihodnota, t.mena, t.datum);
+    }
+    if (v.kc != null && t.poplatekVCastce) {
+      // U prodeje poplatek z částky strhli, u nákupu je v ní navíc. Poplatek bez kurzu se oddělit nedá a není ani ve výdajích.
+      const vCastce = poplatkyVJineMene(o).reduce((soucet, p) => soucet + (p.poplatekKc ?? 0), 0);
+      const kc = v.kc + (t.typ === 'nakup' ? -vCastce : vCastce);
+      if (kc > 0 && v.kc > 0) o.protihodnota = Math.round(t.protihodnota * (kc / v.kc) * 1e6) / 1e6; // DAC8 zrcadlo sčítá i částky v původní měně
+      v = kc > 0 ? { ...v, kc } : { duvod: 'chybi-oceneni' };
     }
     if (v.kc != null) { o.hodnotaKc = v.kc; o.oceneni = v.oceneni; } else { o.bezOceneni = v.duvod; o.menaBezKurzu = v.mena ?? null; }
     return o;

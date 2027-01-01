@@ -498,14 +498,15 @@ test('R-27: průvodce se zeptá, jestli je poplatek v částce, a podle odpověd
   assert.equal(pruvodce(VSTUP_H, { ...KRYPTO, poplatekVCastce: 'ne' }).spocti().r.vysledek.uhrny.kryptoaktivum.uhrnProTest, 99900);
 });
 
-test('R-27: u nákupu se poplatek z částky odečte, u směny přičte, cizí měnu nástroj neodděluje', () => {
+test('R-27: u nákupu se poplatek z částky odečte, u směny přičte, poplatek v minci se platí zvlášť', () => {
   const nacti = (radky, uprava = {}) => pruvodce(`Datum;Typ;Aktivum;Mnozstvi;Celkem;Mena;Poplatek;Mena poplatku\n${radky}\n`, { ...KRYPTO, poplatekVCastce: 'ano', ...uprava }).spocti().v;
   const jedna = (radek) => { const t = nacti(radek).transakce[0]; return [t.typ, t.protihodnota, t.mena, t.poplatek]; };
   assert.deepEqual(jedna('2026-01-10;BUY;ETH;1;50100;CZK;100;CZK'), ['nakup', 50000, 'CZK', 100]);
   assert.deepEqual(jedna('2026-01-10;SELL;ETH;1;0.3;USDT;0.1;USDT'), ['smena', 0.4, 'USDT', 0.1]);
   const jina = nacti('2026-01-10;SELL;ETH;1;50000;CZK;0.001;BNB');
-  assert.deepEqual([jina.transakce.length, jina.nerozpoznane.length], [0, 1]);
-  assert.match(duvody(jina), /je v jiné měně, takže ho z ní nejde oddělit/);
+  // R-89: řádek se kvůli tomu neodmítne, prodej by jinak ve výsledku chyběl
+  assert.deepEqual([jina.transakce.length, jina.nerozpoznane.length], [1, 0]);
+  assert.deepEqual([jina.transakce[0].protihodnota, jina.transakce[0].poplatek, jina.transakce[0].menaPoplatku], [50000, 0.001, 'BNB']);
   assert.match(duvody(nacti('2026-01-10;BUY;ETH;1;50;CZK;100;CZK')), /Poplatek je stejný nebo větší než částka/);
 });
 

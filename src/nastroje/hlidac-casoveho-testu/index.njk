@@ -42,8 +42,13 @@ stitkyNavic: ['Akcie, ETF i krypto']
   </section>
 
   <section class="card" aria-labelledby="hc-limit-nadpis" id="limit">
-    <h2 id="hc-limit-nadpis">Roční limit <span data-hc-rok>{{ hc.rok }}</span></h2>
-    <p class="small muted">Kolik z limitu pro osvobození malých příjmů už letos vyčerpaly prodeje v nahraných datech.</p>
+    <h2 id="hc-limit-nadpis">Roční limit a daň za rok <span data-hc-rok>{{ hc.rok }}</span></h2>
+    <p class="small muted">Kolik z limitu pro osvobození malých příjmů vyčerpaly prodeje v nahraných datech a jaká daň z nich vychází.</p>
+    <div class="field hc-rok">
+      <label for="hc-rok">Rok</label>
+      <div class="input input-select"><select id="hc-rok" data-hc-vyber-roku aria-describedby="hc-rok-napoveda">{% for r in hc.roky %}<option value="{{ r }}"{% if r == hc.rok %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+      <span class="hint" id="hc-rok-napoveda">Platí i pro porovnání voleb v kroku 3.</span>
+    </div>
     <div data-hc-limity>{{ hc.limity | safe }}</div>
   </section>
 

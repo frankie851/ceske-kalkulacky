@@ -2335,3 +2335,48 @@ Date,Type,Asset,Amount,Total,Currency,Fee,Fee Coin,Service fee
 4. Rozhodni u R-92, jestli má Hlídač po Novém roce říct, kde spočítat rok 2026.
 
 O opravách a sloučení se rozhoduje v původní session „Pracuj od kontext. 02“.
+
+## Stav oprav po kole 9 (2027-01-01)
+
+Na Davidův pokyn „Opravit vysoký & střední“ opravila R-89 až R-92 session, která dělala i většinu předchozích oprav. **Tuhle opravu zatím nikdo nezávisle nezkontroloval**, verdikt kola 9 proto platí dál, dokud ho nezmění další kolo. Oddíly výše jsem neměnil. Skutečné výpisy nemám, všechna data jsou vymyšlená.
+
+**Oprava mého tvrzení z kola 8:** ve „Stavu oprav po kole 8“ stojí, že se řádky s poplatky ve dvou měnách po odpovědi „je započítaný“ odmítnou „jako dřív“. To nebyla pravda, dřív se načetly. Chybu zavedla moje oprava R-87.
+
+### Nálezy
+
+| ID | Stav | Co se změnilo | Ověření |
+|---|---|---|---|
+| R-89 | Opraveno, čeká na kontrolu | Řádky se kvůli druhé měně poplatku už neodmítají. Po odpovědi „Ano, částka je po poplatku“ se od částky oddělí poplatky v její měně i poplatky v jiné běžné měně, ty kurzem ČNB. Poplatek v minci se bere jako zaplacený zvlášť. Průvodce to u otázky napíše, jen když takové poplatky v souboru jsou. | Vstup 1 **21 240 Kč**, vstup 2 **149 325 Kč**. Hranice limitu: 99 900 Kč po poplatcích je 100 162,84 Kč hrubého, prodej se daní. |
+| R-90 | Opraveno, čeká na kontrolu | U ceny v pencích se průvodce zeptá, jestli je druhý poplatek v librách, nebo v pencích. Obě odpovědi soubor pustí. | Vstup 3: v librách **95 718 Kč**, v pencích 95 735 Kč. |
+| R-91 | Opraveno, čeká na kontrolu | Sloupec s mincí patří jen poplatku, o kterém mluví jeho název („Fee Coin“ k „Fee“, „Mince síťového poplatku“ k „Síťový poplatek“). Přesný název má přednost před podobným. Poplatku bez vlastní měny se cizí mince nepřiřadí a průvodce se zeptá, a to i u obchodů za stablecoin. Nabídne měnu obchodu, ostatní měny z toho řádku a „stejně jako“ vybraný poplatek, podle jeho sloupce. | Vstup 4: drženo **99,97 BNB**. |
+| R-92 | Opraveno, čeká na kontrolu | Hlídač má u ročního limitu **výběr roku** a nově tam píše i orientační daň. Platí i pro porovnání voleb v kroku 3. Když letos v datech žádný prodej není, ukáže poslední rok, kde je, a napíše proč. Když je prodej i v jiném roce, upozorní na to. Simulace „Co když prodám?“ zůstává u dneška. | Prodej z 16. 3. 2026 s datem 5. 1. 2027: rok 2026, **21 000 Kč**. |
+| R-20, R-46, R-64, R-84, R-85, R-88, R-93 až R-96, zbytky R-65, R-66, R-75 a R-86 | Neopraveno | Nízké nálezy, které v zadání nebyly. | |
+
+**K R-92:** nabízejí se jen roky od 2026. Dnešní pravidla (osvobození krypta od 15. 2. 2025, limit 40 mil. Kč od 1. 1. 2026) na starší roky nesedí a výsledek by byl špatně. Když má soubor prodeje ze starších let, stránka napíše, že je nepočítá.
+
+### Výsledky kontrol po opravách
+
+| Kontrola | Výsledek |
+|---|---|
+| `npm test` (výpočty) | 1302 z 1302, nových 17 (`revize-02-kolo12`). Jeden starší test jsem upravil: popisoval odmítnutí řádku, které je nález R-89 |
+| `npm run build` | v pořádku, 34 souborů |
+| Testy v prohlížeči (celý web) | 282 z 282, nové 4. Hlídač s datem 20. 1. 2027 ve světlém i tmavém režimu na šířce 375 px |
+| Přístupnost, šířka 360 px, chyby v konzoli, cizí požadavky, obsah bez JavaScriptu | 33 stránek bez chyby |
+| Nová náhodná zkouška: 9 187 souborů s jedním až třemi poplatky v různých měnách a mincích, částka před poplatkem i po něm, pence, stablecoiny. Pravda je známá, na otázky se odpovídá správně | Žádná tichá chyba. Před opravou 436 z 1 551. U 480 souborů nástroj řádky viditelně odmítl („U poplatku chybí měna“, viz níže) |
+| Dřívější náhodné zkoušky poplatků a měn | Stejné výsledky jako před opravou |
+| Běžná rozložení (Revolut, Trading 212, Coinbase, Degiro, Fio, Bitstamp), složená z veřejných popisů | Stejný výsledek, nic se nově neptá |
+| Rychlost, soubor s 20 000 řádky | Beze změny, překreslení průvodce asi 1,8 s |
+
+Náhodná zkouška má stejného autora jako oprava, takže neukáže rozložení, která autora nenapadla.
+
+### Co zůstává otevřené
+
+- Když je v souboru jen poplatek v jiné měně, než je částka, průvodce se neptá, jestli je v ní započítaný, a bere ho jako zaplacený navíc (tak to bylo i dřív). Kdyby započítaný byl, odečte se dvakrát. Rozdíl je nejvýš 15 % z toho poplatku, a když jsou prodeje těsně pod limitem, může rozhodnout i o něm.
+- Obchod za stablecoin s poplatkem, u kterého měna není: řádek se nenačte s důvodem „U poplatku chybí měna“, tak jako dřív. Pomůže vybrat měnu poplatku pro celý soubor.
+- Dva poplatky bez měny, každý v jiné (R-94): odpověď je pořád jedna pro oba.
+
+### Na co se zaměřit při příští kontrole
+
+- Oddělení poplatku v cizí měně u nákupu, prodeje a směny a jeho vliv na limit 100 000 Kč.
+- Přiřazení sloupců s mincí podle názvu, hlavně u podobných názvů poplatků.
+- Hlídač s daty z let 2025, 2026 a 2027 najednou, s víc soubory a s nedokončeným souborem v průvodci.

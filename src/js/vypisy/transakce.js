@@ -15,6 +15,8 @@
 //   hodnota, menaHodnoty  u směny krypto za krypto hodnota obchodu v běžné měně, pokud ji výpis uvádí
 //   poplatek, menaPoplatku
 //   dalsiPoplatky [{ poplatek, menaPoplatku }] – jen když má řádek poplatky ve víc měnách; stejná měna je sečtená v poplatek
+//   poplatekVCastce  true, když je v protihodnotě započítaný i poplatek v jiné běžné měně. Oddělí se až v korunách
+//                 (ocenTransakce), protože k tomu je potřeba kurz.
 //   poznamka      volný text z výpisu
 //   rucni         true u nákupu doplněného ručně
 
@@ -174,6 +176,7 @@ export function novaTransakce(s) {
   if (dalsi.length) slozPoplatky(tx, dalsi.map((p) => ({ poplatek: p.poplatek, menaPoplatku: prectiMenu(p.menaPoplatku) })));
   if (tx.poplatek != null && !tx.menaPoplatku) tx.menaPoplatku = tx.mena && jeFiat(tx.mena) ? tx.mena : null;
   if (tx.poplatek != null && !tx.menaPoplatku) return { ok: false, duvod: 'U poplatku chybí měna.' };
+  if (s.poplatekVCastce && poplatkyVJineMene(tx).length) tx.poplatekVCastce = true;
   // Nákup nebo prodej „za kryptoměnu“ je ve skutečnosti směna krypto za krypto.
   if ((typ === 'nakup' || typ === 'prodej') && tx.mena && !jeFiat(tx.mena) && tx.druh === 'kryptoaktivum' && jeCislo(tx.protihodnota) && tx.protihodnota > 0) {
     if (tx.mena === aktivum) return { ok: false, duvod: 'Protihodnota je ve stejném aktivu jako obchod.' };
@@ -195,6 +198,9 @@ function slozPoplatky(tx, dalsi) {
 
 /** Všechny poplatky transakce: [{ poplatek, menaPoplatku, poplatekKc? }]. */
 export const poplatkyTransakce = (t) => (t.poplatek == null ? [] : [{ poplatek: t.poplatek, menaPoplatku: t.menaPoplatku, poplatekKc: t.poplatekKc }, ...(t.dalsiPoplatky ?? [])]);
+
+/** Poplatky v jiné běžné měně, než ve které je protihodnota (obchod za koruny, poplatek v dolarech). */
+export const poplatkyVJineMene = (t) => (jeFiat(t.mena) ? poplatkyTransakce(t).filter((p) => p.menaPoplatku !== t.mena && jeFiat(p.menaPoplatku)) : []);
 
 /** Řazení podle času; při stejném čase nejdřív to, co přibývá (nákup před prodejem), pak původní pořadí. */
 export function seradTransakce(transakce) {

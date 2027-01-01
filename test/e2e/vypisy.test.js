@@ -1257,6 +1257,93 @@ test('R-79: měna poplatku, který ji v souboru nemá, jde zodpovědět klepnut�
   await page.close();
 });
 
+test('R-90: cena v pencích a druhý poplatek bez měny: otázka jde zodpovědět a soubor se načte', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('pence.csv', 'Date,Type,Symbol,Quantity,Price,Currency,Fee (GBP),Exchange fee\n2025-01-13,Buy,VOD,10000,70,GBX,5,2\n2026-03-16,Sell,VOD,10000,300,GBX,5,2\n'));
+  await page.select('[data-map-pevne="druh"]', 'cenny-papir');
+  await potvrdMenu(page);
+  await zmen(page, '[data-map-volba="sectiPoplatky"]', 'ano');
+  assert.equal(await zamcene(page), true);
+  assert.match(await text(page, '[data-map="0"]'), /obchod je v GBX, což je setina měny GBP\. U poplatku měna v souboru není\./);
+  assert.deepEqual([await a11y(page), await pretek(page)], [[], 0]);
+  await zmen(page, '[data-map-volba="menaDalsich"]', 'obchod');
+  assert.match(await text(page, '.vy-precteno'), /Poplatky: celkem 10,04 GBP/);
+  await zmen(page, '[data-map-volba="menaDalsich"]', 'GBP');
+  assert.match(await text(page, '.vy-precteno'), /Poplatky: celkem 14 GBP/);
+  await pouzijMapovani(page);
+  // 848 400 − 7 × 28,28 − 7 007 × 29,982 = 638 118,17; × 15 % = 95 717,72
+  assert.match(await text(page, '[data-hc-limity]'), /Orientační daň z prodejů za rok 2026: 95 718 Kč/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+test('R-91, R-89: „Fee Coin“ nepatří druhému poplatku a korunový poplatek v částce neodmítne řádky s BNB', async () => {
+  const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800 });
+  await nahraj(page, soubor('fee-coin.csv', 'Date,Type,Asset,Amount,Total,Currency,Fee,Fee Coin,Service fee\n2025-01-01,Buy,BNB,100,1000000,CZK,,,\n2025-02-01,Buy,BTC,1,1000000,CZK,0.01,BNB,\n2026-03-01,Sell,BTC,1,1999950,CZK,0.02,BNB,50\n'));
+  await page.select('[data-map-pevne="druh"]', 'kryptoaktivum');
+  await zmen(page, '[data-map-volba="sectiPoplatky"]', 'ano');
+  assert.equal(await zamcene(page), true);
+  assert.deepEqual(await page.$$eval('[data-map-volba="menaDalsich"] option', (o) => o.map((x) => x.textContent)), ['Vyber', 'Stejně jako „Fee“, podle sloupce „Fee Coin“', 'V CZK, stejně jako obchod']);
+  assert.deepEqual([await a11y(page), await pretek(page)], [[], 0]);
+  await zmen(page, '[data-map-volba="menaDalsich"]', 'obchod');
+  await zmen(page, '[data-map-volba="poplatekVCastce"]', 'ano');
+  assert.match(await text(page, '[data-map="0"]'), /Poplatek v BNB bereme vždycky jako zaplacený zvlášť/);
+  const nahled = await text(page, '.vy-precteno');
+  assert.match(nahled, /1 prodej celkem za 2 000 000 CZK/);
+  assert.doesNotMatch(nahled, /nepřečteme/);
+  await pouzijMapovani(page);
+  // (2 000 000 − 50 − 1 000 000) × 15 % = 149 992,50
+  assert.match(await text(page, '[data-hc-limity]'), /Orientační daň z prodejů za rok 2026: 149 993 Kč/);
+  assert.match(await text(page, '[data-hc-detail]'), /99,97 (ks )?BNB|99,97/);
+  assert.deepEqual(chyby, []);
+  await page.close();
+});
+
+/* ---------- R-92: Hlídač po Novém roce ---------- */
+
+const LEDEN = '2027-01-20T12:00:00+01:00';
+const PRODEJ_2026 = 'datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;platforma\n2025-01-13;nakup;cenny papir;MSFT;100;500000;CZK;X\n2026-03-16;prodej;cenny papir;MSFT;100;640000;CZK;X\n';
+const axeStranky = async (page, kde) => (await new AxePuppeteer(page).include(kde).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].target}`);
+
+test('R-92: v lednu 2027 je vidět daň z prodejů za rok 2026 a rok jde přepnout', async () => {
+  for (const rezim of ['light', 'dark']) {
+    const { page, chyby } = await otevri(HLIDAC, { sirka: 375, vyska: 800, cas: LEDEN });
+    await page.evaluate((r) => { document.documentElement.dataset.theme = r; }, rezim);
+    await nahraj(page, soubor(`loni-${rezim}.csv`, PRODEJ_2026));
+    assert.equal(await text(page, '#hc-limit-nadpis'), 'Roční limit a daň za rok 2026');
+    assert.equal(await page.$eval('#hc-rok', (e) => e.value), '2026');
+    const loni = await text(page, '[data-hc-limity]');
+    assert.match(loni, /Letos \(2027\) jsme v datech žádný prodej nenašli, proto ukazujeme rok 2026/);
+    assert.match(loni, /Orientační daň z prodejů za rok 2026: 21 000 Kč/);
+    assert.match(await text(page, '[data-vy-rozdil="metoda"]'), /za rok 2026 stejně: 21 000 Kč/);
+    assert.deepEqual([await axeStranky(page, '#limit'), await pretek(page)], [[], 0], rezim);
+    // přepnutí na letošek platí i pro krok 3 a vydrží i po dalším nahrání
+    await page.select('#hc-rok', '2027');
+    assert.equal(await text(page, '#hc-limit-nadpis'), 'Roční limit a daň za rok 2027');
+    assert.match(await text(page, '[data-hc-limity]'), /Prodeje máš i v roce 2026/);
+    assert.match(await text(page, '[data-vy-rozdil="metoda"]'), /za rok 2027/);
+    await nahraj(page, soubor(`dalsi-${rezim}.csv`, 'datum;typ;druh;aktivum;mnozstvi;protihodnota;mena;platforma\n2026-12-01;nakup;krypto;BTC;1;100000;CZK;Y\n2027-01-10;prodej;krypto;BTC;0.5;60000;CZK;Y\n'));
+    assert.equal(await page.$eval('#hc-rok', (e) => e.value), '2027');
+    assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 60 000 Kč z limitu 100 000 Kč/);
+    // simulace zůstává u dneška
+    assert.equal(await page.$eval('#hc-sim-datum', (e) => e.value), '2027-01-20');
+    assert.deepEqual(chyby, []);
+    await page.close();
+  }
+});
+
+test('R-92: v prosinci 2026 je v nabídce jen rok 2026 a bez JavaScriptu je rok vyplněný', async () => {
+  const { page } = await otevri(HLIDAC);
+  await nahraj(page, soubor('prosinec.csv', PRODEJ_2026));
+  assert.deepEqual(await page.$$eval('#hc-rok option', (o) => o.map((x) => x.value)), ['2026']);
+  assert.match(await text(page, '[data-hc-limity]'), /Letos prodáno za 640 000 Kč/);
+  await page.close();
+  const bez = await otevri(HLIDAC, { js: false });
+  assert.match(await text(bez.page, '#hc-limit-nadpis'), /^Roční limit a daň za rok 20\d\d$/);
+  assert.match(await text(bez.page, '[data-hc-limity]'), /Orientační daň z prodejů za rok 20\d\d/);
+  await bez.page.close();
+});
+
 /* ---------- Mobil ---------- */
 
 test('375 px: stránky nepřetékají ani s nahranými daty, průvodcem mapováním a tabulkami', async () => {

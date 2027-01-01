@@ -325,7 +325,14 @@ function otazkaPoplatku(o, zvoleno, id) {
     : `Například řádek ${o.radek}: částka ${c(o.castka)}, poplatek ${c(o.poplatek)}.`;
   return `<label class="vy-map-minus" for="${id}">Je poplatek už započítaný ve sloupci „${esc(o.sloupec)}“?</label>`
     + vyber(id, 'data-map-volba="poplatekVCastce"', moznost('', 'Vyber', !zvoleno) + moznost('ano', 'Ano, částka je po poplatku', zvoleno === 'ano') + moznost('ne', 'Ne, poplatek se platil navíc', zvoleno === 'ne'), `${id}-hint`)
-    + `<span class="hint" id="${id}-hint">${priklad}</span>`;
+    + `<span class="hint" id="${id}-hint">${priklad}${jinePoplatky(o.jineMeny)}</span>`;
+}
+
+/** Co odpověď znamená pro poplatky v jiné měně, než je částka: ty se z ní neodečítají stejně. */
+function jinePoplatky({ vCastce, zvlast }) {
+  const meny = (m) => m.map(esc).join(m.length > 2 ? ', ' : ' a ');
+  return (vCastce.length ? ` Odpověď platí i pro poplatek v ${meny(vCastce)}, ten od částky oddělíme kurzem ČNB.` : '')
+    + (zvlast.length ? ` Poplatek v ${meny(zvlast)} bereme vždycky jako zaplacený zvlášť.` : '');
 }
 
 /** Otázka, jestli je částka opravdu ve zvolené měně, s příkladem ze souboru (viz otazkaNaMenu). */
@@ -375,9 +382,15 @@ function otazkaVicePoplatku(o, menaJista, id) {
 }
 
 /** V jaké měně jsou další poplatky, které ji nemají napsanou (viz otazkaNaMenuDalsich)? */
-const otazkaMenyDalsich = (o, zvoleno, id) => `<label class="vy-map-minus" for="${id}">V jaké měně je poplatek ${vyjmenujSloupce(o.sloupce)}?</label>`
-  + vyber(id, 'data-map-volba="menaDalsich"', moznost('', 'Vyber', !zvoleno) + moznost(o.priklad, `V ${o.priklad}`, zvoleno === o.priklad) + moznost('obchod', `V ${o.mena}, stejně jako obchod`, zvoleno === 'obchod'), `${id}-hint`)
-  + `<span class="hint" id="${id}-hint">Na řádku ${o.radek} je poplatek ${esc(o.poplatek)} a obchod je v ${esc(o.mena)}, ale ${jinaMenaKde(o)}. Zkontroluj na výpisu, v čem se poplatek platil.</span>`;
+function otazkaMenyDalsich(o, zvoleno, id) {
+  const popis = { obchod: `V ${o.mena}, stejně jako obchod`, poplatek: o.vybrany ? `Stejně jako „${zkrat(o.vybrany.sloupec, 30)}“, podle sloupce „${zkrat(o.vybrany.mena, 30)}“` : '' };
+  const proc = o.pence
+    ? `Na řádku ${o.radek} je poplatek ${esc(o.poplatek)} a obchod je v ${esc(o.mena)}, což je setina měny ${esc(o.priklad)}. U poplatku měna v souboru není.`
+    : `Na řádku ${o.radek} je poplatek ${esc(o.poplatek)} a obchod je v ${esc(o.mena)}, ale ${jinaMenaKde(o)}.`;
+  return `<label class="vy-map-minus" for="${id}">V jaké měně je poplatek ${vyjmenujSloupce(o.sloupce)}?</label>`
+    + vyber(id, 'data-map-volba="menaDalsich"', moznost('', 'Vyber', !o.moznosti.includes(zvoleno)) + o.moznosti.map((m) => moznost(m, popis[m] ?? `V ${m}`, zvoleno === m)).join(''), `${id}-hint`)
+    + `<span class="hint" id="${id}-hint">${proc} Zkontroluj na výpisu, v čem se poplatek platil.</span>`;
+}
 
 /** V jaké měně je poplatek (viz otazkaNaMenuPoplatku). */
 function otazkaMenyPoplatku(o, potvrzena, id) {

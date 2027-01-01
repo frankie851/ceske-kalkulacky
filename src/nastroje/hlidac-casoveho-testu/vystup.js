@@ -5,8 +5,8 @@ import { esc, kusy, mnozstvi, tabulka, seznam, stitek, pocet, tvar, jmenaAktiv, 
 import { posledniCena } from '../../js/vypisy/oceneni.js';
 import { klicZasoby } from '../../js/vypisy/loty.js';
 import { dniMezi } from '../../js/vypisy/hodnoty.js';
-import { rokDne } from '../../js/vypisy/dan.js';
-import { prehledLotu, casovaOsa, rocniLimity, simulujProdej } from './hlidac.js';
+import { vyhodnotRok } from '../../js/vypisy/dan.js';
+import { prehledLotu, casovaOsa, rocniLimity, rokyPrehledu, simulujProdej } from './hlidac.js';
 
 const dni = (n) => pocet(n, 'den', 'dny', 'dní');
 const pct = (podil) => { const p = Math.round(podil * 10000) / 100; return procenta(p, Number.isInteger(p) ? 0 : 1); };
@@ -61,17 +61,48 @@ function osaHtml(prehled) {
       : '<p class="small">Všechno, co držíš, je už po časovém testu.</p>');
 }
 
-/** Roční limit: kolik je letos vyčerpáno. */
-export function limityHtml(ctx) {
+const vyjmenujRoky = (roky) => { const r = [...roky].reverse(); return r.length > 1 ? `${r.slice(0, -1).join(', ')} a ${r.at(-1)}` : String(r[0]); };
+
+/** Proč ukazujeme tenhle rok a co v něm není. Rok jde vybrat, ale nikdo nesmí přehlédnout, že má prodeje i jinde. */
+function poznamkaORoce({ letos, prvni, sProdejem, starsi }, rok) {
+  const jine = sProdejem.filter((r) => r !== rok);
+  const vety = [];
+  if (rok !== letos && !sProdejem.includes(letos)) vety.push(`Letos (${letos}) jsme v datech žádný prodej nenašli, proto ukazujeme rok ${rok}. Letošní limit uvidíš, když vybereš ${letos}.`);
+  if (jine.length) vety.push(`<strong>Prodeje máš i v ${jine.length > 1 ? 'letech' : 'roce'} ${vyjmenujRoky(jine)}.</strong> Uvidíš je, když výš změníš rok.`);
+  if (starsi.length) vety.push(`Prodeje z ${starsi.length > 1 ? 'let' : 'roku'} ${vyjmenujRoky(starsi)} tu nepočítáme, známe jen pravidla platná od roku ${prvni}.`);
+  return vety.length ? `<p class="small">${vety.join(' ')}</p>` : '';
+}
+
+/** Orientační daň z prodejů za rok, stejná jako v porovnání voleb v kroku 3. */
+function danZaRok(ctx, rok) {
+  const { v, dane } = ctx;
+  const r = vyhodnotRok(v.realizace, rok, dane, { emt: v.emt });
+  if (!r.kusy.length && !r.mimoSoucty.length) return '';
+  const neuplna = r.neuplne.danNeurcena || chybiVeVysledku(v);
+  return `<p class="hc-dan">Orientační daň z prodejů za rok ${rok}: <strong>${kc(r.vysledek.orientacniDan)}</strong>${neuplna ? ' (neúplné, v datech něco chybí)' : ''}</p>`;
+}
+
+/** Roční limit a daň za vybraný rok. Bez roku se ukáže výchozí (viz rokyPrehledu). */
+export function limityHtml(ctx, vybrany = null) {
   const { v, dane, dnes, zdanimTo } = ctx;
-  const rok = rokDne(dnes);
+  const roky = rokyPrehledu(v.realizace, dnes, dane);
+  const rok = vybrany ?? roky.vychozi;
+  const letos = rok === roky.letos;
   const limity = rocniLimity(v.realizace, rok, dane, { emt: v.emt });
   const druhy = dane.prodeje.druhy;
+  /** Rok už skončil: nemá smysl psát, kolik do limitu zbývá. Důležité je, jestli se do něj prodeje vešly. */
+  const minulyRok = (l, chybi, neznamych) => (l.neoceneno && l.splneno
+    ? `Zatím nejde určit, jestli ses v roce ${rok} do limitu ${kc(l.limit)} vešel(a). Prodáno za ${kc(l.uhrn)}, ale ${neznamych} ve výpisu hodnotu.`
+    : l.prodeju === 0
+    ? (chybi ? `Podle ${chybi.zeCeho} jsi v roce ${rok} nic neprodal(a).` : `V roce ${rok} jsme v nahraných datech nenašli žádný prodej.`)
+    : l.splneno
+      ? `${chybi ? `Podle ${chybi.zeCeho} v` : 'V'} roce ${rok} prodáno za ${kc(l.uhrn)} z limitu ${kc(l.limit)}. Limit <strong>${chybi ? 'zatím není' : 'není'} překročený</strong>.`
+      : `V roce ${rok} prodáno za ${kc(l.uhrn)}. <strong>Limit ${kc(l.limit)} je překročený</strong>: osvobozené jsou jen prodeje po časovém testu.`);
   const polozky = limity.map((l) => {
     const nazev = druhy[l.druh]?.nazev ?? l.druh;
     const chybi = chybiVeVysledku(proDruh(v, l.druh)); // mohl by tam být další prodej, zbytek limitu je proto nejvyšší možný
-    const neznamych = l.neoceneno ? pocet(l.neoceneno, 'letošní prodej nemá', 'letošní prodeje nemají', 'letošních prodejů nemá') : '';
-    const stavText = l.neoceneno && l.splneno
+    const neznamych = !l.neoceneno ? '' : letos ? pocet(l.neoceneno, 'letošní prodej nemá', 'letošní prodeje nemají', 'letošních prodejů nemá') : pocet(l.neoceneno, 'prodej nemá', 'prodeje nemají', 'prodejů nemá');
+    const stavText = !letos ? minulyRok(l, chybi, neznamych) : l.neoceneno && l.splneno
       ? `Zatím nejde určit, jestli se do limitu ${kc(l.limit)} vejdeš. Prodáno za ${kc(l.uhrn)}, ale ${neznamych} ve výpisu hodnotu. Do limitu zbývá <strong>nejvýš ${kc(l.zbyva)}</strong>.`
       : chybi && l.prodeju === 0
       ? `Podle ${chybi.zeCeho} jsi letos nic neprodal(a). Do limitu ${kc(l.limit)} zbývá <strong>nejvýš ${kc(l.zbyva)}</strong>.`
@@ -87,9 +118,9 @@ export function limityHtml(ctx) {
       + `<span class="hc-limit-text">${stavText}</span></li>`;
   }).join('');
   const neuplne = limity.some((l) => l.neoceneno)
-    ? '<p class="vy-varovani"><strong>Některé letošní prodeje nemají ocenění.</strong> V limitu nejsou započítané, skutečný úhrn je vyšší. Doplň je v kontrole.</p>' : '';
+    ? `<p class="vy-varovani"><strong>Některé ${letos ? 'letošní prodeje' : `prodeje z roku ${rok}`} nemají ocenění.</strong> V limitu nejsou započítané, skutečný úhrn je vyšší. Doplň je v kontrole.</p>` : '';
   const ht = dane.prodeje.hodnotovyTest;
-  return `${varovaniCeka(v)}<ul class="hc-limity">${polozky}</ul>${neuplne}`
+  return `${varovaniCeka(v)}${poznamkaORoce(roky, rok)}<ul class="hc-limity">${polozky}</ul>${neuplne}${danZaRok(ctx, rok)}`
     + seznam([
       `${stitek(ht.stav)} Limit se počítá z <strong>příjmů</strong> z prodejů za rok ${rok}, ne ze zisku. Sčítají se všechny burzy a brokeři dohromady. <a href="${esc(ht.zdroj.url)}">${esc(ht.zdroj.pravniZaklad)}</a>`,
       `${stitek(ht.stav)} Cenné papíry a kryptoaktiva mají každý svůj limit. Směna krypta za jiné krypto se do limitu počítá jako prodej.`,

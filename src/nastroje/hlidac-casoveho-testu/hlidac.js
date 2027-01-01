@@ -2,7 +2,7 @@
 // (čisté funkce, bez DOM). Pravidla osvobození se tu nepíšou: lhůtu časového testu, limity a daň
 // počítají funkce kalkulačky Zdaním to? (přes src/js/vypisy/dan.js) s jejím rules.json.
 import { sestavLoty, klicZasoby } from '../../js/vypisy/loty.js';
-import { vyhodnotRok, lhutaCasovehoTestu, typProZdanimTo, rokDne, hraniceVyssiSazby } from '../../js/vypisy/dan.js';
+import { vyhodnotRok, lhutaCasovehoTestu, typProZdanimTo, rokDne, rokyProdeju, hraniceVyssiSazby } from '../../js/vypisy/dan.js';
 import { dniMezi } from '../../js/vypisy/hodnoty.js';
 
 const ID_SIMULACE = 'simulace';
@@ -52,8 +52,23 @@ export function casovaOsa(prehled) {
 }
 
 /**
- * Roční limit pro osvobození malých příjmů: kolik z něj je letos vyčerpáno (podle už proběhlých prodejů).
- * @returns {Array<{ druh, limit, uhrn, zbyva, splneno, prodeju, neoceneno }>} neoceneno – kolik letošních prodejů
+ * Roky, pro které jde ukázat roční limit a daň: letošek a dřívější roky s prodejem. Nejstarší je první celý rok,
+ * ve kterém osvobození krypta platí. Starší roky měly jiná pravidla a nástroj je nezná.
+ * Po Novém roce se dělá přiznání za loňsko. Když letos ještě žádný prodej není, ukáže se proto poslední rok, kde je.
+ * @returns {{ letos: number, prvni: number, roky: number[], vychozi: number, sProdejem: number[], starsi: number[] }}
+ *   seznamy od nejnovějšího; sProdejem = nabízené roky s prodejem, starsi = roky s prodejem, které se nepočítají
+ */
+export function rokyPrehledu(realizace, dnes, dane) {
+  const letos = rokDne(dnes);
+  const prvni = Math.min(letos, rokDne(dane.prodeje.krypto.ucinnostOd) + 1);
+  const prodeje = rokyProdeju(realizace);
+  const sProdejem = prodeje.filter((r) => r <= letos && r >= prvni);
+  return { letos, prvni, roky: [...new Set([letos, ...sProdejem])], vychozi: sProdejem[0] ?? letos, sProdejem, starsi: prodeje.filter((r) => r < prvni) };
+}
+
+/**
+ * Roční limit pro osvobození malých příjmů: kolik z něj v daném roce vyčerpaly proběhlé prodeje.
+ * @returns {Array<{ druh, limit, uhrn, zbyva, splneno, prodeju, neoceneno }>} neoceneno – kolik prodejů toho roku
  *   do limitu patří, ale jejich hodnotu neznáme: úhrn je pak vyšší a zbytek limitu nižší
  */
 export function rocniLimity(realizace, rok, dane, volby) {
