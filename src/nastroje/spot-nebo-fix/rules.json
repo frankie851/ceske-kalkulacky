@@ -1,6 +1,6 @@
 {
   "meta": {
-    "overeno": "2026-11-13",
+    "overeno": "2026-12-07",
     "zdroje": [
       {
         "nazev": "OTE – výsledky denního trhu s elektřinou",
@@ -84,17 +84,26 @@
     ]
   },
   "data": {
-    "od": "2025-11-01",
-    "do": "2026-10-31",
-    "posledniDen": "2026-10-31"
+    "od": "2025-12-01",
+    "do": "2026-11-30",
+    "posledniDen": "2026-11-30"
   },
   "vychozi": {
     "predvolba": "dum",
     "distributor": "cez",
-    "fix": { "cena": 3500, "stalyPlat": 163.35 },
-    "spot": { "prirazka": 400, "stalyPlat": 163.35 },
+    "fix": {
+      "cena": 3500,
+      "stalyPlat": 163.35
+    },
+    "spot": {
+      "prirazka": 400,
+      "stalyPlat": 163.35
+    },
     "posun": {
-      "hodnota": 0, "min": 0, "max": 30, "krok": 5,
+      "hodnota": 0,
+      "min": 0,
+      "max": 30,
+      "krok": 5,
       "napoveda": "Platí pro spot a dynamický tarif. Třeba pračka, myčka, ohřev vody nebo nabíjení auta v levných hodinách. Přesouváme do 16 nejlevnějších čtvrthodin dne, roční spotřeba se nemění. Úspora je optimistická: počítá s tím, že ceny každého dne znáš dopředu."
     },
     "poznamka": "Ceny fixu a spotu jsou orientační, vč. DPH (Kč/MWh a Kč/měsíc). Základní cenu a stálý plat dynamického tarifu bereme z dynamic.json."
@@ -111,9 +120,37 @@
     }
   },
   "predvolby": [
-    { "id": "byt", "nazev": "Byt", "sazba": "D02d", "mwh": 1.8, "jistic": "3x25", "napoveda": "Byt: typicky sazba D02d a 1 až 2,5 MWh za rok." },
-    { "id": "dum", "nazev": "Rodinný dům", "sazba": "D02d", "mwh": 3.5, "jistic": "3x25", "napoveda": "Rodinný dům bez elektrického vytápění: typicky sazba D02d." },
-    { "id": "tc", "nazev": "Dům s tepelným čerpadlem", "sazba": "D56d", "mwh": 9, "jistic": "3x25", "napoveda": "Tepelné čerpadlo: sazba D56d (20 hodin nízkého tarifu) nebo D57d." },
-    { "id": "fve", "nazev": "Dům s fotovoltaikou", "sazba": "D02d", "mwh": 2.5, "jistic": "3x25", "napoveda": "Zadej jen spotřebu odebranou ze sítě. Výrobu FVE nemodelujeme, profil je stejný jako bez FVE (TDD4)." }
+    {
+      "id": "byt",
+      "nazev": "Byt",
+      "sazba": "D02d",
+      "mwh": 1.8,
+      "jistic": "3x25",
+      "napoveda": "Byt: typicky sazba D02d a 1 až 2,5 MWh za rok."
+    },
+    {
+      "id": "dum",
+      "nazev": "Rodinný dům",
+      "sazba": "D02d",
+      "mwh": 3.5,
+      "jistic": "3x25",
+      "napoveda": "Rodinný dům bez elektrického vytápění: typicky sazba D02d."
+    },
+    {
+      "id": "tc",
+      "nazev": "Dům s tepelným čerpadlem",
+      "sazba": "D56d",
+      "mwh": 9,
+      "jistic": "3x25",
+      "napoveda": "Tepelné čerpadlo: sazba D56d (20 hodin nízkého tarifu) nebo D57d."
+    },
+    {
+      "id": "fve",
+      "nazev": "Dům s fotovoltaikou",
+      "sazba": "D02d",
+      "mwh": 2.5,
+      "jistic": "3x25",
+      "napoveda": "Zadej jen spotřebu odebranou ze sítě. Výrobu FVE nemodelujeme, profil je stejný jako bez FVE (TDD4)."
+    }
   ]
 }
