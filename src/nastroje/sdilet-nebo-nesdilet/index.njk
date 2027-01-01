@@ -1,0 +1,91 @@
+---
+layout: layouty/nastroj.njk
+nastroj: sdilet-nebo-nesdilet
+title: Sdílet, nebo nesdílet? Důchody manželů se sdílením výdělků
+description: Odhad starobních důchodů obou manželů se sdílením vyměřovacích základů a bez něj. Kdo kolik získá, kdo ztratí a co to udělá s příjmem domácnosti.
+permalink: /prace-rodina/sdilet-nebo-nesdilet/
+uvod: Od roku 2027 si manželé můžou nechat rozdělit napůl výdělky, ze kterých se počítá důchod. Zadej údaje vás obou a uvidíš odhad obou důchodů se sdílením a bez něj.
+skripty: ['/nastroje/sdilet-nebo-nesdilet/ui.js']
+styly: ['/nastroje/sdilet-nebo-nesdilet/sdilet-nebo-nesdilet.css']
+---
+{%- from "komponenty/formular.njk" import pole, segmenty, krok -%}
+{%- from "komponenty/vysledky.njk" import lepiva_lista -%}
+{%- from "komponenty/stitky.njk" import stitek -%}
+{%- from "komponenty/ikona.njk" import ikona -%}
+{%- set s = sdilet -%}
+{%- set sprite = '/img/sprite.svg' | url -%}
+{%- set lide = [{ id: 'a', titulek: 'První z manželů', cislo: 1 }, { id: 'b', titulek: 'Druhý z manželů', cislo: 2 }] -%}
+<div class="calc-layout sdilet" id="sdilet" data-sprite="{{ sprite }}">
+  <section class="calc-side" aria-labelledby="sdilet-udaje">
+    <h2 id="sdilet-udaje">Údaje vás obou</h2>
+    <p class="muted small">Cokoli změň a výsledek se hned přepočítá. Údaje zůstávají v prohlížeči. Nikam se neposílají a neukládají.</p>
+    <form id="sdilet-formular" action="#vysledek" method="get" novalidate>
+      <div class="card sdilet-rezim">
+        {{ segmenty({ id: 'rezim', legenda: 'Jak chceš počítat?', moznosti: [
+          { hodnota: 'rychly', text: 'Rychlý odhad', vybrano: true },
+          { hodnota: 'presny', text: 'Přesný výpočet', vybrano: false }
+        ], napoveda: 'Rychlému odhadu stačí dnešní mzdy. Přesný výpočet chce výdělky po letech z výpisu ČSSZ.' }) }}
+        <div class="note" data-jen-presny hidden>{{ ikona('ikona-info') }}<span>Výdělky po letech (vyměřovací základy) a vyloučené doby najdeš v Informativním výpisu konta. Přihlas se na <a href="https://eportal.cssz.cz/web/portal" rel="noopener">ePortál ČSSZ</a> bankovní identitou, Identitou občana nebo datovou schránkou a otevři službu Moje konto nebo Informativní důchodová aplikace. Kdo elektronickou identitu nemá, dostane výpis na počkání na kterékoli správě sociálního zabezpečení. Vyloučené doby jsou dny, které se do průměru výdělků nepočítají, třeba nemoc nebo péče o malé dítě.</span></div>
+      </div>
+
+      {%- for c in lide %}
+      {%- set o = s.zadani[c.id] %}
+      {%- call krok({ cislo: c.cislo, titulek: c.titulek, otevreny: true, id: 'krok-' + c.id, hotovo: false }) %}
+        {{ pole({ id: 'jmeno-' + c.id, label: 'Jméno (nepovinné)', hodnota: o.jmeno, inputmode: 'text', napoveda: 'Jen pro popisky ve výsledku.' }) }}
+        {{ pole({ id: 'narozeni-' + c.id, label: 'Rok narození', hodnota: o.rokNarozeni, chybaMisto: true }) }}
+        <div data-vek="{{ c.id }}">
+          {{ pole({ id: 'vek-' + c.id, label: 'Důchodový věk podle', moznosti: s.sloupce[c.id], napoveda: 'Ženám narozeným do roku 1972 snižují důchodový věk vychované děti.' }) }}
+        </div>
+        {{ pole({ id: 'odchod-' + c.id, label: 'Rok odchodu do důchodu', hodnota: o.rokPriznani, napoveda: s.napoveda[c.id], chybaMisto: true }) }}
+        <div data-jen-rychly>
+          {{ pole({ id: 'od-' + c.id, label: 'Pracuje od roku', hodnota: o.rokOd, napoveda: 'První rok práce nebo jiného pojištění. Podle něj počítáme dobu pojištění.', chybaMisto: true }) }}
+          {{ pole({ id: 'mzda-' + c.id, label: 'Dnešní hrubá mzda za měsíc', hodnota: o.mzda, jednotka: 'Kč', napoveda: 'U podnikání zadej měsíční vyměřovací základ, ze kterého platíš důchodové pojištění.', chybaMisto: true }) }}
+        </div>
+        <div data-jen-presny hidden>
+          {{ pole({ id: 'let-' + c.id, label: 'Doba pojištění při odchodu do důchodu', hodnota: '', jednotka: 'let', napoveda: 'Celé roky včetně náhradních dob. Do dneška je najdeš ve výpisu, zbytek do odchodu přičti.', chybaMisto: true }) }}
+          <div class="sdilet-tabulka" data-tabulka="{{ c.id }}"></div>
+          <p class="error-msg" id="tabulka-{{ c.id }}-chyba" hidden>{{ ikona('ikona-vystraha') }}<span><span class="sr-only">Chyba: </span><span class="error-text"></span></span></p>
+        </div>
+      {%- endcall %}
+      {%- endfor %}
+
+      {%- call krok({ cislo: 3, titulek: 'Manželství', otevreny: true, id: 'krok-manzelstvi', hotovo: false }) %}
+        {{ pole({ id: 'snatek', label: 'Rok sňatku', hodnota: s.zadani.rokSnatku, napoveda: 'Stačí rok. Sdílí se až od roku po sňatku, na dni ani měsíci nezáleží.', chybaMisto: true }) }}
+        {{ pole({ id: 'konec', label: 'Konec manželství (nepovinné)', hodnota: '', napoveda: 'Rok rozvodu nebo zrušení sdílení. Když pole necháš prázdné, počítáme, že manželství i sdílení vydrží do odchodu do důchodu.', chybaMisto: true }) }}
+        <div class="form-actions sdilet-akce" hidden>
+          <button class="btn btn-primary" type="submit">Ukázat výsledek</button>
+        </div>
+      {%- endcall %}
+      <noscript><p class="note">{{ ikona('ikona-info') }}<span>Přepočet potřebuje JavaScript. Bez něj vidíš ukázku pro manžele s hrubou mzdou {{ s.zadani.a.mzda | kc }} a {{ s.zadani.b.mzda | kc }}.</span></p></noscript>
+    </form>
+  </section>
+
+  <div class="calc-main">
+    <div id="sdilet-vysledek" class="sdilet-vysledek">{{ s.vysledek(sprite) | safe }}</div>
+    <p class="sr-only" aria-live="polite" data-oznameni></p>
+
+    <section class="card" aria-labelledby="pravidla-nadpis" id="sdilet-pravidla">
+      <h2 id="pravidla-nadpis">Jak sdílení funguje</h2>
+      <p>Sdílení vyměřovacích základů znamená, že se výdělky manželů za každý rok manželství sečtou a rozdělí napůl. Kdo vydělával méně, má pak vyšší důchod. Kdo víc, má nižší.</p>
+      <dl class="sdilet-otazky">
+        {%- for p in s.pravidlaSdileni %}
+        <div>
+          <dt>{{ p.otazka }}{% if p.stav != 'plati' %} {{ stitek(p | stavStitek) }}{% endif %}</dt>
+          <dd>{{ p.text }} <span class="small muted">Zdroj: {{ p.zdroj }}.</span></dd>
+        </div>
+        {%- endfor %}
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="parametry-nadpis">
+      <h2 id="parametry-nadpis">S čím počítáme</h2>
+      <ul class="sdilet-body">
+        <li>První redukční hranice {{ s.z.redukcniHranice1 | kc }}, druhá {{ s.z.redukcniHranice2 | kc }}. Základní výměra důchodu {{ s.z.zakladniVymera | kc }}. Vše pro rok {{ s.rok }}.</li>
+        <li>Průměrná mzda pro důchody {{ s.z.prumernaMzda | kc }}. Na ni se přepočítávají starší výdělky.</li>
+        <li>Procento zápočtu do první hranice a sazba za rok pojištění podle roku odchodu do důchodu. Do roku 2035 každý rok o kousek klesají.</li>
+        <li>Důchod přiznaný po roce {{ s.rok }} je odhad v dnešních cenách. Budoucí hranice ani mzdy neodhadujeme.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+{{ lepiva_lista({ cislo: s.presun, popis: 'Sdílení přesune měsíčně', cil: '#vysledek' }) }}

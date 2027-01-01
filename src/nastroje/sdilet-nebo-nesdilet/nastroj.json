@@ -1,0 +1,16 @@
+{
+  "id": "sdilet-nebo-nesdilet",
+  "nazev": "Sdílet, nebo nesdílet?",
+  "typ": "kalkulačka",
+  "kategorie": "prace-rodina",
+  "url": "/prace-rodina/sdilet-nebo-nesdilet/",
+  "poradi": 6,
+  "perex": "Odhadne důchody obou manželů se sdílením výdělků a bez něj. Ukáže, kdo kolik získá, kdo ztratí a co to udělá s příjmem domácnosti.",
+  "otazka": "Co udělá sdílení výdělků s našimi důchody?",
+  "stitky": ["důchod", "manželé", "sdílení výdělků"],
+  "termin": null,
+  "novinka2027": true,
+  "ilustrace": "nastroj-obecny",
+  "cta": "Spočítat oba důchody",
+  "souvisi": ["rodicovska", "penzijko-kompas", "co-se-mi-meni-2027"]
+}

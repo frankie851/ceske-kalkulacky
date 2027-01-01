@@ -1,0 +1,679 @@
+{
+  "meta": {
+    "overeno": "2027-01-01",
+    "zdroje": [
+      {
+        "nazev": "Zákon č. 155/1995 Sb., o důchodovém pojištění, znění od 1. 1. 2027",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01",
+        "poznamka": "§ 15 až 18 výpočet z výdělků, § 18a a 18b sdílení, § 29 a 32 nárok a důchodový věk, § 33 a 34 výše důchodu, § 49 až 51 a 59 vdovský a vdovecký důchod."
+      },
+      {
+        "nazev": "Zákon č. 417/2024 Sb. (důchodová reforma)",
+        "url": "https://e-sbirka.gov.cz/sb/2024/417",
+        "poznamka": "Čl. I body 9 a 14 zavádějí sdílení od 1. 1. 2027. Přechodná ustanovení sdílení neomezují na roky po roce 2026."
+      },
+      {
+        "nazev": "Nařízení vlády č. 177/2026 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/2026/177",
+        "poznamka": "Všeobecný vyměřovací základ za rok 2025, přepočítací koeficient, redukční hranice, základní výměra a nejnižší procentní výměry pro rok 2027."
+      },
+      {
+        "nazev": "ČSSZ – Důchodová reforma, část Sdílený vyměřovací základ manželů",
+        "url": "https://www.cssz.gov.cz/web/cz/duchodova-reforma",
+        "poznamka": "Úřední výklad: jak se sdílí, které roky, jak prohlášení podat a zrušit."
+      },
+      {
+        "nazev": "ČSSZ – Důchodová kalkulačka (soubor pro Excel, verze z 10. 11. 2026)",
+        "url": "https://www.cssz.gov.cz/web/cz/duchodova-kalkulacka",
+        "poznamka": "Řada všeobecných vyměřovacích základů 1986–2025, maximální vyměřovací základy a postup výpočtu, se kterým srovnáváme."
+      },
+      {
+        "nazev": "ČSSZ – Přehled nejdůležitějších údajů pro sociální zabezpečení v roce 2027",
+        "url": "https://www.cssz.gov.cz/documents/20143/3256204/tz-prehled-nejdulezitejsich-udaju-pro-socialni-zabezpeceni-v-roce-2027.pdf/e52d1b99-8543-f0bb-e445-dc322c0ef6e9",
+        "poznamka": "Průměrná mzda 51 663 Kč, maximální vyměřovací základ, zápočet 98 % a sazba 1,490 % pro rok 2027."
+      },
+      {
+        "nazev": "ČSSZ – Informativní výpis konta – přehled dob důchodového pojištění",
+        "url": "https://www.cssz.gov.cz/web/cz/informativni-osobni-list-duchodoveho-pojisteni",
+        "poznamka": "Kde získat vyměřovací základy a vyloučené doby po letech (ePortál ČSSZ, služby Moje konto a Informativní důchodová aplikace)."
+      }
+    ],
+    "neoverenoNadpis": "Co výpočet nezohledňuje",
+    "neovereno": [
+      "Budoucí růst mezd, cen a důchodů. Všechno je v dnešních cenách a s parametry vyhlášenými pro rok 2027.",
+      "Předčasný důchod a práci po dosažení důchodového věku. Důchod počítáme jako řádný, přiznaný v zadaném roce.",
+      "Výchovné a ocenění doby péče o dítě nebo o závislou osobu (§ 19a a § 34a zákona). Zákon neříká jasně, jestli se ocenění za péči sdílí.",
+      "Náhradní doby pojištění započítávané jen z 80 %, dny a měsíce pojištění nad celé roky. Dobu pojištění bereme v celých letech tak, jak je zadaná.",
+      "Roky, kdy výdělek netrval celý rok z jiného důvodu než kvůli vyloučeným dobám (třeba nástup do práce v červenci). Počítáme, že výdělek patří ke všem dnům roku kromě vyloučených.",
+      "Invalidní důchod. V letech, kdy ho jeden z manželů pobírá, se nesdílí.",
+      "Práci v cizině a důchody z jiných států.",
+      "Valorizace po přiznání důchodu, zdanění důchodu a souběh s jinými dávkami."
+    ]
+  },
+  "zakladniRok": 2027,
+  "vypocet": {
+    "koeficientMesic": 30.4167,
+    "prvniRokObdobi": 1986,
+    "vekZacatkuObdobi": 18,
+    "dnuCelehoRoku": 365,
+    "potrebnaDoba": 35,
+    "zapocetDruhePasmo": 26,
+    "zapocetPrvniPasmo": {
+      "roky": {
+        "2026": 99,
+        "2027": 98,
+        "2028": 97,
+        "2029": 96,
+        "2030": 95,
+        "2031": 94,
+        "2032": 93,
+        "2033": 92,
+        "2034": 91
+      },
+      "pote": 90,
+      "stav": "plati",
+      "zdroj": "§ 15 odst. 3 písm. a) zákona č. 155/1995 Sb.",
+      "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+    },
+    "sazbaZaRok": {
+      "roky": {
+        "2026": 1.495,
+        "2027": 1.49,
+        "2028": 1.485,
+        "2029": 1.48,
+        "2030": 1.475,
+        "2031": 1.47,
+        "2032": 1.465,
+        "2033": 1.46,
+        "2034": 1.455
+      },
+      "pote": 1.45,
+      "stav": "plati",
+      "zdroj": "§ 34 odst. 1 zákona č. 155/1995 Sb.",
+      "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+    },
+    "zdroj": "§ 16 odst. 1 a 8, § 17 odst. 1 a 3, § 18 odst. 1 a 4, § 34 odst. 8 zákona č. 155/1995 Sb."
+  },
+  "parametryRoku": {
+    "2027": {
+      "stav": "plati",
+      "zdroj": "Nařízení vlády č. 177/2026 Sb., § 1 až 4",
+      "url": "https://e-sbirka.gov.cz/sb/2026/177",
+      "rokVvz": 2025,
+      "vvz": 48900,
+      "prepocitaciKoeficient": 1.0565,
+      "prumernaMzda": 51663,
+      "redukcniHranice1": 22732,
+      "redukcniHranice2": 206652,
+      "zakladniVymera": 5170,
+      "nejnizsiProcentniStarobni": 5170,
+      "nejnizsiProcentniVdovsky": 2585
+    }
+  },
+  "vvz": {
+    "stav": "plati",
+    "zdroj": "ČSSZ – Důchodová kalkulačka (list Základní varianta – podrobnosti), nařízení vlády podle § 17 odst. 2 zákona č. 155/1995 Sb.",
+    "url": "https://www.cssz.gov.cz/web/cz/duchodova-kalkulacka",
+    "roky": {
+      "1986": 2964,
+      "1987": 3026,
+      "1988": 3095,
+      "1989": 3170,
+      "1990": 3286,
+      "1991": 3792,
+      "1992": 4644,
+      "1993": 5817,
+      "1994": 6896,
+      "1995": 8172,
+      "1996": 9676,
+      "1997": 10696,
+      "1998": 11693,
+      "1999": 12655,
+      "2000": 13490,
+      "2001": 14640,
+      "2002": 15711,
+      "2003": 16769,
+      "2004": 17882,
+      "2005": 18809,
+      "2006": 20050,
+      "2007": 21527,
+      "2008": 23280,
+      "2009": 24091,
+      "2010": 24526,
+      "2011": 25093,
+      "2012": 25903,
+      "2013": 25903,
+      "2014": 26357,
+      "2015": 27156,
+      "2016": 28250,
+      "2017": 30156,
+      "2018": 32510,
+      "2019": 34766,
+      "2020": 36119,
+      "2021": 38294,
+      "2022": 40638,
+      "2023": 43682,
+      "2024": 46278,
+      "2025": 48900
+    }
+  },
+  "maximalniVymerovaciZaklad": {
+    "stav": "plati",
+    "zdroj": "§ 16 odst. 2 zákona č. 155/1995 Sb., § 15a zákona č. 589/1992 Sb.; částky podle ČSSZ",
+    "url": "https://www.cssz.gov.cz/web/cz/duchodova-kalkulacka",
+    "roky": {
+      "2008": 1034880,
+      "2009": 1130640,
+      "2010": 1707048,
+      "2011": 1781280,
+      "2012": 1206576,
+      "2013": 1242432,
+      "2014": 1245216,
+      "2015": 1277328,
+      "2016": 1296288,
+      "2017": 1355136,
+      "2018": 1438992,
+      "2019": 1569552,
+      "2020": 1672080,
+      "2021": 1701168,
+      "2022": 1867728,
+      "2023": 1935552,
+      "2024": 2110416,
+      "2025": 2234736,
+      "2026": 2350416,
+      "2027": 2479824
+    }
+  },
+  "duchodovyVek": {
+    "stav": "plati",
+    "zdroj": "§ 32 odst. 2 a 3 a příloha č. 1 zákona č. 155/1995 Sb.",
+    "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01",
+    "sloupce": [
+      {
+        "id": "muz",
+        "text": "Muž"
+      },
+      {
+        "id": "zena0",
+        "text": "Žena bez dětí"
+      },
+      {
+        "id": "zena1",
+        "text": "Žena, 1 dítě"
+      },
+      {
+        "id": "zena2",
+        "text": "Žena, 2 děti"
+      },
+      {
+        "id": "zena3",
+        "text": "Žena, 3 nebo 4 děti"
+      },
+      {
+        "id": "zena5",
+        "text": "Žena, 5 a více dětí"
+      }
+    ],
+    "tabulkaDoRoku": 1973,
+    "tabulkaMesicu": {
+      "1936": [
+        722,
+        684,
+        672,
+        660,
+        648,
+        636
+      ],
+      "1937": [
+        724,
+        684,
+        672,
+        660,
+        648,
+        636
+      ],
+      "1938": [
+        726,
+        684,
+        672,
+        660,
+        648,
+        636
+      ],
+      "1939": [
+        728,
+        688,
+        672,
+        660,
+        648,
+        636
+      ],
+      "1940": [
+        730,
+        692,
+        676,
+        660,
+        648,
+        636
+      ],
+      "1941": [
+        732,
+        696,
+        680,
+        664,
+        648,
+        636
+      ],
+      "1942": [
+        734,
+        700,
+        684,
+        668,
+        652,
+        636
+      ],
+      "1943": [
+        736,
+        704,
+        688,
+        672,
+        656,
+        640
+      ],
+      "1944": [
+        738,
+        708,
+        692,
+        676,
+        660,
+        644
+      ],
+      "1945": [
+        740,
+        712,
+        696,
+        680,
+        664,
+        648
+      ],
+      "1946": [
+        742,
+        716,
+        700,
+        684,
+        668,
+        652
+      ],
+      "1947": [
+        744,
+        720,
+        704,
+        688,
+        672,
+        656
+      ],
+      "1948": [
+        746,
+        724,
+        708,
+        692,
+        676,
+        660
+      ],
+      "1949": [
+        748,
+        728,
+        712,
+        696,
+        680,
+        664
+      ],
+      "1950": [
+        750,
+        732,
+        716,
+        700,
+        684,
+        668
+      ],
+      "1951": [
+        752,
+        736,
+        720,
+        704,
+        688,
+        672
+      ],
+      "1952": [
+        754,
+        740,
+        724,
+        708,
+        692,
+        676
+      ],
+      "1953": [
+        756,
+        744,
+        728,
+        712,
+        696,
+        680
+      ],
+      "1954": [
+        758,
+        748,
+        732,
+        716,
+        700,
+        684
+      ],
+      "1955": [
+        760,
+        752,
+        736,
+        720,
+        704,
+        688
+      ],
+      "1956": [
+        762,
+        758,
+        740,
+        724,
+        708,
+        692
+      ],
+      "1957": [
+        764,
+        764,
+        746,
+        728,
+        712,
+        696
+      ],
+      "1958": [
+        766,
+        766,
+        752,
+        734,
+        716,
+        700
+      ],
+      "1959": [
+        768,
+        768,
+        758,
+        740,
+        722,
+        704
+      ],
+      "1960": [
+        770,
+        770,
+        764,
+        746,
+        728,
+        710
+      ],
+      "1961": [
+        772,
+        772,
+        770,
+        752,
+        734,
+        716
+      ],
+      "1962": [
+        774,
+        774,
+        774,
+        758,
+        740,
+        722
+      ],
+      "1963": [
+        776,
+        776,
+        776,
+        764,
+        746,
+        728
+      ],
+      "1964": [
+        778,
+        778,
+        778,
+        770,
+        752,
+        734
+      ],
+      "1965": [
+        780,
+        780,
+        780,
+        776,
+        758,
+        740
+      ],
+      "1966": [
+        781,
+        781,
+        781,
+        781,
+        764,
+        746
+      ],
+      "1967": [
+        782,
+        782,
+        782,
+        782,
+        770,
+        752
+      ],
+      "1968": [
+        783,
+        783,
+        783,
+        783,
+        776,
+        758
+      ],
+      "1969": [
+        784,
+        784,
+        784,
+        784,
+        782,
+        764
+      ],
+      "1970": [
+        785,
+        785,
+        785,
+        785,
+        785,
+        770
+      ],
+      "1971": [
+        786,
+        786,
+        786,
+        786,
+        786,
+        776
+      ],
+      "1972": [
+        787,
+        787,
+        787,
+        787,
+        787,
+        782
+      ],
+      "1973": [
+        788,
+        788,
+        788,
+        788,
+        788,
+        788
+      ]
+    },
+    "prechod": {
+      "odRoku": 1974,
+      "doRoku": 1988,
+      "zakladMesicu": 788,
+      "mesicZaRok": 1,
+      "odecistRok": 1973
+    },
+    "pote": {
+      "mesicu": 804
+    }
+  },
+  "sdileni": {
+    "dnyPodil": 0.5,
+    "pravidla": [
+      {
+        "id": "kdo",
+        "otazka": "Kdo o sdílení žádá a jak",
+        "stav": "plati",
+        "text": "Sdílení je dobrovolné a musí s ním souhlasit oba. Manželé podepíšou společné prohlášení na předepsaném tiskopise. Podpisy musí být úředně ověřené, nebo je ověří správa sociálního zabezpečení. Prohlášení se podává na kterékoli správě sociálního zabezpečení.",
+        "zdroj": "§ 18b odst. 1 a 3 zákona č. 155/1995 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      },
+      {
+        "id": "lhuta",
+        "otazka": "Od kdy a do kdy",
+        "stav": "plati",
+        "text": "Prohlášení jde podat od 1. 1. 2027, jen za trvání manželství a nejpozději v den, kdy první z manželů požádá o starobní důchod. Sdílení se použije, jen když oba dostanou starobní důchod přiznaný po roce 2026.",
+        "zdroj": "§ 18b odst. 1 a § 18a odst. 5 zákona č. 155/1995 Sb.; čl. XVI písm. f) zákona č. 417/2024 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      },
+      {
+        "id": "roky",
+        "otazka": "Které roky se sdílejí",
+        "stav": "plati",
+        "text": "Sdílí se všechny celé kalendářní roky manželství, i ty před rokem 2027. První je rok po roce sňatku. Poslední je rok před rokem, kdy první z manželů dostane starobní důchod, kdy manželství skončí nebo kdy úřadu dojde zrušení sdílení. Roky ani měsíce si vybírat nejde.",
+        "zdroj": "§ 18a odst. 4 zákona č. 155/1995 Sb.; ČSSZ, Důchodová reforma („Nelze sdílet příjmy pouze za vybrané měsíce ani za vybrané kalendářní roky.“)",
+        "url": "https://www.cssz.gov.cz/web/cz/duchodova-reforma"
+      },
+      {
+        "id": "co",
+        "otazka": "Co přesně se dělí",
+        "stav": "plati",
+        "text": "Dělí se vyměřovací základy (výdělky, ze kterých se platí pojistné) za každý rok zvlášť, a to přes denní průměr. Když mají oba výdělek za stejný počet dnů, základy se sečtou a rozdělí napůl. Když má jeden výdělek za méně dnů, sdílí se jen tolik dnů, kolik má ten s kratší dobou. Rok, kdy jeden z manželů neměl žádný výdělek, se nesdílí vůbec.",
+        "zdroj": "§ 18a odst. 1 až 3 zákona č. 155/1995 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      },
+      {
+        "id": "osvc",
+        "otazka": "Podnikání, dobrovolné pojištění, náhradní doby",
+        "stav": "plati",
+        "text": "Sdílí se celý roční úhrn vyměřovacích základů, tedy i z podnikání a z dobrovolného pojištění. Doba pojištění se nesdílí, každému zůstává jeho. Náhradní doby (třeba péče o dítě nebo evidence na úřadu práce) výdělek nemají, takže se nesdílejí.",
+        "zdroj": "§ 16 odst. 2 a § 18a odst. 1 zákona č. 155/1995 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      },
+      {
+        "id": "pece",
+        "otazka": "Ocenění doby péče",
+        "stav": "nejasne",
+        "text": "Od roku 2027 se za péči o dítě do 3 let nebo o závislou osobu může přičíst k výdělkům ocenění za péči. Zákon neříká jasně, jestli se přičítá před rozdělením, nebo až po něm. Nástroj ocenění za péči nepočítá.",
+        "zdroj": "§ 19a odst. 4 a § 16 odst. 2 zákona č. 155/1995 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      },
+      {
+        "id": "zruseni",
+        "otazka": "Jde sdílení ukončit",
+        "stav": "plati",
+        "text": "Ano, společně i jednostranně, opět na tiskopise s ověřeným podpisem a nejpozději v den, kdy první z manželů požádá o starobní důchod. Zrušení platí jen do budoucna. Roky do roku před zrušením zůstávají rozdělené. Po přiznání prvního důchodu už sdílení zrušit nejde.",
+        "zdroj": "§ 18b odst. 2 a § 18a odst. 4 písm. c) zákona č. 155/1995 Sb.; ČSSZ, Důchodová reforma („do minulosti je nevratné“)",
+        "url": "https://www.cssz.gov.cz/web/cz/duchodova-reforma"
+      },
+      {
+        "id": "rozvod",
+        "otazka": "Rozvod",
+        "stav": "plati",
+        "text": "Rozvodem sdílení končí. Roky do roku před rozvodem zůstávají rozdělené a každému se z nich spočítá jeho vlastní důchod. Po rozvodu už prohlášení podat ani zrušit nejde.",
+        "zdroj": "§ 18a odst. 4 písm. b) a § 18b odst. 1 a 2 zákona č. 155/1995 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      },
+      {
+        "id": "umrti-duchodce",
+        "otazka": "Úmrtí, když už oba důchod pobírají",
+        "stav": "plati",
+        "text": "Vdovský nebo vdovecký důchod se počítá z důchodu zemřelého: jeho procentní výměra je polovina procentní výměry zemřelého. Sdílení tedy mění i důchod pozůstalého. Kdo má vlastní starobní důchod, dostává vyšší z obou důchodů celý a z nižšího polovinu procentní výměry.",
+        "zdroj": "§ 51 odst. 2 a § 59 odst. 1 zákona č. 155/1995 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      },
+      {
+        "id": "umrti-pred",
+        "otazka": "Úmrtí dřív, než oba odejdou do důchodu",
+        "stav": "nejasne",
+        "text": "Smrtí manželství zaniká, takže sdílení končí rokem před úmrtím. Zákon ale sdílení váže na to, že starobní důchod dostanou oba manželé. Jak se počítá důchod pozůstalého, když jeden zemře před přiznáním důchodu, zákon výslovně neříká. Zeptej se na správě sociálního zabezpečení.",
+        "zdroj": "§ 18a odst. 4 písm. b) a odst. 5 zákona č. 155/1995 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      },
+      {
+        "id": "drive",
+        "otazka": "Jeden odchází do důchodu dřív",
+        "stav": "plati",
+        "text": "Sdílí se naposledy rok před rokem, kdy dostane starobní důchod první z manželů. Druhému se z rozdělených let spočítá důchod později, až o něj požádá. Když už jeden z manželů starobní důchod pobírá, prohlášení podat nejde.",
+        "zdroj": "§ 18a odst. 4 písm. a) a § 18b odst. 1 zákona č. 155/1995 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      },
+      {
+        "id": "jine",
+        "otazka": "Jiné nároky",
+        "stav": "plati",
+        "text": "Sdílené základy se použijí jen pro starobní důchod, i předčasný. Invalidní důchod se počítá z vlastních výdělků a v letech, kdy ho jeden z manželů pobírá, se nesdílí. Nejnižší výměra důchodu zůstává stejná. Výchovné je pevná částka za dítě a sdílením se nemění.",
+        "zdroj": "§ 16 odst. 2, § 18a odst. 4, § 33 odst. 2 a § 34a zákona č. 155/1995 Sb.",
+        "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+      },
+      {
+        "id": "partneri",
+        "otazka": "Registrovaní partneři",
+        "stav": "nejasne",
+        "text": "Zákon mluví o manželích. ČSSZ na svém webu uvádí, že sdílet mohou i registrovaní partneři a partnerky. Ověř si to na správě sociálního zabezpečení.",
+        "zdroj": "§ 18b odst. 1 zákona č. 155/1995 Sb.; ČSSZ, Důchodová reforma",
+        "url": "https://www.cssz.gov.cz/web/cz/duchodova-reforma"
+      }
+    ]
+  },
+  "pozustali": {
+    "stav": "plati",
+    "podilProcentniVymery": 50,
+    "soubehPodil": 50,
+    "zdroj": "§ 51 odst. 2 a § 59 odst. 1 zákona č. 155/1995 Sb.",
+    "url": "https://e-sbirka.gov.cz/sb/1995/155/2027-01-01"
+  },
+  "limity": {
+    "rokNarozeniOd": 1950,
+    "rokNarozeniDo": 2008,
+    "mzdaDo": 500000,
+    "vekPraceOd": 15,
+    "odchodDoRoku": 2080,
+    "letPojisteniDo": 60,
+    "vzDo": 20000000
+  },
+  "vychozi": {
+    "rezim": "rychly",
+    "a": {
+      "jmeno": "",
+      "rokNarozeni": 1970,
+      "sloupec": "muz",
+      "rokOd": 1989,
+      "mzda": 62000
+    },
+    "b": {
+      "jmeno": "",
+      "rokNarozeni": 1972,
+      "sloupec": "zena2",
+      "rokOd": 1991,
+      "mzda": 34000
+    },
+    "rokSnatku": 1996,
+    "rokKonce": null
+  }
+}

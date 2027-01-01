@@ -1,0 +1,236 @@
+// Sdílet, nebo nesdílet? – klientský modul: čte formulář, volá výpočet a překresluje výsledek.
+// Výpočet je ve vypocet.js, kontrola zadání a HTML ve vystup.js. Nic se neukládá ani neodesílá.
+import { prectiCislo } from '../../js/cislo-vstup.js';
+import { kc, cislo } from '../../js/format.js';
+import { esc } from '../../js/graf.js';
+import { rokDuchodovehoVeku, rychlaRada, doplnRadu, zacatekObdobi } from './vypocet.js';
+import { modelSdileni, vysledekHtml, oznameni, napovedaOdchodu, ikona } from './vystup.js';
+
+const $ = (sel, kde = document) => kde.querySelector(sel);
+const $$ = (sel, kde = document) => [...kde.querySelectorAll(sel)];
+const pravidla = JSON.parse($('#pravidla').textContent);
+const koren = $('#sdilet');
+const sprite = koren.dataset.sprite;
+const form = $('#sdilet-formular');
+const LIDE = ['a', 'b'];
+const OZNACENI = { a: 'první z manželů', b: 'druhý z manželů' };
+
+/** Hodnoty tabulky výdělků po letech: co uživatel napsal, klíč je rok. Žije jen v paměti stránky. */
+const tabulky = { a: new Map(), b: new Map() };
+/** Rok odchodu přepisujeme podle roku narození jen do chvíle, než ho uživatel změní sám. */
+const odchodRucne = { a: false, b: false };
+
+const cisloPole = (id) => prectiCislo($(`#${id}`).value, { zaporne: false });
+const rezim = () => new FormData(form).get('rezim');
+const nazev = (kdo) => $(`#jmeno-${kdo}`).value.trim() || OZNACENI[kdo];
+
+function ukazChybu(id, zprava) {
+  const el = $(`#${id}-chyba`);
+  if (!el) return;
+  const pole = $(`#${id}`);
+  if (pole) {
+    pole.closest('.field').classList.toggle('is-error', Boolean(zprava));
+    if (zprava) pole.setAttribute('aria-invalid', 'true');
+    else pole.removeAttribute('aria-invalid');
+  }
+  el.hidden = !zprava;
+  $('.error-text', el).textContent = zprava || '';
+}
+
+/** Důchodový věk: nápověda, předvyplnění roku odchodu a výběr sloupce přílohy (jen kde na něm záleží). */
+function obnovVek(kdo) {
+  const rok = cisloPole(`narozeni-${kdo}`);
+  const d = pravidla.duchodovyVek;
+  const radek = Number.isInteger(rok) ? d.tabulkaMesicu[rok] : null;
+  $(`[data-vek="${kdo}"]`).hidden = !(radek && new Set(radek).size > 1);
+  const n = Number.isInteger(rok) ? napovedaOdchodu(rok, $(`#vek-${kdo}`).value, pravidla) : null;
+  if (!n) return;
+  $(`#odchod-${kdo}-napoveda`).textContent = n.text;
+  if (!odchodRucne[kdo]) $(`#odchod-${kdo}`).value = String(Math.max(n.rok, pravidla.zakladniRok));
+}
+
+/** Roky, které tabulka ukazuje: od začátku rozhodného období do roku před odchodem. */
+function rokyTabulky(kdo) {
+  const narozeni = cisloPole(`narozeni-${kdo}`);
+  const odchod = cisloPole(`odchod-${kdo}`);
+  const L = pravidla.limity;
+  if (!Number.isInteger(narozeni) || !Number.isInteger(odchod) || narozeni < L.rokNarozeniOd || narozeni > L.rokNarozeniDo || odchod > L.odchodDoRoku) return [];
+  const roky = [];
+  for (let rok = zacatekObdobi(narozeni, pravidla); rok < odchod; rok += 1) roky.push(rok);
+  return roky;
+}
+
+/** Předvyplní tabulku rychlým odhadem (všechny roky výslovně, ať oba režimy dají stejný výsledek). */
+function predvypln(kdo) {
+  const mzda = cisloPole(`mzda-${kdo}`);
+  const rokOd = cisloPole(`od-${kdo}`);
+  const odchod = cisloPole(`odchod-${kdo}`);
+  tabulky[kdo].clear();
+  if (![mzda, rokOd, odchod].every(Number.isInteger) || mzda < 1) return;
+  for (const r of rychlaRada({ mzda, rokOd, rokPriznani: odchod }, pravidla)) tabulky[kdo].set(r.rok, { vz: String(r.vz), vyl: '' });
+  $(`#let-${kdo}`).value = String(Math.max(0, odchod - rokOd));
+}
+
+function zadaneRoky(kdo) {
+  return rokyTabulky(kdo).map((rok) => {
+    const h = tabulky[kdo].get(rok) || { vz: '', vyl: '' };
+    return { rok, vz: prectiCislo(h.vz, { zaporne: false }), vyloucene: prectiCislo(h.vyl, { zaporne: false }) };
+  });
+}
+
+function vykresliTabulku(kdo) {
+  const roky = rokyTabulky(kdo);
+  const box = $(`[data-tabulka="${kdo}"]`);
+  if (!roky.length) { box.innerHTML = ''; return; }
+  const kdoText = esc(nazev(kdo));
+  const radky = roky.map((rok) => {
+    const h = tabulky[kdo].get(rok) || { vz: '', vyl: '' };
+    return `<tr><th scope="row">${rok}</th>
+<td><input class="sdilet-vz" type="text" inputmode="numeric" autocomplete="off" data-rok="${rok}" data-sloupec="vz" value="${esc(h.vz)}" aria-label="Vyměřovací základ za rok ${rok} v korunách, ${kdoText}"></td>
+<td><input class="sdilet-dny" type="text" inputmode="numeric" autocomplete="off" data-rok="${rok}" data-sloupec="vyl" value="${esc(h.vyl)}" aria-label="Vyloučené dny v roce ${rok}, ${kdoText}"></td>
+<td><button type="button" class="sdilet-dolu" data-dolu="${rok}" aria-label="Zkopírovat výdělek roku ${rok} do všech dalších let" title="Zkopírovat do dalších let">↓</button></td></tr>`;
+  }).join('');
+  box.innerHTML = `<p class="small muted">Do sloupce jde vložit celý sloupec čísel ze schránky: klikni do prvního roku a vlož. Prázdný rok před posledním vyplněným znamená rok bez výdělku. Roky po posledním vyplněném dopočítáme stejným podílem průměrné mzdy.</p>
+<div class="table-wrap" role="region" aria-label="Výdělky po letech, ${kdoText}" tabindex="0"><table>
+<caption class="sr-only">Výdělky po letech, ${kdoText}</caption>
+<thead><tr><th scope="col">Rok</th><th scope="col">Vyměřovací základ (Kč)</th><th scope="col">Vyloučené dny</th><th scope="col"><span class="sr-only">Zkopírovat dolů</span></th></tr></thead>
+<tbody>${radky}</tbody></table></div>
+<div class="sdilet-tabulka-akce"><button type="button" class="btn btn-ghost" data-odhad="${kdo}">Vyplnit znovu odhadem</button><button type="button" class="btn btn-ghost" data-vymazat="${kdo}">Vymazat tabulku</button></div>`;
+  obnovDopoctene(kdo);
+}
+
+/** U prázdných let po posledním vyplněném ukáže dopočtenou hodnotu jako nápovědu v poli. */
+function obnovDopoctene(kdo) {
+  const odchod = cisloPole(`odchod-${kdo}`);
+  const zadane = zadaneRoky(kdo).filter((r) => !Number.isNaN(r.vz));
+  const rada = Number.isInteger(odchod) ? doplnRadu(zadane, odchod, pravidla) : [];
+  const dopoctene = new Map(rada.filter((r) => r.dopocteno).map((r) => [r.rok, r.vz]));
+  for (const input of $$(`[data-tabulka="${kdo}"] input[data-sloupec="vz"]`)) {
+    const rok = Number(input.dataset.rok);
+    input.placeholder = dopoctene.has(rok) ? `≈ ${cislo(dopoctene.get(rok))}` : '';
+  }
+}
+
+function prectiZadani() {
+  const presny = rezim() === 'presny';
+  const osoba = (kdo) => {
+    const o = {
+      jmeno: $(`#jmeno-${kdo}`).value,
+      rokNarozeni: cisloPole(`narozeni-${kdo}`),
+      sloupec: $(`#vek-${kdo}`).value,
+      rokPriznani: cisloPole(`odchod-${kdo}`),
+    };
+    if (presny) return { ...o, letPojisteni: cisloPole(`let-${kdo}`), zadane: zadaneRoky(kdo) };
+    return { ...o, rokOd: cisloPole(`od-${kdo}`), mzda: cisloPole(`mzda-${kdo}`) };
+  };
+  return { rezim: presny ? 'presny' : 'rychly', a: osoba('a'), b: osoba('b'), rokSnatku: cisloPole('snatek'), rokKonce: cisloPole('konec') };
+}
+
+const POLE_S_CHYBOU = ['snatek', 'konec', ...LIDE.flatMap((k) => ['narozeni', 'odchod', 'od', 'mzda', 'let', 'tabulka'].map((p) => `${p}-${k}`))];
+
+/** Chybné zadání: starý výsledek zůstane, ale řekne, že k novému zadání nepatří. */
+function oznacStaryVysledek() {
+  clearTimeout(casovac);
+  $('[data-lista-cislo]').textContent = '–';
+  if ($('[data-stary]')) return;
+  $('#vysledek').insertAdjacentHTML('afterbegin', `<p class="note" data-stary>${ikona('ikona-info', sprite)}<span>Tenhle výsledek patří k předchozímu zadání. Oprav zvýrazněná pole a přepočítá se.</span></p>`);
+}
+
+let casovac = null;
+function prepocitej() {
+  const zadani = prectiZadani();
+  const model = modelSdileni(zadani, pravidla);
+  for (const id of POLE_S_CHYBOU) ukazChybu(id, model.chyby[id] || '');
+  if (zadani.rezim === 'presny') LIDE.forEach(obnovDopoctene);
+  if (!model.vysledek) { oznacStaryVysledek(); return; }
+  $('#sdilet-vysledek').innerHTML = vysledekHtml(model, pravidla, { sprite });
+  $('[data-tisk]').hidden = false;
+  const v = model.vysledek;
+  $('[data-lista-cislo]').textContent = kc(Math.max(Math.abs(v.rozdil.a), Math.abs(v.rozdil.b)));
+  clearTimeout(casovac);
+  casovac = setTimeout(() => { $('[data-oznameni]').textContent = oznameni(model); }, 800);
+}
+
+function prepniRezim() {
+  const presny = rezim() === 'presny';
+  for (const el of $$('[data-jen-presny]')) el.hidden = !presny;
+  for (const el of $$('[data-jen-rychly]')) el.hidden = presny;
+  if (presny) {
+    for (const kdo of LIDE) {
+      if (!tabulky[kdo].size) predvypln(kdo);
+      vykresliTabulku(kdo);
+    }
+  }
+}
+
+/** Vložení sloupce čísel ze schránky: řádky jdou pod sebe od pole, do kterého se vkládá. */
+function vlozSloupec(e, kdo) {
+  const text = (e.clipboardData || window.clipboardData)?.getData('text') ?? '';
+  const radky = text.replace(/\r/g, '').split('\n');
+  while (radky.length && radky[radky.length - 1].trim() === '') radky.pop();
+  if (radky.length < 2) return; // jedno číslo vloží prohlížeč sám
+  e.preventDefault();
+  const start = Number(e.target.dataset.rok);
+  const sloupec = e.target.dataset.sloupec;
+  const roky = rokyTabulky(kdo);
+  radky.forEach((radek, i) => {
+    const rok = start + i;
+    if (!roky.includes(rok)) return;
+    const bunky = radek.split('\t').map((b) => b.trim());
+    const h = { vz: '', vyl: '', ...tabulky[kdo].get(rok) };
+    h[sloupec] = bunky[0];
+    if (sloupec === 'vz' && bunky.length > 1) h.vyl = bunky[1]; // dva sloupce vedle sebe: výdělek a vyloučené dny
+    tabulky[kdo].set(rok, h);
+  });
+  vykresliTabulku(kdo);
+  prepocitej();
+}
+
+for (const kdo of LIDE) {
+  const box = $(`[data-tabulka="${kdo}"]`);
+  box.addEventListener('input', (e) => {
+    const { rok, sloupec } = e.target.dataset;
+    if (!rok) return;
+    const h = { vz: '', vyl: '', ...tabulky[kdo].get(Number(rok)) };
+    h[sloupec] = e.target.value;
+    tabulky[kdo].set(Number(rok), h);
+  });
+  box.addEventListener('paste', (e) => { if (e.target.dataset.rok) vlozSloupec(e, kdo); });
+  box.addEventListener('click', (e) => {
+    const tl = e.target.closest('button');
+    if (!tl) return;
+    if (tl.dataset.dolu) {
+      const od = Number(tl.dataset.dolu);
+      const vz = tabulky[kdo].get(od)?.vz ?? '';
+      for (const rok of rokyTabulky(kdo)) if (rok > od) tabulky[kdo].set(rok, { vz: '', vyl: '', ...tabulky[kdo].get(rok), vz });
+    } else if (tl.dataset.odhad) predvypln(kdo);
+    else if (tl.dataset.vymazat) tabulky[kdo].clear();
+    else return;
+    vykresliTabulku(kdo);
+    prepocitej();
+    $(`[data-tabulka="${kdo}"] .table-wrap`)?.focus();
+  });
+  $(`#odchod-${kdo}`).addEventListener('input', () => { odchodRucne[kdo] = true; });
+  for (const id of [`narozeni-${kdo}`, `vek-${kdo}`]) $(`#${id}`).addEventListener('input', () => obnovVek(kdo));
+  for (const id of [`narozeni-${kdo}`, `vek-${kdo}`, `odchod-${kdo}`, `jmeno-${kdo}`]) {
+    $(`#${id}`).addEventListener('change', () => { if (rezim() === 'presny') vykresliTabulku(kdo); });
+  }
+}
+
+for (const radio of $$('input[name="rezim"]')) radio.addEventListener('change', prepniRezim);
+form.addEventListener('input', prepocitej);
+form.addEventListener('change', prepocitej);
+form.addEventListener('submit', (e) => { e.preventDefault(); prepocitej(); $('#vysledek').scrollIntoView(); });
+koren.addEventListener('click', (e) => { if (e.target.closest('[data-tisk]')) window.print(); });
+window.addEventListener('beforeprint', () => { for (const d of $$('.sdilet-postup')) d.open = true; });
+
+// Prohlížeč mohl po návratu na stránku obnovit dřívější hodnoty polí: vezmeme je tak, jak jsou.
+for (const kdo of LIDE) {
+  const n = Number.isInteger(cisloPole(`narozeni-${kdo}`)) ? rokDuchodovehoVeku(cisloPole(`narozeni-${kdo}`), $(`#vek-${kdo}`).value, pravidla) : null;
+  odchodRucne[kdo] = Boolean(n) && cisloPole(`odchod-${kdo}`) !== Math.max(n.rok, pravidla.zakladniRok);
+  obnovVek(kdo);
+}
+$('.sdilet-akce').hidden = false;
+prepniRezim();
+prepocitej();
+
