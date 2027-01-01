@@ -375,3 +375,95 @@ Opravy nálezů z kola 3. Větev `claude/project-thread-9fwm8g` (draft PR 54), p
 | navíc | Nalezeno při opravách | Opravy R-20, R-21, R-22, R-24 a R-25 jsou v jednom commitu: mění stejné funkce a stejné testy. | — |
 | navíc | Nalezeno při opravách | Stejná příčina jako u R-26 (mřížka a zákaz dělení rámečků v tisku) může dělat překryvy i u jiných nástrojů webu. Nezkoušel jsem to a společné styly jsem neměnil. | — |
 | navíc | Nalezeno při opravách | Tisk má 15 až 20 stran A4, protože se tiskne i formulář a všechna pravidla. Nález to není, neměnil jsem to. | — |
+
+## Kolo 4 – 2027-01-01
+Kontroloval: Opus 5.6, effort High · Větev: `claude/project-thread-9fwm8g` (draft PR 54) · Commit: `f321708`
+
+Kontrola po opravách z kola 3. Tahle sekce je uložená ve větvi `claude/project-thread-iavrmn`, která vychází z kontrolované větve a navíc obsahuje jen ji.
+
+### Verdikt
+**Pustit**
+
+Všech sedm nálezů z kola 3 je opravených a výpočet sedí s mým přepočtem na korunu. Kritický ani vysoký nález nezbývá. Opravy přinesly dvě středně závažné nejasnosti v přesném výpočtu. Důležitější z nich: kdo zadá výdělky jen za poslední roky, dostane bez výrazného upozornění nízký důchod, protože starší prázdné roky se berou jako roky bez výdělku. Rychlého odhadu se to netýká. Zveřejnění to nebrání, doporučuji to ale opravit.
+
+Nálezy, které zbývají: 0 kritických, 0 vysokých, 2 střední, 2 nízké.
+
+### Jak dopadly nálezy z kola 3
+| ID | Výsledek | Jak ověřeno |
+|---|---|---|
+| R-20 | **Vyřešeno** | Postup z kola 3 jsem zopakoval v prohlížeči: rovnou přesný výpočet, vložené výdělky do roku 2025. Ukázka z tabulky zmizí, nástroj chce skutečnou dobu pojištění a po jejím doplnění vyjde druhému 16 254 → 19 581 Kč a domácnosti +2 033 Kč, přesně jako můj přepočet. Příklad s rokem narození 1980 už dobu 55 let nepředvyplní. **Dvě odchylky od mého návrhu přijímám:** 1. Vlastní rychlý odhad v nepřepsaných letech zůstává. Je to dnešní mzda, kterou člověk sám zadal, a mazání by z mezer udělalo roky bez výdělku. Věta nad tabulkou by ale měla být přesnější, viz R-30. 2. Příliš dlouhá doba pojištění dostane upozornění místo chyby. Upozornění je u výsledku vidět. Vedlejší účinky opravy viz R-27 a R-28. |
+| R-21 | **Vyřešeno** | Nuly v letech 2015–2025: nad tabulkou je „Počítáme tedy, že od roku 2026 zase vyděláváš jako v roce 2014. Jestli ne, napiš do roku 2026 nulu…“. Podle návodu to funguje: 15 812 → 19 099 Kč, domácnost +2 337 Kč. |
+| R-22 | **Vyřešeno** | Vyloučené roky 1998–2003 s výdělkem mají hlášku nad tabulkou i u výsledku. |
+| R-23 | **Vyřešeno** | Oba seznamy stránek jsou zachované. Do hlavní větve mezitím přibyly nové kurzy ČNB (PR 55), konflikt to nedělá a GitHub hlásí, že PR 54 sloučit jde. Sloučenou podobu jsem zkusil mimo repozitář: `npm test` 1 364 z 1 364, testy tohoto nástroje v prohlížeči 24 z 24. |
+| R-24 | **Vyřešeno** | Text sedí s § 19a odst. 6 a § 5 odst. 2 písm. d). |
+| R-25 | **Vyřešeno** | Rok 3000 nástroj odmítne a řekne povolenou mez. |
+| R-26 | **Vyřešeno** | Uložil jsem 12 PDF na A4 (4 zadání, okraje 0, 12 a 20 mm) a hledal slova vytištěná přes sebe: žádná. Stejný postup na stylech před opravou překryvy našel ve dvou ze dvou PDF, hledání tedy funguje. |
+
+V kopii mimo repozitář jsem vrátil devět původních chyb ke všem opravám kromě R-23. Testy pokaždé selhaly, jak mají.
+
+### Nálezy
+| ID | Závažnost | Kde | Co je špatně | Důkaz | Navržená oprava |
+|---|---|---|---|---|---|
+| R-27 | Střední | `ui.js`, `uklidOdhad()`; přesný výpočet | Po prvním vlastním výdělku zmizí celá ukázka. Kdo zadá jen poslední roky, má starší roky prázdné a nástroj je počítá jako roky bez výdělku, i když doba pojištění říká, že pracoval. Důchod bez sdílení pak vyjde moc nízký a přínos sdílení moc vysoký. Obecná věta „Prázdný rok před posledním vyplněným znamená rok bez výdělku“ nad tabulkou je a pod výsledkem jsou vypsané nesdílené roky, přímé upozornění ale chybí. Proto jen střední. | Otevřít stránku, hned přesný výpočet, druhému vložit jen roky 2016–2025 (výdělky odpovídající dnešním 36 000 Kč) a dobu pojištění 47 let: 15 499 → 18 720 Kč (+3 221), domácnost +2 290 Kč. Se všemi roky od 1991: 21 460 → 23 322 Kč (+1 862), domácnost 0 Kč. | Když před prvním vyplněným rokem zůstanou prázdné roky a doba pojištění je výrazně delší než počet let s výdělkem, napsat nad tabulku i k výsledku: „Roky 1991 až 2015 jsou prázdné a počítáme je bez výdělku. Jestli v nich byl výdělek, doplň je z výpisu.“ Přidat test. |
+| R-28 | Střední | `ui.js`, `predvypln()`; tlačítko „Vyplnit znovu odhadem“ | Když schovaný začátek práce nesedí k roku narození, tlačítko smaže vlastní výdělky, nic nevyplní a neřekne proč. Upozornění nad tabulkou přitom tohle tlačítko samo nabízí. Týká se to každého, kdo šel rovnou do přesného výpočtu a je mladší než osoba z ukázky (první od ročníku 1975, druhý od 1977). Špatný výsledek nevznikne, jen ztráta zadaných čísel. | Rovnou přesný výpočet, druhému rok narození 1980, vložit výdělky 2000–2025, doba 47 let, sňatek 2005. Potom změnit odchod na 2048: ukáže se upozornění s radou použít tlačítko. Po kliknutí je z 26 vyplněných let 0 a zůstane jen „Vyplň výdělek aspoň v jednom roce“. | Když odhad nejde použít, tabulku nemazat a napsat: „Odhad nejde použít, začátek práce v rychlém odhadu nesedí k roku narození. Uprav ho v rychlém odhadu.“ Přidat test. |
+| R-29 | Nízká | Výsledek přesného výpočtu | Když člověk vyplní jen jednoho z manželů, druhý zůstane z ukázky. Nad jeho tabulkou to napsané je, u výsledku ne, a tam stojí „Přesný výpočet“. | Druhému vložit vlastní výdělky a dobu, prvního nechat být: výsledek počítá se mzdou 62 000 Kč z ukázky. | K výsledku přidat krátkou poznámku, kdo je ještě z ukázky. |
+| R-30 | Nízká | Věta nad tabulkou u vlastního rychlého odhadu | „Roky, které zůstaly nepřepsané, jsou dál z rychlého odhadu“ neříká, které roky to jsou. Obecná věta nad ní přitom slibuje dopočet z posledního vyplněného roku. | Rychlý odhad druhého 40 000 Kč, v přesném výpočtu vložit roky 1991–2025 s nižšími výdělky (poslední asi 18 000 Kč měsíčně): roky od 2026 dál počítají se 40 000 Kč. Domácnost 0 Kč; po smazání těch let +2 033 Kč. | Napsat rozsah, třeba „Roky 2026 až 2037 jsou dál z rychlého odhadu (40 000 Kč). Když je smažeš, dopočítáme je podle roku 2025.“ |
+
+### Ověřená fakta
+V rozsahu změn. Zákony jsem znovu stáhl z e-Sbírky (č. 155/1995 Sb. ve znění od 1. 1. a od 1. 7. 2027, č. 582/1991 Sb., nařízení vlády č. 177/2026 Sb.), k tomu web ČSSZ a zprávy MPSV.
+
+| Pravidlo nebo údaj | Hodnota v nástroji | Hodnota ve zdroji | Zdroj | Sedí |
+|---|---|---|---|---|
+| Které roky se sdílejí, co se dělí, podmínka přiznání po roce 2026 | Beze změny od kola 1 | Stejně | § 18a odst. 1 až 5 | Ano |
+| Podání, zrušení a nové prohlášení | Beze změny od kola 2 | Stejně | § 18b odst. 1 až 3 | Ano |
+| Poloviční ocenění péče | Středně těžká závislost, nebo dítě do 10 let s lehkou | Stejně; navíc částečně bezmocná osoba nad 80 let (dřívější pojem, v textu vynechaný, ve zdrojích přiznaný) | § 19a odst. 6, § 5 odst. 2 písm. d) | Ano |
+| Redukční hranice, základní a nejnižší výměry 2027 | 22 732 a 206 652 Kč; 5 170, 5 170 a 2 585 Kč | Stejně | NV č. 177/2026 Sb., § 2 až 4 | Ano |
+| Zápočet mezi hranicemi a sazba za rok | 26 %; 1,490 až 1,450 % | Stejně | § 15 odst. 3, § 34 odst. 1 | Ano |
+| Snížení už přiznaného důchodu, součinnost druhého | Beze změny od kola 1 | Stejně | § 118a odst. 3 a § 85a odst. 5 zák. 582/1991 | Ano |
+| Pravidla sdílení a péče od 1. 7. 2027 | Beze změny | § 18a, 18b, 19a a 34a beze změny; obě znění zákona se liší jen v § 106b a § 106c | Porovnání obou znění | Ano |
+| Stav novely o péči a výchovném | Zatím neplatí, vrátila se do Sněmovny | Stejně; MPSV píše o hlasování po Novém roce bez data | MPSV, 16. 12. 2026; ČSSZ | Ano |
+
+### Kontrolní příklady
+Nový vlastní skript podle zákona, počítaný ve zlomcích a nezávislý na kódu nástroje. Důchody prvního / druhého bez sdílení → se sdílením. Mzdy jsou násobky průměrné mzdy.
+
+| Vstup | Můj výsledek | Výsledek nástroje | Sedí |
+|---|---|---|---|
+| Oba pod 1. hranicí: 0,36 a 0,24, 45 a 43 let, 2029 a 2030, sňatek 1991 | 17 054 / 12 468 → 15 350 / 14 037 | Stejně | Ano |
+| Vysoko nad ní a pod ní: 3,2 a 0,31, 43 a 43 let, 2033 a 2035, sňatek 1995 | 39 797 / 13 753 → 30 003 / 26 665 | Stejně | Ano |
+| Jeden nad 2. hranicí: 6,0 a 0,75, 44 a 43 let, 2030 a 2031, sňatek 1990 | 50 221 / 21 023 → 43 051 / 36 231 | Stejně | Ano |
+| Různá doba pojištění 48 a 30 let: 1,3 a 0,6, 2038 a 2039, sňatek 2010 | 27 442 / 13 256 → 25 563 / 15 061 | Stejně | Ano |
+| Manželství 2001 až 2013: 1,8 a 0,45, 44 a 44 let, 2035 a 2037 | 29 198 / 18 214 → 27 816 / 19 634 | Stejně | Ano |
+| Vyloučené dny 2005–2007: 1,1 a 0,65, 46 a 46 let, 2044 a 2046, sňatek 2003 | 24 514 / 20 720 → 22 926 / 22 350 | Stejně | Ano |
+| Základ na 1. hranici a ±1 Kč (22 731 / 22 732 / 22 733) | důchod 18 448 ve všech třech | Stejně | Ano |
+| 1 500 náhodných dvojic | — | Žádný rozdíl | Ano |
+| Rovnou přesný výpočet, vložené výdělky do 2025 (R-20) | 21 142 / 16 254 → 19 848 / 19 581 | Stejně | Ano |
+
+Soubor s výpočtem se od kola 3 nezměnil. Srovnání s kalkulačkou ČSSZ jsem proto neopakoval, automatické srovnání v testech prochází.
+
+### Definice hotovo
+| Bod ze zadání | Stav | Jak ověřeno |
+|---|---|---|
+| Zdroje odpovídají na šest otázek s ustanovením | Splněno | Změněné místo jsem srovnal se zákonem, zbytek beze změny od kola 3 |
+| Důchod bez sdílení souhlasí s úředním výpočtem | Splněno | Kolo 1 a automatický test; výpočet beze změny |
+| 15 a více příkladů s ručním postupem | Splněno | Beze změny, testy procházejí |
+| Test rychlý = přesný a test součtu základů | Splněno | Oba testy procházejí; nově i pro vložené výdělky |
+| Křížová kontrola s modelovými příklady | Splněno | Beze změny od kola 1, test prochází |
+| Texty bez rady, důsledky podle kroku A | Splněno | Nové texty radu neobsahují, důsledky beze změny |
+| Příkazy procházejí, e2e, Lighthouse | Splněno | `npm test` 1 364 z 1 364, sestavení bez chyb (i se skrytými nástroji), `npm run kontrola` 34 stránek bez nálezu, testy v prohlížeči 306 z 306 (ve třech souběžných částech), Lighthouse 99 / 100 / 100 / 100 (jeden běh) |
+| 360 px, klávesnice, bez JavaScriptu | Splněno | Nic nepřetéká v žádném režimu, psaní do tabulky z klávesnice a přechod tabulátorem fungují, e2e testy |
+| Žádný požadavek mimo vlastní web | Splněno | Za běhu odešly jen požadavky na obrázky vlastního webu; adresa, cookies i úložiště beze změny |
+| Navigace, kategorie, vyhledávání, ostatní nástroje | Splněno | e2e testy všech nástrojů procházejí i po převzetí hlavní větve |
+| Zadání, zdroje a zpráva existují a jsou úplné | Splněno | Zadání je beze změny, zpráva i zdroje mají opravy kola 3 |
+
+**Zásahy mimo úkol:** žádné. Proti hlavní větvi se mimo nástroj a jeho dokumenty liší jen zařazení do webu, seznam pro Lighthouse a výsledek automatické kontroly. Nové závislosti, hesla ani osobní údaje nepřibyly.
+
+### Co se nepodařilo zkontrolovat
+- **Automatická kontrola na GitHubu** u commitu `f321708` v době revize ještě běžela. Stejné testy jsem spustil sám a prošly.
+- **Novější zprávy o novele než z 16. 12. 2026.** Na webu MPSV a ve Sbírce nic novějšího není, novinové články se kvůli limitu načítání webů otevřít nepodařilo.
+- **Kalkulačku MPSV, úřední příklad se sdílením v korunách a praxi úřadu při úpravě už přiznaného důchodu:** stav stejný jako v kolech 1 až 3.
+- **Skutečný telefon, čtečku obrazovky, tiskárnu a jiný prohlížeč než Chromium** jsem nezkoušel.
+
+### Co má David vyzkoušet sám
+- Na telefonu otevřít přesný výpočet a vložit výdělky z vlastního výpisu ČSSZ, všechny roky. Zkontrolovat, že nezůstaly prázdné roky, ve kterých se pracovalo.
+- Zkusit „Vytisknout nebo uložit jako PDF“ na telefonu i na počítači a prolistovat výsledek.
+- Těsně před zveřejněním ověřit, jestli mezitím neprošla novela o péči o děti a výchovném. Když projde, je potřeba přepsat upozornění u výsledku.
